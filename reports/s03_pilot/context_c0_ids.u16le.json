@@ -1,0 +1,14 @@
+{
+  "format": "context_ids.u16le.v1",
+  "absent_sentinel": 65535,
+  "words_count": 12879,
+  "matched": 12879,
+  "absent": 0,
+  "bos_id": 0,
+  "bytes": 25758,
+  "sha256": {
+    "words_tsv_gz": "2809ab4f6e2306995baed633b6b87fe688bb667c00712360a8450a21bd2f5cda",
+    "context_bin": "254cc256f6bccf4c17bdb1e03653d8477c382d2ccf3f8227d095925e999ab811",
+    "context_ids_u16le": "c11da0e040d508aaa3a9bae2d39dbc500711364de773f20b3d772287b6163fd7"
+  }
+}

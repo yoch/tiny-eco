@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 *.egg-info/
 .venv/
+.tools/
 .DS_Store
 node_modules/
 package-lock.json
@@ -34,3 +35,12 @@ secrets/
 teacher_pca.npz
 *.arpa
 *.klm
+reports/**/work*/
+reports/**/*.bin
+reports/**/*.u16le
+reports/**/*.tsv.gz
+reports/**/*.model
+reports/**/*.vocab
+reports/**/*.txt
+reports/**/*.jsonl
+reports/**/counts_*.json

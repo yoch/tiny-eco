@@ -2,106 +2,71 @@
 
 ## 1. Horodatage, branche, SHA, état local et backlog
 
-- **Horodatage** : 2026-12-29T18:45+02:00
-- **Branche locale** : `fr/sprint-0` (créée depuis la référence amont figée)
-- **Révision amont figée** : `9d499f0dcae6baa8b4cc1daad56de899dbe7735f` (`tiny-eco 1.0`)
-- **Étude des sources FR (livrée)** : [DATA_SOURCES_FR.md](DATA_SOURCES_FR.md) et registre structuré [configs/data_sources_fr.json](../configs/data_sources_fr.json) (audit primaire daté 2026-12-29 couvrant audio supervisé, audio massif/pseudo-labeling, bruit/RIR, textes LM, lexiques et enseignants KD/pseudo-labelers sous cible Apache-2.0).
-- **Origine du kit vérifiée (SHA-256 8/8 OK)** :
-  - `00-DEMARRAGE.md` : `770ac875f899...`
-  - `Cahier-des-charges-tiny-eco-fr.md` : `8bfecd103e9e...`
-  - `REPRISE.md` : `9fbb6a327888...`
-  - `cas-fr.jsonl` : `d931a335b41a...` (importé dans `tests/fixtures/cas-fr.jsonl`)
-  - `experiences.json` : `6b78ab426539...` (importé dans `configs/experiences.json`)
-  - `manifest.example.jsonl` : `d6e87517274a...` (importé dans `tests/fixtures/manifest.example.jsonl`)
-  - `preflight.py` : `b3872804ffe9...` (copié dans `scripts/preflight.py`)
-  - `suivi.csv` : `5ea16bb1e330...` (suivi à jour dans `docs/suivi.csv`)
+- **Horodatage** : 2026-12-30T00:50+02:00
+- **Branche locale** : `fr/sprint-0` (issue de la référence amont figée `9d499f0dcae6baa8b4cc1daad56de899dbe7735f`)
+- **Étude des sources FR** : [DATA_SOURCES_FR.md](DATA_SOURCES_FR.md) et registre structuré [configs/data_sources_fr.json](../configs/data_sources_fr.json)
 - **État du backlog (`docs/suivi.csv`)** :
-  - **FAIT** : `S00` (inventaire/branche), `S01` (normalisation `fr-v1` + scorer), `S02` (partitions/provenance/isolation), `S03` (Reader Unicode + trie + annexe `context_ids.u16le`), `S04` (SIMD WASM 256 & 384 + compteurs de repli), `S05` (diagnostic N-best + oracle monotone).
-  - **PARTIEL (outillage + tests synthétiques validés, données/poids externes manquants)** : `S06` (étude tokenizer), `S07` (lexique FR & C0), `S08` (C32), `S11` (chargeur transfert acoustique), `S12` (extracteur PCA/KD Granite).
-  - **À FAIRE** : `S13` (pilote 5–10 h) à `S34`.
+  - **FAIT** : `S00`, `S01`, `S02`, `S03`, `S04`, `S05`, `S11` (audit réel `tiny-eco/tiny-eco.pt`).
+  - **FAIT sur pilote réel 9 h** : `S06` (étude tokenizer BPE/Unigram 256/384 réelle sur `MLS 9h → MLS dev + FLEURS val`), `S07` (lexique FR réel + table `C0` KenLM vérifiée), `S08` (tables `C32` + `C0-reduced` KenLM vérifiées).
+  - **PARTIEL** : `S12` (contrat PCA/KD Granite validé sur synthétique ; poids Granite 5.0 non encore téléchargés).
+  - **PRÊT À LANCER** : `S13` (cycle complet pilote 9 h : surapprentissage 16–32 ex. → encodeur → tête → attention → export FR → Node & navigateur).
 
-## 2. Versions, matériel, dépendances et espace libre
+## 2. Versions, matériel, outils compilés et espace libre
 
-- **Machine détectée** : Apple M5 Pro, 15 cœurs CPU, 24 Go RAM (`25769803776` octets), `macOS-27.3.1-arm64` (Darwin 27.3.0)
-- **Espace disque libre** : `278.7 Go`
-- **Environnement Python (`.venv`)** : CPython `3.12.16` (créé via `uv`), `torch==2.16.0`, `numpy==2.6.0`, `onnx==1.24.0`, `onnxruntime==1.32.0`, `sentencepiece==0.2.3`, `pyarrow==27.0.0`, `soundfile==0.14.0`, `scipy==1.18.1`, `rapidfuzz==4.0.1`
-- **Node.js / npm** : Node `v26.15.0`, npm `11.21.3` (`node_modules/` non installé : tests unitaires FR hors ligne sans dépendance externe)
-- **Chaîne WASM SIMD128 utilisée** :
-  - Compilateur : `Homebrew clang version 23.1.7` (`/opt/homebrew/opt/llvm/bin/clang`)
-  - Éditeur de liens : `LLD 23.1.5` (`wasm-ld` issu de la toolchain rustup locale)
-  - Drapeaux : `--target=wasm32 -msimd128 -O3 -ffp-contract=off -fno-fast-math`
-- **Outils et actifs absents (notés honnêtement, non téléchargés)** :
-  - `lmplz`, `build_binary` (KenLM CLI) : absents
-  - `espeak-ng` (phonétiseur PER optionnel) : absent
-  - `ffmpeg` : absent
-  - `tiny-eco/` (poids anglais amont pour `npm run check` et transfert réel S1.1) : absent
-  - Corpus audio FR autorisés (MLS / Common Voice / VoxPopuli) et enseignant Granite : absents
+- **Machine** : Apple M5 Pro, 15 cœurs CPU, 24 Go RAM, `macOS-27.3.1-arm64`
+- **Python (`.venv`)** : CPython `3.12.16`, `torch==2.16.0`, `numpy==2.6.0`, `onnx==1.24.0`, `onnxruntime==1.32.0`, `sentencepiece==0.2.3`, `pyarrow==27.0.0`, `soundfile==0.14.0`, `scipy==1.18.1`, `rapidfuzz==4.0.1`, **`kenlm==0.2.0`** (compilé depuis `kpu/kenlm@38cf69598038`)
+- **Node.js / npm** : Node `v26.15.0`, npm `11.21.3`, **`onnxruntime-web@1.31.1`** installé dans `node_modules/`
+- **Outils natifs compilés localement** :
+  - WASM SIMD128 : Homebrew Clang `23.1.7` + LLD `23.1.5` (`js/head_projection_256.wasm` & `js/head_projection_384.wasm`, 1 446 B chacun, ABI v2)
+  - **KenLM CLI** (compilé nativement arm64 via Homebrew `boost 1.92.0_1` + `eigen 5.0.1` + `cmake`/`ninja`) : `.venv/bin/lmplz`, `.venv/bin/build_binary`, `.venv/bin/query`
+- **Actifs externes locaux (hors Git)** :
+  - `tiny-eco/` : `n4ze3m/tiny-eco` SHA `51fef7058fb6cc909d982913dcd0e019d2594eab` (`tiny-eco.pt` sha256 `3193ebdf48b6...`, `tiny-eco.fp16.onnx` `b384fcc9bd38...`, `context.bin` `0e7bd67eea6a...`)
+  - `data/pilot_raw/` : `MLS French 9_hours` (`142,23 Mo`, `ea9e7673f939`), `MLS French dev` (`157,24 Mo`, `0cce80b54f45`), `FLEURS fr_fr validation` (`181,98 Mo`, `7ff856a08abc`) — **aucun split `test` téléchargé ni monté**
+- **Outils encore absents** : `espeak-ng` (PER optionnel), `ffmpeg`, enseignant Granite 5.0 (`ibm-granite/granite-speech-5.0-470m-turboctc`), compte Mozilla Data Collective (Common Voice FR pour S2).
 
-## 3. Modifications, décisions et preuves
+## 3. Preuves et constats scientifiques de cette session
 
-### S0.1 · Normalisation `fr-v1`, scorer et étanchéité des partitions
-- **Contrat `fr-v1`** : implémenté en parité exacte Python (`src/tiny_eco/text_fr.py`) et JavaScript (`js/text_fr.mjs`), sans modifier `src/tiny_eco/text.py` (voie anglaise préservée).
-  - Preuve TDD **rouge → verte** : 1re exécution en échec (`PY_EXIT=1`, `JS_EXIT=1`), puis 28/28 cas `cas-fr.jsonl` verts en Python et JS, parité croisée Python↔JS exacte, idempotence canonique, NFD/NFC, clitiques successifs, refus explicite sans suppression silencieuse des lettres inconnues (`REVIEW`), compteurs de rejet par motif/corpus/partition (`rejected_without_reason = 0`).
-- **Scorer FR** (`src/tiny_eco/scoring_fr.py`) : distances S/D/I vérifiées à la main, WER micro + par corpus + macro non pondéré, CER NFC avec convention d’espaces déclarée, fausses détections par heure de silence, WER orthographique vs lexical sans injection de tirets + coût des tirets, sous-scores par étiquette, diagnostic multi-références, `oracle_wer`, et PER honnête en cas d’absence d’`espeak-ng`.
-- **Partitions et provenance** (`src/tiny_eco/partitions.py`, `train/prepare.py`, `train/train_encoder.py`, `train/eval_sealed.py`) :
-  - Routage strict avant lecture du texte : `train` → train, `dev`/`validation`/`valid` → dev (`NAME-dev`), `test` → isolé (`--test-out` ou `NAME-test`), splits absents/inconnus rejetés par `ValueError` sauf `--default-split train` explicite.
-  - Détection de fuites (SHA-256 audio, chevauchement d’enregistrement `[start_ms, end_ms]`, collision locuteur sans jamais regrouper `speaker_id=None`, empreintes 8-grammes SHA-256).
-  - `train/train_encoder.py` refuse désormais `--test` (redirige vers `train/eval_sealed.py`) et ne journalise plus les références dev par défaut (`--show-dev-examples 0`).
-  - `train/eval_sealed.py` crée un rapport immuable avec empreintes SHA-256 (poids, tokenizer, scorer, manifeste, splits) et refuse tout écrasement sur un même chemin de ronde.
+### 3.1 Non-régression anglaise (`npm run check`) et audit S1.1 (`tiny-eco.pt`)
+- **`npm run check`** : **100 % VERT (`ALL SAME`)** — 274 lookups table (0 diff), 331 frames log-mel bit-identiques, 26/26 vecteurs `.ecv` (file, live, noisy, avec et sans table) strictement identiques à l’amont.
+- **Audit réel `tiny-eco/tiny-eco.pt`** : architecture confirmée identique à R0 (`d=160, layers=16, factor=4, kernel=15, squeeze=[4,12], inter=[12], streaming=false, ff_mult=4.0, selfcond=false`).
+  - Transfert vers FR R0 (`V=256`) : **536/536 clés acoustiques transférées** (`9 751 536 / 9 792 752` params = **99,58 %**), `head.weight`/`head.bias` réinitialisés, 0 clé manquante, 0 écart de forme.
+  - Transfert vers FR R0 (`V=384`) : **536/536 clés acoustiques transférées** (`9 751 536 / 9 813 360` params = **99,37 %**), `head.*` réinitialisés.
 
-### S0.2 · Reader Unicode, SIMD 256/384 et N-best
-- **Contexte et trie** (`js/word_context.mjs`, `js/listhead.mjs`, `js/live_prefix.mjs`, `context/table.py`, `context/build_table.py`, `context/build_context_ids.py`) :
-  - Correction de la recherche binaire en octets UTF-8 NFC dans `js/word_context.mjs` (parité 8/8 NFC + NFD + préfixes stricts + dernier ID `V-1` + BOS dynamique sur mini-table réelle `ECOCTX01` construite par Python).
-  - **Bugs amont corrigés dans `context/build_table.py`** : (1) incompatibilité `multiprocessing.Pool` (`spawn` sur macOS) sur les variables globales `IDS/BKEY/TKEY` de `count()` ; (2) `choose()` comptait `len(w)` (caractères) au lieu de `len(w.encode("utf-8"))` (octets), ce qui aurait sous-estimé la taille disque en français ; (3) support NFC + clés ARPA majuscules/minuscules + `--cap`.
-  - Annexe optionnelle `context_ids.u16le` (`words.tsv.gz` strictement conservé à 2 colonnes, doublons interdits, `65535` = absent, un mot connu du trie mais absent de la table reste lexicalement connu `off=0` et applique le backoff C0 `(-1, -1)`).
-  - **Benchmark synthétique (20 000 mots lexique, 12 000 mots table, 100 000 requêtes, `scripts/bench_context_lookup.mjs`)** :
-    - Mémoire trie sans annexe : `1 703 936` octets ; avec annexe : `1 835 008` octets (`+131 072` octets RAM, `40 000` octets fichier).
-    - Initialisation : `5.00 ms` (direct) vs `4.21 ms` (annexe).
-    - Temps de recherche par mot : `166.3 ns` (UTF-8 froid), `69.5 ns` (UTF-8 + cache `Map`), `5.9 ns` (annexe `u16le`).
-- **SIMD 256 et 384** (`js/head_projection.c`, `js/head_projection.mjs`, `scripts/build_wasm.sh`, `js/head_projection_256.wasm`, `js/head_projection_384.wasm`, `js/head_projection.manifest.json`, `js/tiny-eco.mjs`, `web/public/worker.js`, `web/fetch_assets.sh`) :
-  - ABI v2 exportant `abi_version`, `row_size`, `hidden_size`, `vocab_size`, `shortlist_cap`, vérifiés **avant la première copie de poids**.
-  - Empreintes SHA-256 :
-    - `js/head_projection_256.wasm` (1 446 octets) : `baf41b76eadbf9a8c4e23a091a271d9c82b7ae83d3e8a97b79dec21f43c64128`
-    - `js/head_projection_384.wasm` (1 446 octets) : `413bd56d579013ae855489be1ae3ce7ce0a5aee3177b01f029cd3c54fbc7ff13`
-  - Parité numérique `<= 1e-13` (ordre d’accumulation binary64 conservé) sur `V=256` et `V=384`, ID `V-1`, longueurs `1, 4, 12, 13, 16` (chemin SIMD vérifié) et `17` (repli scalaire explicite `shortlist_overflow` sans troncature), refus de couple module/vocabulaire incohérent avant copie, et rejet `RangeError` des IDs hors `[0, V)`.
-- **Diagnostic N-best** (`js/live_prefix.mjs`, `js/file_prefix.mjs`, `js/tiny-eco.mjs`, `read.mjs`) :
-  - Option `--nbest K` (plus `--beam`, `--shortlist`, `--profile core|standard`, `--no-simd`) en sortie JSON dédiée.
-  - Top-1 strictement identique au mode normal, déduplication post-restitution, scores + composantes + compteurs de pruning, monotonicité `oracle@32 <= oracle@8 <= top1` vérifiée sur liste fixe ordonnée.
+### 3.2 Préparation pilote FR (`MLS 9h` + `MLS dev` + `FLEURS val`) et étanchéité
+- `mls9h` (train) : **2 167 énoncés, 9,01 h**, `0` rejet `fr-v1`.
+- `mlsdev-dev` (dev) : **2 416 énoncés, 10,08 h**, `0` rejet `fr-v1`.
+- `fleursval-dev` (dev, sur `raw_transcription`) : **250 énoncés, 0,68 h**, **39 rejets tracés** (`digits: 34`, `unknown_letter: 3` [`Cañitas`, `Klöcker`], `spoken_symbol: 2` [`et/ou`], **`rejected_without_reason: 0`**).
+- **Contrôle anti-fuite (`reports/s03_pilot/leakage_report.json`)** : 0 collision SHA-256 audio, 0 collision locuteur (`250` locuteurs inconnus FLEURS suivis à part sans regroupement), **14 collisions 8-grammes détectées** entre `mls9h` train et `mlsdev` dev (mêmes œuvres domaine public lues par des lecteurs LibriVox différents, ex. Baudelaire / Jules Verne) → à exclure du train avant S1.3.
 
-### S0.3 & préparation S1 hors GPU
-- **Audit et suppression des hypothèses `V=256` / `bpe256.model` / ASCII** : `src/tiny_eco/head.py` (dimensions inférées depuis `ctc`), `train/common.py`, `train/train_head.py`, `train/train_encoder.py` (`--tokenizer`), `train/export.py` (export autonome FR `--profile core|standard` + métadonnées SIMD + SHA-256), `context/screen_sources.py` (`--lang fr`).
-- **Tokenizers S0.3** (`train/study_tokenizers.py`) : entraîne BPE/Unigram `256/384` avec `normalization_rule_name="identity"`, `pad_id=0`, `unk_id=1`, `bos/eos=-1`, contrôle `▁`, élisions, aller-retour, faisabilité `T40 = ceil(n/4)` (T80 purement descriptif), nommage `{algo}{vocab}-{sha8}.model`. Validé sur données synthétiques (`synthetic_smoke_only=true`, aucun choix scientifique déduit).
-- **Lexique FR & C0/C0-reduced/C32** (`context/build_fr_lexicon.py`, `context/c32_classes.py`) : lexique 2 colonnes non rempli artificiellement, table versionnée `c32-fr-v1` (28 classes `<= 32`), contrôle C0-reduced (`cap=65502`), survie des pseudo-symboles dans `build_table.py`, interdiction d’émission textuelle, vérification manuelle des cas « les ornithorynques nagent », forme ambiguë « porte », deux mots rares successifs, et absence de double comptage unigramme dans le Reader.
-- **Préparation S1.1 & S1.2** (`src/tiny_eco/transfer.py`, `train/extract_granite_kd.py`) : `--transfer-from` mutuellement exclusif avec `--init-from`/`--resume`, liste autorisée acoustique, réinitialisation systématique de `self.head`, vérification `selfcond` à contribution initiale nulle, LR uniforme ou différencié conservant les ratios, PCA 256-D française + quantification uint8 (`128 -> 0.0`) + contrôle saturation `< 0.5%` + vérification contrat disque `.t8.u8`/`.t16.u8`/`.index.json`.
+### 3.3 Étude S0.3 réelle : tokenizers (`reports/s03_pilot/tok_core_*`)
+- **Constat 1 (caractères rares)** : sans `required_chars`, `ü` et `ÿ` manquaient dans `mls9h`, causant `2` `<unk>` sur dev. Avec `required_chars = FR_CORE_LETTERS + "'"`, **`0 <unk>` et `0` écart aller-retour** sur les 2 666 énoncés dev.
+- **Constat 2 (élisions françaises & tête `k=2`)** : par défaut, SentencePiece (`split_by_unicode_script=True`) interdit toute fusion entre lettre latine et apostrophe (`0/13` élisions en 1 pièce ; chaque `l'` consomme 2 pièces et sature l’historique `k=2` de la tête). Avec `--merge-apostrophe` (`split_by_unicode_script=False`) :
+  - **BPE-256** (`bpe256-36bc2a85.model`) : `7/13` élisions en 1 pièce, `2,4288` tok/mot, `P99(U+R)/T40 = 0,3686`, **`0` infaisable à 40 ms** (0 > T80).
+  - **BPE-384** (`bpe384-6841e2a1.model`) : `8/13` élisions en 1 pièce, `2,1860` tok/mot, `P99(U+R)/T40 = 0,3315`, **`0` infaisable à 40 ms** (0 > T80).
+  - **Unigram-256** : `2,5003` (défaut) / `2,5516` (merged) tok/mot ; **Unigram-384** : `2,2828` (défaut) / `2,3120` (merged) tok/mot.
+  - Décision provisoire à ablater en S2 : conserver BPE-256 (`--merge-apostrophe` vs défaut en ablation dédiée) comme référence R0.
 
-## 4. Commandes exactes, codes de sortie et résultats
+### 3.4 Lexique FR réel et tables KenLM `C0`, `C0-reduced`, `C32`
+- **Lexique FR pilote (`words.tsv.gz`, 47 218 B)** : 12 879 formes observées sur `mls9h` (strictement 2 colonnes, non rempli artificiellement), couverture dev `90,21 %` occurrences / `48,72 %` types.
+- **Table `C0` (`context_c0.bin`, 902 224 B · 12 880 mots, 50 877 paires, 1 328 feuilles, 74 925 triples)** + annexe `context_c0_ids.u16le` (25 758 B, 12 879/12 879 mappés) :
+  - `check_table.py` vs KenLM (20 000 marches, 109 763 pas) : `worst_gap = 0,9956 u`, **`steps_over_one_unit = 0`**.
+  - Parité JS `js/word_context.mjs` (20 000 marches, **109 763 pas**, **18 406 mots non-ASCII**) : **`mismatches = 0`**.
+- **Table `C32` (`context_c32.bin`, 608 764 B · 4 000 mots explicites + 26 classes + `<s>`)** vs témoin **`C0-reduced`** (`480 908 B`, 4 000 mots explicites) :
+  - `check_table.py` vs KenLM (10 000 marches, 55 746 pas) : `worst_gap = 0,9849 u`, **`steps_over_one_unit = 0`**.
+  - Parité JS `js/word_context.mjs` (10 000 marches, **55 746 pas**, **6 558 mots non-ASCII**) : **`mismatches = 0`**.
+
+## 4. Commandes de recette exactes
 
 | Commande | Code sortie | Résultat |
 |---|---:|---|
-| `python3 scripts/preflight.py .` | `0` | Inventaire conforme, 0 fichier manquant, `english_card: false` |
-| `.venv/bin/python -m unittest discover -s tests -p 'test_*.py'` (avant implémentation S0.1) | `1` | **ROUGE attendu** (3 erreurs d’import) |
-| `npm run check:fr` (avant implémentation S0.1) | `1` | **ROUGE attendu** (1 échec d’import) |
-| `bash scripts/build_wasm.sh` | `0` | `head_projection_256.wasm` (1 446 B) et `head_projection_384.wasm` (1 446 B) compilés |
-| `.venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v` | `0` | **33/33 tests réussis** (0 échec, 0 ignoré) |
-| `npm run check:fr` | `0` | **11/11 tests réussis** (0 échec, 0 ignoré) |
-| `node scripts/bench_context_lookup.mjs` | `0` | Benchmark synthétique exécuté (5,9 ns annexe vs 69,5 ns UTF-8 caché) |
-| `npm run check` | `1` | **NON EXÉCUTÉ (prérequis absent)** : `ENOENT: tiny-eco/model.json` (modèle anglais amont non téléchargé) |
+| `.venv/bin/python -m unittest discover -s tests -p 'test_*.py'` | `0` | **33/33 tests réussis** |
+| `npm run check:fr` | `0` | **11/11 tests réussis** |
+| `npm run check` | `0` | **`ALL SAME`** (274 lookups, 331 log-mel, 26/26 `.ecv`) |
+| `.venv/bin/python context/check_table.py reports/s03_pilot/context_c0.bin reports/s03_pilot/context_c0_pruned.klm ... 20000` | `0` | `109 763` pas, `0` écart > 1 u, `0` mismatch JS |
+| `.venv/bin/python context/check_table.py reports/s03_pilot/context_c32.bin reports/s03_pilot/context_c32_pruned.klm ... 10000` | `0` | `55 746` pas, `0` écart > 1 u, `0` mismatch JS |
 
-## 5. Résultats dev, coûts et test scellé
+## 5. Coûts, test scellé et prochaine action
 
-- **Résultats dev FR** : aucun (aucun modèle acoustique FR entraîné, aucun corpus audio FR monté ; aucun résultat inventé).
-- **Coût réel engagé** : `0 €` (aucune ressource payante provisionnée ; `execution_enabled: false`, `budget_paid_approved: null` dans `configs/experiences.json`).
-- **Test scellé** : toujours isolé. Aucune ronde réelle exécutée.
-
-## 6. Blocages, prochaine action et critère de sortie
-
-- **Prérequis externes manquants pour la suite** :
-  1. Modèle anglais amont dans `tiny-eco/` (débloque `npm run check` et l’inspection des clés réelles `tiny-eco.pt` pour S1.1).
-  2. Corpus audio/texte français autorisés avec preuves de licence (MLS FR / Common Voice FR / VoxPopuli FR) pour exécuter l’étude S0.3 sur données réelles puis le pilote S1.3 (5–10 h).
-  3. Binaires KenLM (`lmplz`, `build_binary`) pour construire les tables C0/C0-reduced/C32 réelles sur corpus FR.
-  4. `npm install` (installation locale d’`onnxruntime-web`) pour exécuter `read.mjs` et la démo web hors ligne.
-- **Prochaine commande vérifiable** :
-  ```bash
-  .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v && npm run check:fr
-  ```
-- **Critère de sortie de la prochaine étape** : dès montage des actifs anglais (`tiny-eco/`) et d’un premier lot FR autorisé (5–10 h avec manifeste vérifié), obtenir `npm run check` vert, exécuter `train/study_tokenizers.py` sur le lot train FR réel, inspecter les clés réelles de `tiny-eco/tiny-eco.pt` via `src/tiny_eco/transfer.py`, puis lancer le surapprentissage contrôlé 16–32 exemples (S1.3 étape 1).
+- **Coût réel engagé** : `0 €`.
+- **Test scellé** : toujours isolé (aucun split `test` téléchargé ni monté).
+- **Prochaine étape prête (S1.3)** : retirer les 14 lignes d’overlap 8-grammes de `mls9h.index.json`, lancer le surapprentissage sanitaire sur 16–32 exemples FR (MPS/CPU M5 Pro), puis enchaîner un cycle pilote complet court (`train_encoder.py --transfer-from tiny-eco` → `train_head.py` → `train_attention.py` → `export.py --lang fr` FP32 + FP16 → `node read.mjs` fichier/`--live`/`--nbest 8` + navigateur local hors ligne).

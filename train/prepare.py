@@ -36,33 +36,62 @@ from tiny_eco.text import normalise_text
 from tiny_eco.text_fr import CONTRACT_VERSION, normalise_fr
 
 
-def rows(files, default_split=None, corpus_name="default"):
+def rows(files, default_split=None, force_split=None, corpus_name="default", text_col="text"):
     for path in files:
         pf = pq.ParquetFile(path)
-        cols = [c for c in ("id", "text", "split", "audio", "corpus") if c in pf.schema_arrow.names]
-        for batch in pf.iter_batches(batch_size=64, columns=cols):
+        names = set(pf.schema_arrow.names)
+        if text_col not in names:
+            raise ValueError(f"Column {text_col!r} not found in {path}; available: {sorted(names)}")
+        wanted = [text_col, "audio"]
+        for opt in ("id", "split", "corpus", "speaker_id", "chapter_id", "original_path", "begin_time", "end_time"):
+            if opt in names and opt not in wanted:
+                wanted.append(opt)
+        for batch in pf.iter_batches(batch_size=64, columns=wanted):
             for row in batch.to_pylist():
                 # Route partitions strictly before reading/normalising text content.
-                routed = route_split(row.get("split"), default_split=default_split)
+                raw_split = row.get("split")
+                if force_split is not None:
+                    if raw_split is not None and str(raw_split).strip():
+                        existing = route_split(raw_split)
+                        if existing != force_split:
+                            raise ValueError(f"Row {row.get('id')!r} has split={raw_split!r} conflicting with --force-split {force_split!r}")
+                    routed = force_split
+                else:
+                    routed = route_split(raw_split, default_split=default_split)
+                rec_id = row.get("original_path") or row.get("chapter_id")
+                start_ms = int(round(row["begin_time"] * 1000)) if row.get("begin_time") is not None else None
+                end_ms = int(round(row["end_time"] * 1000)) if row.get("end_time") is not None else None
                 yield (
-                    row.get("id", ""),
-                    row["text"],
+                    str(row.get("id", "")),
+                    row[text_col],
                     routed,
                     row["audio"]["bytes"],
                     row.get("corpus") or corpus_name,
+                    str(row["speaker_id"]) if row.get("speaker_id") is not None else None,
+                    str(rec_id) if rec_id is not None else None,
+                    start_ms,
+                    end_ms,
                 )
 
 
 def work(job):
-    uid, text, split, blob, corpus, lang, allow_extended_latin = job
+    uid, text, split, blob, corpus, speaker_id, source_recording_id, start_ms, end_ms, lang, allow_extended_latin = job
     audio_sha256 = hashlib.sha256(blob).hexdigest()
+    base_prov = {
+        "id": uid,
+        "corpus": corpus,
+        "split": split,
+        "speaker_id": speaker_id,
+        "source_recording_id": source_recording_id,
+        "start_ms": start_ms,
+        "end_ms": end_ms,
+        "audio_sha256": audio_sha256,
+    }
     if lang == "fr":
         res = normalise_fr(text or "", allow_extended_latin=allow_extended_latin)
         if res.status != "OK":
             return {
-                "id": uid,
-                "corpus": corpus,
-                "split": split,
+                **base_prov,
                 "status": res.status,
                 "reason": res.reason or "unknown_rejection",
                 "normalizer": CONTRACT_VERSION,
@@ -71,7 +100,6 @@ def work(job):
                 "acoustic": None,
                 "lexical": None,
                 "transformations": list(res.transformations),
-                "audio_sha256": audio_sha256,
                 "mel": None,
             }
         target = res.acoustic
@@ -89,9 +117,7 @@ def work(job):
         target = normalise_text(text or "")
         if target is None:
             return {
-                "id": uid,
-                "corpus": corpus,
-                "split": split,
+                **base_prov,
                 "status": "REJECTED",
                 "reason": "en_unnormalisable",
                 "normalizer": "en-upstream",
@@ -100,7 +126,6 @@ def work(job):
                 "acoustic": None,
                 "lexical": None,
                 "transformations": [],
-                "audio_sha256": audio_sha256,
                 "mel": None,
             }
         meta = {
@@ -122,11 +147,8 @@ def work(job):
         wave = resample_poly(wave, SAMPLE_RATE // g, sr // g).astype(np.float32)
     mel = log_mel(wave).astype(np.float16)
     return {
-        "id": uid,
-        "corpus": corpus,
-        "split": split,
+        **base_prov,
         "target": target,
-        "audio_sha256": audio_sha256,
         "sample_rate_hz": SAMPLE_RATE,
         "duration_ms": int(round(1000.0 * len(wave) / SAMPLE_RATE)),
         "mel": mel,
@@ -142,8 +164,10 @@ def main():
     ap.add_argument("--name", required=True)
     ap.add_argument("--corpus", help="corpus label for reporting (default: --name)")
     ap.add_argument("--lang", choices=["en", "fr"], default="en")
+    ap.add_argument("--text-col", default="text", help="Parquet text column name (e.g. 'text', 'transcript', 'raw_transcription')")
     ap.add_argument("--allow-extended-latin", action="store_true", help="with --lang fr, permit documented proper-noun Latin extensions")
     ap.add_argument("--default-split", choices=["train"], default=None, help="explicit train-only declaration when input has no split column")
+    ap.add_argument("--force-split", choices=["train", "dev", "test"], default=None, help="explicit split for pre-split Hugging Face Parquet files lacking a split column")
     ap.add_argument("--provenance-out", help="optional separate JSONL file recording provenance and rejection reasons")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--stats", action="store_true", help="write stats.json from the training rows only")
@@ -184,8 +208,14 @@ def main():
     corpus_default = args.corpus or args.name
 
     jobs = (
-        (uid, text, split, blob, corpus, args.lang, args.allow_extended_latin)
-        for uid, text, split, blob, corpus in rows(files, default_split=args.default_split, corpus_name=corpus_default)
+        (uid, text, split, blob, corpus, spk, rec_id, s_ms, e_ms, args.lang, args.allow_extended_latin)
+        for uid, text, split, blob, corpus, spk, rec_id, s_ms, e_ms in rows(
+            files,
+            default_split=args.default_split,
+            force_split=args.force_split,
+            corpus_name=corpus_default,
+            text_col=args.text_col,
+        )
     )
 
     def handle_result(item):

@@ -1,0 +1,19 @@
+{
+ "target": 10000000,
+ "raw": false,
+ "power": 2.0,
+ "word_cost": false,
+ "keep_backoffs": false,
+ "word_backoffs_clamped": 0,
+ "pair_scores_clamped": 0,
+ "pair_backoffs_clamped": 0,
+ "leaf_scores_clamped": 0,
+ "triple_scores_clamped": 0,
+ "bytes": 608764,
+ "words": 4027,
+ "pairs": 39154,
+ "leaves": 886,
+ "triples": 70892,
+ "pair_occurrences_kept": 1.0,
+ "triple_occurrences_kept": 1.0
+}

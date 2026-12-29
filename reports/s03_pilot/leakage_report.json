@@ -1,0 +1,126 @@
+{
+  "report": {
+    "total_records": 4833,
+    "kept_records": 4819,
+    "excluded_records": 14,
+    "unknown_speaker_records": 250,
+    "exclusion_reasons": {
+      "ngram_fingerprint_overlap": 14
+    },
+    "ngram_n": 8
+  },
+  "exclusions": [
+    {
+      "id": "2297_5367_000001",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "2506_3103_000041",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "2297_5367_000003",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "2297_5367_000002",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "2506_3103_000059",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "2297_5367_000000",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "1649_1028_000169",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "5232_5367_000003",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "1649_1028_000187",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "4018_5565_000002",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "4018_5565_000001",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "4018_5367_000001",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "4018_5565_000003",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    },
+    {
+      "id": "62_486_000187",
+      "corpus": "mls_fr",
+      "split": "train",
+      "reasons": [
+        "ngram_fingerprint_overlap"
+      ]
+    }
+  ]
+}

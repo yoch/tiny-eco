@@ -1,0 +1,1 @@
+{"walks": 20000, "steps": 109763, "answered_by": {"triple": 29515, "pair": 40941, "leaf": 3219, "backoff": 31554, "missing": 4534}, "worst_gap_in_units": 0.9956, "steps_over_one_unit": 0, "unit_in_log10": 0.0625, "table": {"words": 12880, "pairs": 50877, "leaves": 1328, "triples": 74925}}

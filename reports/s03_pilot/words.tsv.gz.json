@@ -1,0 +1,26 @@
+{
+  "file": "words.tsv.gz",
+  "bytes": 47218,
+  "sha256": "2809ab4f6e2306995baed633b6b87fe688bb667c00712360a8450a21bd2f5cda",
+  "max_words": 150000,
+  "min_count": 1,
+  "observed_types": 12879,
+  "kept_words": 12879,
+  "artificially_padded": false,
+  "train_coverage": {
+    "tokens_total": 83347,
+    "tokens_covered": 83347,
+    "token_coverage": 1.0,
+    "types_total": 12879,
+    "types_covered": 12879,
+    "type_coverage": 1.0
+  },
+  "dev_coverage": {
+    "tokens_total": 98148,
+    "tokens_covered": 88539,
+    "token_coverage": 0.902097,
+    "types_total": 12493,
+    "types_covered": 6086,
+    "type_coverage": 0.487153
+  }
+}

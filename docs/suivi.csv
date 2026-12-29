@@ -1,15 +1,15 @@
 id,priorite,dependance,livrable,preuve,etat
 S00,P0,,Inventaire et branche,preflight et état Git,FAIT
 S01,P0,S00,Normalisation et scores,28 cas FR Python JS et distances,FAIT
-S02,P0,S00,Partitions et provenance,tests de fuite et rejets,FAIT
-S03,P0,S01,Reader Unicode et trie,parité octets et reprise live,FAIT
-S04,P0,S00,SIMD 256 et 384,parité et compteurs de repli,FAIT
+S02,P0,S00,Partitions et provenance,tests de fuite et rejets (14 fuites 8-grammes détectées sur MLS 9h/dev),FAIT
+S03,P0,S01,Reader Unicode et trie,parité octets 109763 pas réels FR et reprise live,FAIT
+S04,P0,S00,SIMD 256 et 384,parité et compteurs de repli + npm run check vert,FAIT
 S05,P1,S03,N-best,top 1 invariant et oracle monotone,FAIT
-S06,P0,S01+S02,Étude tokenizer,quantiles et couverture (outillage validé sur synthétique; corpus FR réels manquants),PARTIEL_SANS_CORPUS
-S07,P0,S03+S06,Lexique et C0,table vérifiée et tailles (outillage validé sur synthétique; lmplz/corpus FR manquants),PARTIEL_SANS_CORPUS
-S08,P1,S07,C32,tests classes et budget (validé sur mini-table; corpus FR réels manquants),PARTIEL_SANS_CORPUS
-S11,P0,S02,Transfert,rapport des clés et tests (outillage validé; poids EN tiny-eco/ absents),PARTIEL_SANS_POIDS
-S12,P0,S02,Granite PCA,masques couverture et saturation (contrat et PCA validés sur synthétique; Granite non téléchargé),PARTIEL_SANS_ENSEIGNANT
+S06,P0,S01+S02,Étude tokenizer,quantiles réels MLS 9h -> MLS dev + FLEURS val (0 infeasible T40; 0 unk),FAIT_PILOTE_9H
+S07,P0,S03+S06,Lexique et C0,table réelle KenLM vérifiée (20k marches 0 écart >1u; 0 mismatch JS),FAIT_PILOTE_9H
+S08,P1,S07,C32,table C32 + C0-reduced réelles KenLM vérifiées (10k marches 0 écart; 0 mismatch JS),FAIT_PILOTE_9H
+S11,P0,S02,Transfert,audit réel tiny-eco.pt (536/536 clés 99.58% V=256 / 99.37% V=384),FAIT
+S12,P0,S02,Granite PCA,masques couverture et saturation (contrat validé; Granite non téléchargé),PARTIEL_SANS_ENSEIGNANT
 S13,P0,S04+S07+S11+S12,Pilote 5–10 h,ONNX Node navigateur et reprise,A_FAIRE
 S21,P0,S13,E0 à E3,coûts et courbes appariées,A_FAIRE
 S22,P1,S21+S05+S08,Ablations et Oracle,rapport de sélection,A_FAIRE

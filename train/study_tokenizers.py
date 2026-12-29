@@ -34,7 +34,7 @@ import numpy as np
 import sentencepiece as spm
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from tiny_eco.text_fr import CLITICS, CONTRACT_VERSION
+from tiny_eco.text_fr import CLITICS, CONTRACT_VERSION, FR_CORE_LETTERS
 
 
 def sha256_file(path: Path) -> str:
@@ -52,6 +52,8 @@ def train_tokenizer(
     algo: str,
     vocab_size: int,
     character_coverage: float = 1.0,
+    required_chars: str | None = None,
+    split_by_unicode_script: bool = True,
 ) -> tuple[Path, str]:
     """Train a single SentencePiece BPE or Unigram model and name it by algo, vocab, and hash."""
     if algo not in ("bpe", "unigram"):
@@ -66,7 +68,7 @@ def train_tokenizer(
         txt_file = tmp_path / "train_dedup.txt"
         txt_file.write_text("\n".join(dedup) + "\n", encoding="utf-8")
         prefix = tmp_path / f"{algo}{vocab_size}"
-        spm.SentencePieceTrainer.train(
+        sp_kwargs = dict(
             input=str(txt_file),
             model_prefix=str(prefix),
             vocab_size=vocab_size,
@@ -75,6 +77,7 @@ def train_tokenizer(
             normalization_rule_name="identity",
             add_dummy_prefix=True,
             remove_extra_whitespaces=True,
+            split_by_unicode_script=split_by_unicode_script,
             pad_id=0,
             unk_id=1,
             bos_id=-1,
@@ -82,6 +85,9 @@ def train_tokenizer(
             hard_vocab_limit=False,
             minloglevel=2,
         )
+        if required_chars:
+            sp_kwargs["required_chars"] = required_chars
+        spm.SentencePieceTrainer.train(**sp_kwargs)
         model_tmp = Path(f"{prefix}.model")
         vocab_tmp = Path(f"{prefix}.vocab")
         digest = sha256_file(model_tmp)
@@ -231,15 +237,27 @@ def run_study(
     algos: tuple[str, ...] = ("bpe", "unigram"),
     vocabs: tuple[int, ...] = (256, 384),
     synthetic_smoke_only: bool = False,
+    ensure_fr_core_chars: bool = True,
+    split_by_unicode_script: bool = True,
 ) -> dict:
     train_texts = [it["text"] for it in train_items if it.get("text")]
+    req_chars = "".join(sorted(FR_CORE_LETTERS)) + "'" if ensure_fr_core_chars else None
     results = []
     for algo in algos:
         for vocab in vocabs:
-            model_path, _ = train_tokenizer(train_texts, out_dir, algo=algo, vocab_size=vocab)
+            model_path, _ = train_tokenizer(
+                train_texts,
+                out_dir,
+                algo=algo,
+                vocab_size=vocab,
+                required_chars=req_chars,
+                split_by_unicode_script=split_by_unicode_script,
+            )
             metrics = evaluate_tokenizer(model_path, eval_items)
             metrics["algo"] = algo
             metrics["requested_vocab"] = vocab
+            metrics["ensure_fr_core_chars"] = ensure_fr_core_chars
+            metrics["split_by_unicode_script"] = split_by_unicode_script
             results.append(metrics)
 
     report = {
@@ -262,6 +280,8 @@ def main():
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--algos", nargs="+", default=["bpe", "unigram"], choices=["bpe", "unigram"])
     ap.add_argument("--vocabs", nargs="+", type=int, default=[256, 384])
+    ap.add_argument("--no-required-fr-chars", action="store_true", help="Do not force all 42 French core letters into the vocab")
+    ap.add_argument("--merge-apostrophe", action="store_true", help="Set split_by_unicode_script=False so French elided clitics (l', d', qu', ...) can merge as single pieces")
     ap.add_argument("--synthetic-smoke", action="store_true", help="Mark output as synthetic smoke test only")
     args = ap.parse_args()
 
@@ -274,6 +294,8 @@ def main():
         algos=tuple(args.algos),
         vocabs=tuple(args.vocabs),
         synthetic_smoke_only=args.synthetic_smoke,
+        ensure_fr_core_chars=not args.no_required_fr_chars,
+        split_by_unicode_script=not args.merge_apostrophe,
     )
     print(json.dumps({
         "synthetic_smoke_only": report["synthetic_smoke_only"],

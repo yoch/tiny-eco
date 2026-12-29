@@ -1,0 +1,991 @@
+{
+  "schema": "tokenizer-study-v1",
+  "synthetic_smoke_only": false,
+  "scientific_choice_valid": true,
+  "train_utterances": 2167,
+  "eval_utterances": 2666,
+  "models": [
+    {
+      "model_file": "bpe256-ee6f0e1c.model",
+      "sha256": "ee6f0e1c1a2d05a72b325efeec314c25e22459561ef4344160bc4e26d631f237",
+      "vocab_size": 256,
+      "normalizer_contract": "fr-v1",
+      "sp_normalization_rule": "identity",
+      "word_start_pieces_count": 98,
+      "word_start_pieces_ratio": 0.3858,
+      "elisions_single_piece": 0,
+      "elisions_total": 13,
+      "elisions": {
+        "jusqu'": {
+          "ids": [
+            37,
+            54,
+            15,
+            229
+          ],
+          "pieces": [
+            "▁j",
+            "us",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "lorsqu'": {
+          "ids": [
+            3,
+            42,
+            215,
+            15,
+            229
+          ],
+          "pieces": [
+            "▁l",
+            "or",
+            "s",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "puisqu'": {
+          "ids": [
+            6,
+            156,
+            15,
+            229
+          ],
+          "pieces": [
+            "▁p",
+            "uis",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "quelqu'": {
+          "ids": [
+            203,
+            15,
+            229
+          ],
+          "pieces": [
+            "▁quel",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "qu'": {
+          "ids": [
+            20,
+            229
+          ],
+          "pieces": [
+            "▁qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "l'": {
+          "ids": [
+            3,
+            229
+          ],
+          "pieces": [
+            "▁l",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "d'": {
+          "ids": [
+            2,
+            229
+          ],
+          "pieces": [
+            "▁d",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "j'": {
+          "ids": [
+            37,
+            229
+          ],
+          "pieces": [
+            "▁j",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "n'": {
+          "ids": [
+            39,
+            229
+          ],
+          "pieces": [
+            "▁n",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "s'": {
+          "ids": [
+            7,
+            229
+          ],
+          "pieces": [
+            "▁s",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "m'": {
+          "ids": [
+            14,
+            229
+          ],
+          "pieces": [
+            "▁m",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "t'": {
+          "ids": [
+            22,
+            229
+          ],
+          "pieces": [
+            "▁t",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "c'": {
+          "ids": [
+            9,
+            229
+          ],
+          "pieces": [
+            "▁c",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        }
+      },
+      "utterances": 2666,
+      "empty_sequences": 0,
+      "unk_utterances": 0,
+      "unk_tokens": 0,
+      "roundtrip_mismatches": 0,
+      "infeasible_t40_count": 0,
+      "infeasible_t40_examples": [],
+      "ratio_u_plus_r_over_t40": {
+        "count": 2666,
+        "p50": 0.256,
+        "p95": 0.3483,
+        "p99": 0.3749,
+        "max": 0.46,
+        "mean": 0.2518
+      },
+      "ratio_u_plus_r_over_t80_descriptive_only": {
+        "note": "Descriptive only: R0 applies NO CTC at 80 ms; never filter valid 40 ms examples on T80.",
+        "over_t80_count": 0,
+        "quantiles": {
+          "count": 2666,
+          "p50": 0.512,
+          "p95": 0.6964,
+          "p99": 0.748,
+          "max": 0.92,
+          "mean": 0.5028
+        }
+      },
+      "fast_speech_subgroup": {
+        "threshold_words_per_sec": 3.5,
+        "ratio_u_plus_r_over_t40": {
+          "count": 158,
+          "p50": 0.3422,
+          "p95": 0.387,
+          "p99": 0.4336,
+          "max": 0.46,
+          "mean": 0.3418
+        }
+      },
+      "tokens_per_second": {
+        "count": 2666,
+        "p50": 6.3748,
+        "p95": 8.6498,
+        "p99": 9.3636,
+        "max": 11.5869,
+        "mean": 6.2782
+      },
+      "tokens_per_word": 2.4657,
+      "algo": "bpe",
+      "requested_vocab": 256,
+      "ensure_fr_core_chars": true,
+      "split_by_unicode_script": true
+    },
+    {
+      "model_file": "bpe384-bd9396c7.model",
+      "sha256": "bd9396c7d5329afbd8803b0aac3c60c994b4f796495d8930fddda193c5304254",
+      "vocab_size": 384,
+      "normalizer_contract": "fr-v1",
+      "sp_normalization_rule": "identity",
+      "word_start_pieces_count": 164,
+      "word_start_pieces_ratio": 0.4293,
+      "elisions_single_piece": 0,
+      "elisions_total": 13,
+      "elisions": {
+        "jusqu'": {
+          "ids": [
+            326,
+            15,
+            357
+          ],
+          "pieces": [
+            "▁jus",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "lorsqu'": {
+          "ids": [
+            3,
+            253,
+            15,
+            357
+          ],
+          "pieces": [
+            "▁l",
+            "ors",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "puisqu'": {
+          "ids": [
+            285,
+            15,
+            357
+          ],
+          "pieces": [
+            "▁puis",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "quelqu'": {
+          "ids": [
+            203,
+            15,
+            357
+          ],
+          "pieces": [
+            "▁quel",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "qu'": {
+          "ids": [
+            20,
+            357
+          ],
+          "pieces": [
+            "▁qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "l'": {
+          "ids": [
+            3,
+            357
+          ],
+          "pieces": [
+            "▁l",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "d'": {
+          "ids": [
+            2,
+            357
+          ],
+          "pieces": [
+            "▁d",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "j'": {
+          "ids": [
+            37,
+            357
+          ],
+          "pieces": [
+            "▁j",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "n'": {
+          "ids": [
+            39,
+            357
+          ],
+          "pieces": [
+            "▁n",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "s'": {
+          "ids": [
+            7,
+            357
+          ],
+          "pieces": [
+            "▁s",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "m'": {
+          "ids": [
+            14,
+            357
+          ],
+          "pieces": [
+            "▁m",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "t'": {
+          "ids": [
+            22,
+            357
+          ],
+          "pieces": [
+            "▁t",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "c'": {
+          "ids": [
+            9,
+            357
+          ],
+          "pieces": [
+            "▁c",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        }
+      },
+      "utterances": 2666,
+      "empty_sequences": 0,
+      "unk_utterances": 0,
+      "unk_tokens": 0,
+      "roundtrip_mismatches": 0,
+      "infeasible_t40_count": 0,
+      "infeasible_t40_examples": [],
+      "ratio_u_plus_r_over_t40": {
+        "count": 2666,
+        "p50": 0.2318,
+        "p95": 0.313,
+        "p99": 0.3391,
+        "max": 0.4132,
+        "mean": 0.2275
+      },
+      "ratio_u_plus_r_over_t80_descriptive_only": {
+        "note": "Descriptive only: R0 applies NO CTC at 80 ms; never filter valid 40 ms examples on T80.",
+        "over_t80_count": 0,
+        "quantiles": {
+          "count": 2666,
+          "p50": 0.4629,
+          "p95": 0.625,
+          "p99": 0.6762,
+          "max": 0.82,
+          "mean": 0.4544
+        }
+      },
+      "fast_speech_subgroup": {
+        "threshold_words_per_sec": 3.5,
+        "ratio_u_plus_r_over_t40": {
+          "count": 158,
+          "p50": 0.3068,
+          "p95": 0.3478,
+          "p99": 0.3849,
+          "max": 0.4132,
+          "mean": 0.3073
+        }
+      },
+      "tokens_per_second": {
+        "count": 2666,
+        "p50": 5.7962,
+        "p95": 7.8221,
+        "p99": 8.4941,
+        "max": 10.395,
+        "mean": 5.6866
+      },
+      "tokens_per_word": 2.2334,
+      "algo": "bpe",
+      "requested_vocab": 384,
+      "ensure_fr_core_chars": true,
+      "split_by_unicode_script": true
+    },
+    {
+      "model_file": "unigram256-ec4e3245.model",
+      "sha256": "ec4e3245783c724be0f7e0f350cf072f8b96fd13e51709dfcf933b80d230a5d8",
+      "vocab_size": 256,
+      "normalizer_contract": "fr-v1",
+      "sp_normalization_rule": "identity",
+      "word_start_pieces_count": 133,
+      "word_start_pieces_ratio": 0.5236,
+      "elisions_single_piece": 0,
+      "elisions_total": 13,
+      "elisions": {
+        "jusqu'": {
+          "ids": [
+            235,
+            4
+          ],
+          "pieces": [
+            "▁jusqu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "lorsqu'": {
+          "ids": [
+            19,
+            60,
+            2,
+            135,
+            4
+          ],
+          "pieces": [
+            "▁l",
+            "or",
+            "s",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "puisqu'": {
+          "ids": [
+            212,
+            135,
+            4
+          ],
+          "pieces": [
+            "▁puis",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "quelqu'": {
+          "ids": [
+            55,
+            20,
+            135,
+            4
+          ],
+          "pieces": [
+            "▁que",
+            "l",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "qu'": {
+          "ids": [
+            53,
+            4
+          ],
+          "pieces": [
+            "▁qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "l'": {
+          "ids": [
+            19,
+            4
+          ],
+          "pieces": [
+            "▁l",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "d'": {
+          "ids": [
+            21,
+            4
+          ],
+          "pieces": [
+            "▁d",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "j'": {
+          "ids": [
+            79,
+            4
+          ],
+          "pieces": [
+            "▁j",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "n'": {
+          "ids": [
+            49,
+            4
+          ],
+          "pieces": [
+            "▁n",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "s'": {
+          "ids": [
+            39,
+            4
+          ],
+          "pieces": [
+            "▁s",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "m'": {
+          "ids": [
+            34,
+            4
+          ],
+          "pieces": [
+            "▁m",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "t'": {
+          "ids": [
+            27,
+            4
+          ],
+          "pieces": [
+            "▁t",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "c'": {
+          "ids": [
+            18,
+            4
+          ],
+          "pieces": [
+            "▁c",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        }
+      },
+      "utterances": 2666,
+      "empty_sequences": 0,
+      "unk_utterances": 0,
+      "unk_tokens": 0,
+      "roundtrip_mismatches": 0,
+      "infeasible_t40_count": 0,
+      "infeasible_t40_examples": [],
+      "ratio_u_plus_r_over_t40": {
+        "count": 2666,
+        "p50": 0.2607,
+        "p95": 0.3535,
+        "p99": 0.3915,
+        "max": 0.48,
+        "mean": 0.2563
+      },
+      "ratio_u_plus_r_over_t80_descriptive_only": {
+        "note": "Descriptive only: R0 applies NO CTC at 80 ms; never filter valid 40 ms examples on T80.",
+        "over_t80_count": 0,
+        "quantiles": {
+          "count": 2666,
+          "p50": 0.5198,
+          "p95": 0.7059,
+          "p99": 0.7824,
+          "max": 0.96,
+          "mean": 0.5119
+        }
+      },
+      "fast_speech_subgroup": {
+        "threshold_words_per_sec": 3.5,
+        "ratio_u_plus_r_over_t40": {
+          "count": 158,
+          "p50": 0.3407,
+          "p95": 0.3961,
+          "p99": 0.4521,
+          "max": 0.48,
+          "mean": 0.3442
+        }
+      },
+      "tokens_per_second": {
+        "count": 2666,
+        "p50": 6.4903,
+        "p95": 8.7403,
+        "p99": 9.6978,
+        "max": 12.0907,
+        "mean": 6.369
+      },
+      "tokens_per_word": 2.5003,
+      "algo": "unigram",
+      "requested_vocab": 256,
+      "ensure_fr_core_chars": true,
+      "split_by_unicode_script": true
+    },
+    {
+      "model_file": "unigram384-4cb68293.model",
+      "sha256": "4cb68293e37c1498772f3ae7820109c16236fe195f5ed117f05173a484d8ac31",
+      "vocab_size": 384,
+      "normalizer_contract": "fr-v1",
+      "sp_normalization_rule": "identity",
+      "word_start_pieces_count": 235,
+      "word_start_pieces_ratio": 0.6152,
+      "elisions_single_piece": 0,
+      "elisions_total": 13,
+      "elisions": {
+        "jusqu'": {
+          "ids": [
+            280,
+            4
+          ],
+          "pieces": [
+            "▁jusqu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "lorsqu'": {
+          "ids": [
+            16,
+            67,
+            2,
+            124,
+            4
+          ],
+          "pieces": [
+            "▁l",
+            "or",
+            "s",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "puisqu'": {
+          "ids": [
+            236,
+            124,
+            4
+          ],
+          "pieces": [
+            "▁puis",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "quelqu'": {
+          "ids": [
+            49,
+            21,
+            124,
+            4
+          ],
+          "pieces": [
+            "▁que",
+            "l",
+            "qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "qu'": {
+          "ids": [
+            51,
+            4
+          ],
+          "pieces": [
+            "▁qu",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "l'": {
+          "ids": [
+            16,
+            4
+          ],
+          "pieces": [
+            "▁l",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "d'": {
+          "ids": [
+            20,
+            4
+          ],
+          "pieces": [
+            "▁d",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "j'": {
+          "ids": [
+            80,
+            4
+          ],
+          "pieces": [
+            "▁j",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "n'": {
+          "ids": [
+            44,
+            4
+          ],
+          "pieces": [
+            "▁n",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "s'": {
+          "ids": [
+            34,
+            4
+          ],
+          "pieces": [
+            "▁s",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "m'": {
+          "ids": [
+            29,
+            4
+          ],
+          "pieces": [
+            "▁m",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "t'": {
+          "ids": [
+            41,
+            4
+          ],
+          "pieces": [
+            "▁t",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        },
+        "c'": {
+          "ids": [
+            25,
+            4
+          ],
+          "pieces": [
+            "▁c",
+            "'"
+          ],
+          "single_piece": false,
+          "has_unk": false,
+          "roundtrip_ok": true
+        }
+      },
+      "utterances": 2666,
+      "empty_sequences": 0,
+      "unk_utterances": 0,
+      "unk_tokens": 0,
+      "roundtrip_mismatches": 0,
+      "infeasible_t40_count": 0,
+      "infeasible_t40_examples": [],
+      "ratio_u_plus_r_over_t40": {
+        "count": 2666,
+        "p50": 0.2374,
+        "p95": 0.3261,
+        "p99": 0.3614,
+        "max": 0.47,
+        "mean": 0.234
+      },
+      "ratio_u_plus_r_over_t80_descriptive_only": {
+        "note": "Descriptive only: R0 applies NO CTC at 80 ms; never filter valid 40 ms examples on T80.",
+        "over_t80_count": 0,
+        "quantiles": {
+          "count": 2666,
+          "p50": 0.4743,
+          "p95": 0.6512,
+          "p99": 0.7225,
+          "max": 0.94,
+          "mean": 0.4673
+        }
+      },
+      "fast_speech_subgroup": {
+        "threshold_words_per_sec": 3.5,
+        "ratio_u_plus_r_over_t40": {
+          "count": 158,
+          "p50": 0.3134,
+          "p95": 0.3623,
+          "p99": 0.4206,
+          "max": 0.47,
+          "mean": 0.3144
+        }
+      },
+      "tokens_per_second": {
+        "count": 2666,
+        "p50": 5.9159,
+        "p95": 8.0651,
+        "p99": 8.9412,
+        "max": 11.8388,
+        "mean": 5.8182
+      },
+      "tokens_per_word": 2.2828,
+      "algo": "unigram",
+      "requested_vocab": 384,
+      "ensure_fr_core_chars": true,
+      "split_by_unicode_script": true
+    }
+  ]
+}
