@@ -3,7 +3,9 @@
 //
 //   node read.mjs talk.wav                  the whole file
 //   node read.mjs talk.wav --live           what live captions would write
-//   node read.mjs talk.wav --no-context     without the word-context table
+//   node read.mjs talk.wav --no-context     without the word-context table (keeps head & word list)
+//   node read.mjs talk.wav --profile core   Core profile (encoder + head only, no word list/context)
+//   node read.mjs talk.wav --nbest K        diagnostic JSON with top-K hypotheses (file mode)
 //   node read.mjs talk.wav --model DIR      the model folder (default ./tiny-eco)
 //   node read.mjs talk.wav --graph fp32     another encoder file of the folder: fp16 (default), fp32 or int8
 //
@@ -15,9 +17,29 @@ import { open } from "./js/tiny-eco.mjs";
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); if (i < 0) return false; args.splice(i, 1); return true; };
 const value = (name, fallback) => { const i = args.indexOf(name); return i < 0 ? fallback : args.splice(i, 2)[1]; };
-const live = flag("--live"), noContext = flag("--no-context"), folder = value("--model", "tiny-eco"), graph = value("--graph", "fp16");
+const live = flag("--live");
+const noContext = flag("--no-context");
+const noSimd = flag("--no-simd");
+const folder = value("--model", "tiny-eco");
+const graph = value("--graph", "fp16");
+const profile = value("--profile", "standard");
+const nbestRaw = value("--nbest", null);
+const beamRaw = value("--beam", null);
+const shortlistRaw = value("--shortlist", null);
+const metric = value("--metric", "lexical");
+
 if (args.length !== 1 || args[0].startsWith("--")) {
-  console.error("Usage: node read.mjs AUDIO [--live] [--no-context] [--model DIR] [--graph fp16|fp32|int8]");
+  console.error("Usage: node read.mjs AUDIO [--live] [--no-context] [--profile standard|core] [--nbest K] [--beam B] [--shortlist S] [--no-simd] [--model DIR] [--graph fp16|fp32|int8]");
+  process.exit(2);
+}
+
+const nbest = nbestRaw !== null ? Number(nbestRaw) : null;
+if (nbest !== null && (!Number.isInteger(nbest) || nbest < 1)) {
+  console.error("--nbest K requires a positive integer");
+  process.exit(2);
+}
+if (live && nbest !== null) {
+  console.error("--nbest is only supported in file diagnostic mode (not with --live)");
   process.exit(2);
 }
 
@@ -55,9 +77,17 @@ function readAudio(file) {
 }
 
 const wave = readAudio(args[0]);
-const eco = await open(folder, ort, { context: !noContext, graph });
+const eco = await open(folder, ort, { context: !noContext, graph, simd: !noSimd, profile });
 try {
-  if (live) {
+  if (nbest !== null) {
+    const out = await eco.transcribeNBest(wave, {
+      k: nbest,
+      beam: beamRaw !== null ? Number(beamRaw) : null,
+      shortlist: shortlistRaw !== null ? Number(shortlistRaw) : null,
+      metric,
+    });
+    console.log(JSON.stringify(out, null, 2));
+  } else if (live) {
     const captions = eco.captions();
     console.log(((await captions.push(wave)) + (await captions.end())).trim());
   } else {

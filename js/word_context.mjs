@@ -9,6 +9,18 @@
 //   const units = table.score(w, p, table.id("hello"));
 //   w = table.w; p = table.p;                     // the state after that word
 const MAGIC = "ECOCTX01";
+const UTF8_ENCODER = new TextEncoder();
+let encodeScratch = new Uint8Array(256);
+
+function encodeUtf8Nfc(word) {
+  const norm = word.normalize("NFC");
+  const maxBytes = norm.length * 3;
+  if (encodeScratch.length < maxBytes) {
+    encodeScratch = new Uint8Array(Math.max(maxBytes, encodeScratch.length * 2));
+  }
+  const { written } = UTF8_ENCODER.encodeInto(norm, encodeScratch);
+  return written;
+}
 
 export class WordContext {
   constructor(buffer) {
@@ -39,14 +51,16 @@ export class WordContext {
     this.p = -1;
   }
 
-  // The table's id of a word (its letters, lower case, without the word mark), or -1.
+  // The table's id of a word (its NFC UTF-8 bytes, lower case, without the word mark), or -1.
   id(word) {
-    const { text, wordEnd } = this, n = word.length;
+    const { text, wordEnd } = this;
+    const n = encodeUtf8Nfc(word);
+    const want = encodeScratch;
     let low = 0, high = this.words;
     while (low < high) {
       const mid = (low + high) >> 1, start = mid ? wordEnd[mid - 1] : 0, size = wordEnd[mid] - start;
       let order = 0;
-      for (let i = 0; i < size && i < n && !order; i++) order = text[start + i] - word.charCodeAt(i);
+      for (let i = 0; i < size && i < n && !order; i++) order = text[start + i] - want[i];
       if (!order) order = size - n;
       if (order < 0) low = mid + 1;
       else if (order > 0) high = mid;

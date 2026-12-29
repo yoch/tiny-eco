@@ -461,7 +461,7 @@ def main():
     say(event="start-check", ok=ok, **checks)
     if not ok:
         raise SystemExit("start-up check failed")
-    word_start = [sp.id_to_piece(i).startswith("\u2581") for i in range(V)]
+    word_start = [sp.id_to_piece(i).startswith("\u2581") for i in range(sp.get_piece_size())]
     cut_rng = random.Random(args.seed + 1)
     cut_count = [0, 0]
 

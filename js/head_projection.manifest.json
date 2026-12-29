@@ -1,0 +1,28 @@
+{
+  "schema": "wasm-simd-manifest-v1",
+  "compiler": "Homebrew clang version 23.1.7",
+  "linker": "LLD 23.1.5 (https://github.com/rust-lang/llvm-project.git 0a5579eb649d3634a9c30ac873300cc2944fa070)",
+  "flags": "--target=wasm32 -msimd128 -O3 -ffp-contract=off -fno-fast-math",
+  "modules": {
+    "256": {
+      "file": "head_projection_256.wasm",
+      "abi_version": 2,
+      "D": 160,
+      "J": 192,
+      "V": 256,
+      "K": 16,
+      "bytes": 1446,
+      "sha256": "baf41b76eadbf9a8c4e23a091a271d9c82b7ae83d3e8a97b79dec21f43c64128"
+    },
+    "384": {
+      "file": "head_projection_384.wasm",
+      "abi_version": 2,
+      "D": 160,
+      "J": 192,
+      "V": 384,
+      "K": 16,
+      "bytes": 1446,
+      "sha256": "413bd56d579013ae855489be1ae3ce7ce0a5aee3177b01f029cd3c54fbc7ff13"
+    }
+  }
+}

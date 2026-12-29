@@ -1,0 +1,86 @@
+{
+  "schema": "plan-1",
+  "upstream": "9d499f0dcae6baa8b4cc1daad56de899dbe7735f",
+  "execution_enabled": false,
+  "budget_paid_approved": null,
+  "train_hours_unique": 200,
+  "reference": {
+    "d": 160,
+    "layers": 16,
+    "kernel": 15,
+    "factor": 4,
+    "squeeze": [
+      4,
+      12
+    ],
+    "inter": [
+      12
+    ],
+    "selfcond": false,
+    "tokenizer": "fr-bpe-256",
+    "blank": 0,
+    "unk": 1,
+    "head_history": 2,
+    "table": "C0",
+    "max_context_bytes": 10000000,
+    "synthetic_text_fraction": 0
+  },
+  "kd": {
+    "layers": [
+      8,
+      16
+    ],
+    "taps": [
+      7,
+      11
+    ],
+    "dimensions": 256,
+    "weight": 1,
+    "mask_teacher_padding": true
+  },
+  "paired_seeds_proposed": [
+    101,
+    102,
+    103
+  ],
+  "budget_frames_per_arm": null,
+  "arms": [
+    {
+      "name": "E0",
+      "transfer_en": false,
+      "kd": false
+    },
+    {
+      "name": "E1",
+      "transfer_en": true,
+      "kd": false
+    },
+    {
+      "name": "E2",
+      "transfer_en": false,
+      "kd": true
+    },
+    {
+      "name": "E3",
+      "transfer_en": true,
+      "kd": true
+    }
+  ],
+  "subsequent_ablations": {
+    "tokenizers": [
+      "bpe256",
+      "bpe384",
+      "unigram384",
+      "unigram256"
+    ],
+    "tables": [
+      "C0",
+      "C0-reduced",
+      "C32"
+    ],
+    "oracle": [
+      8,
+      32
+    ]
+  }
+}

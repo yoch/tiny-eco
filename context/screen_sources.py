@@ -9,17 +9,21 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from collections import Counter
 from multiprocessing import Pool
 from pathlib import Path
 
 N = 8
-KEEP = re.compile(r"[^a-z' ]+")
+KEEP_EN = re.compile(r"[^a-z' ]+")
+KEEP_FR = re.compile(r"[^a-zàâæçéèêëîïôœùûüÿ' ]+")
 RUNS = {}
 
 
-def clean(text):
-    return KEEP.sub(" ", text.lower()).upper().split()
+def clean(text, lang="en"):
+    t = unicodedata.normalize("NFC", text).lower()
+    rx = KEEP_FR if lang == "fr" else KEEP_EN
+    return rx.sub(" ", t).upper().split()
 
 
 def scan(job):

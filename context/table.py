@@ -7,6 +7,7 @@ The same lookup as js/word_context.mjs, written apart from it so that each check
   units, w, p = table.score(w, p, table.id("hello"))   # units / table.scale is in log10
 """
 import struct
+import unicodedata
 from pathlib import Path
 
 
@@ -47,8 +48,8 @@ class WordContext:
         return self.text[self.word_end[i - 1] if i else 0:self.word_end[i]].decode()
 
     def id(self, word):
-        """The table's id of a word, or -1."""
-        want, low, high = word.encode(), 0, self.words
+        """The table's id of a word (NFC UTF-8), or -1."""
+        want, low, high = unicodedata.normalize("NFC", word).encode("utf-8"), 0, self.words
         while low < high:
             mid = (low + high) >> 1
             if self.text[self.word_end[mid - 1] if mid else 0:self.word_end[mid]] < want:

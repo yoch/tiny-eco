@@ -17,14 +17,16 @@ NEG = -1e30
 class Head(nn.Module):
     def __init__(self, ctc, k=2, p=128, j=192, groups=32):
         super().__init__()
+        v, d = int(ctc[0].shape[0]), int(ctc[0].shape[1])
+        self.v, self.d = v, d
         self.k, self.groups = k, groups
         self.flag = nn.Embedding(2, j)
         nn.init.zeros_(self.flag.weight)
-        self.emb = nn.Embedding(V, p)
+        self.emb = nn.Embedding(v, p)
         self.ctx = nn.Conv1d(p, p, k, groups=groups)
-        self.enc = nn.Linear(D, j)
+        self.enc = nn.Linear(d, j)
         self.dec = nn.Linear(p, j)
-        self.out = nn.Linear(j, V)
+        self.out = nn.Linear(j, v)
         nn.init.zeros_(self.out.weight)
         nn.init.zeros_(self.out.bias)
         self.register_buffer("cw", ctc[0].clone())

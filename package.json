@@ -5,7 +5,8 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "check": "node spec/check_vectors.mjs tiny-eco"
+    "check": "node spec/check_vectors.mjs tiny-eco",
+    "check:fr": "node --test tests/js/*.test.mjs"
   },
   "dependencies": {
     "onnxruntime-web": "1.31.1"

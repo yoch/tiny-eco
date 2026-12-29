@@ -1,4 +1,5 @@
 import { CalibratedListReader } from "./dictation.mjs";
+import { acousticToLexical } from "./text_fr.mjs";
 
 const WIDTH = 3;
 const SHORTLIST = 12;
@@ -43,18 +44,60 @@ export class LivePrefixReader extends CalibratedListReader {
   }
 
   shortlist(logits, at, beam) {
+    const limit = this.shortlistSize ?? SHORTLIST;
     const top = [];
     for (let id = 1; id < this.V; id++) {
       const score = logits[at + id] + this.bo[id];
-      if (top.length === SHORTLIST && score <= top[top.length - 1].score) continue;
+      if (top.length === limit && score <= top[top.length - 1].score) continue;
       let i = top.length;
       while (i > 0 && top[i - 1].score < score) i--;
       top.splice(i, 0, { id, score });
-      if (top.length > SHORTLIST) top.pop();
+      if (top.length > limit) top.pop();
     }
     const ids = new Set([0, ...top.map(item => item.id)]);
     for (const s of beam) ids.add(s.prefix.id);
     return Array.from(ids);
+  }
+
+  piecesToText(ids) {
+    let joined = "";
+    for (const id of ids) if (id > 1) joined += this.pieces[id];
+    return joined.replaceAll(MARK, " ").split(" ").filter(Boolean).join(" ").normalize("NFC");
+  }
+
+  _collectNBest(scoredEntries, root, { k, metric = "lexical", beamSize, shortlistSize, pruning }) {
+    const seen = new Set();
+    const candidates = [];
+    for (const entry of scoredEntries) {
+      const pieceIds = [];
+      for (let node = entry.state.prefix; node !== root; node = node.parent) pieceIds.push(node.id);
+      pieceIds.reverse();
+      const rawText = this.piecesToText(pieceIds);
+      const dedupText = metric === "lexical" ? acousticToLexical(rawText) : rawText;
+      if (seen.has(dedupText)) continue;
+      seen.add(dedupText);
+      candidates.push({
+        rank: candidates.length + 1,
+        text: rawText,
+        lexicalText: acousticToLexical(rawText),
+        dedupKey: dedupText,
+        pieceIds,
+        score: entry.score,
+        components: entry.components,
+        beamSize,
+        pruning,
+      });
+      if (candidates.length >= k) break;
+    }
+    return {
+      requestedK: k,
+      effectiveK: candidates.length,
+      metric,
+      beamSize,
+      shortlistSize,
+      pruning,
+      candidates,
+    };
   }
 
   probabilities(frame, ids, context, flag) {
@@ -100,18 +143,44 @@ export class LivePrefixReader extends CalibratedListReader {
       return;
     }
     const s = { weight: 0.2, word_cost: -0.5, unlisted: -5, partial: -5, width: 16, prune: 12, ...settings };
-    this.letters ??= this.pieces.map((piece, id) => id > 1 ? (piece.startsWith(MARK) ? piece.slice(1) : piece) : "");
-    this.wordContext = { table, unit: s.weight * Math.LN10 / table.scale, wordCost: s.word_cost, unlisted: s.weight * Math.LN10 * s.unlisted,
-                         partial: s.partial, width: s.width, prune: s.prune, ids: new Map() };
+    this.letters ??= this.pieces.map((piece, id) => id > 1 ? (piece.startsWith(MARK) ? piece.slice(1) : piece).normalize("NFC") : "");
+    const useAnnexIds = s.use_annex_ids !== undefined ? Boolean(s.use_annex_ids) : Boolean(this.wl?.hasContextIds);
+    this.wordContext = {
+      table,
+      unit: s.weight * Math.LN10 / table.scale,
+      wordCost: s.word_cost,
+      unlisted: s.weight * Math.LN10 * s.unlisted,
+      partial: s.partial,
+      width: s.width,
+      prune: s.prune,
+      ids: new Map(),
+      useAnnexIds,
+      classMapper: typeof s.classMapper === "function" ? s.classMapper : null,
+      stats: { annexLookups: 0, directLookups: 0, classFallbacks: 0 },
+    };
   }
 
-  // The table's id of a finished word.
-  tableId(word) {
-    const { ids, table } = this.wordContext;
-    let id = ids.get(word);
+  // The table's id of a finished word (or mapped C32 class id if configured and word is listed).
+  tableId(word, listed = false) {
+    const c = this.wordContext;
+    const { ids, table } = c;
+    const norm = word.normalize("NFC");
+    let id = ids.get(norm);
     if (id === undefined) {
       if (ids.size >= 65536) ids.clear();
-      ids.set(word, id = table.id(word));
+      c.stats.directLookups += 1;
+      id = table.id(norm);
+      if (id < 0 && listed && c.classMapper) {
+        const clsSym = c.classMapper(norm);
+        if (clsSym) {
+          const cid = table.id(clsSym);
+          if (cid >= 0) {
+            id = cid;
+            c.stats.classFallbacks += 1;
+          }
+        }
+      }
+      ids.set(norm, id);
     }
     return id;
   }
@@ -130,7 +199,15 @@ export class LivePrefixReader extends CalibratedListReader {
     let open = "", node = 0;
     for (const id of ids) {
       if (this.starts[id] && open) {
-        table.score(tw, tp, this.tableId(open));
+        const listed = node >= 0 && !Number.isNaN(this.wl.word[node]);
+        let cid;
+        if (this.wordContext.useAnnexIds && listed) {
+          this.wordContext.stats.annexLookups += 1;
+          cid = this.wl.contextIdAt(node);
+        } else {
+          cid = this.tableId(open, listed);
+        }
+        table.score(tw, tp, cid);
         tw = table.w;
         tp = table.p;
         open = "";
@@ -146,9 +223,17 @@ export class LivePrefixReader extends CalibratedListReader {
   finishWord(prefix) {
     if (prefix.done) return prefix.done;
     if (!prefix.open) return prefix.done = prefix;
-    const { table } = this.wordContext;
+    const c = this.wordContext;
+    const { table } = c;
     const listed = prefix.node >= 0 && !Number.isNaN(this.wl.word[prefix.node]);
-    const units = prefix.units + table.score(prefix.tw, prefix.tp, this.tableId(prefix.open));
+    let cid;
+    if (c.useAnnexIds && listed) {
+      c.stats.annexLookups += 1;
+      cid = this.wl.contextIdAt(prefix.node);
+    } else {
+      cid = this.tableId(prefix.open, listed);
+    }
+    const units = prefix.units + table.score(prefix.tw, prefix.tp, cid);
     return prefix.done = { units, count: prefix.count + 1, off: prefix.off + (listed ? 0 : 1), tw: table.w, tp: table.p };
   }
 
@@ -174,10 +259,16 @@ export class LivePrefixReader extends CalibratedListReader {
   // The search of readHead with the word-context table: `width` candidates, ranked by the log of their share plus
   // contextRank. A file piece starts a sentence and ends with every candidate's last word finished. A live pass
   // (history given) starts from the committed words and leaves its last word open unless this.finishOpen is set.
-  readContext(logits, rows, steps, picks, history) {
+  readContext(logits, rows, steps, picks, history, nbestOptions = null) {
     if (this.piecePrior || this.fullScorer || this.spellingSearch || this.massCalibration || this.residualGate || this.searchLimit)
       throw new Error("The word-context table reads with the plain search");
-    const c = this.wordContext, { width, prune } = c;
+    const c = this.wordContext;
+    const width = nbestOptions?.beam ?? c.width;
+    const prune = nbestOptions?.prune ?? c.prune;
+    const prevShortlist = this.shortlistSize;
+    if (nbestOptions?.shortlist != null) this.shortlistSize = nbestOptions.shortlist;
+    const shortlistUsed = this.shortlistSize ?? SHORTLIST;
+    const pruning = { beamWidthPruned: 0, thresholdPruned: 0, maxCandidatesPerFrame: 0 };
     this.logits = logits;
     this.rows = rows;
     this.filled = 0;
@@ -189,75 +280,132 @@ export class LivePrefixReader extends CalibratedListReader {
     const firstFlag = history?.prev ? 1 : 0;
     initial.mass[firstFlag] = initial.best[firstFlag] = 1;
     let beam = [initial];
-    for (let t = 0; t < steps; t++) {
-      this.project(t);
-      const shortIds = this.shortlist(logits, t * this.V, beam);
-      const next = new Map();
-      for (const s of beam) {
-        const prefix = s.prefix;
-        const context = this.context(prefix.last);
-        for (let flag = 0; flag < 2; flag++) {
-          if (s.mass[flag] === 0) continue;
-          const prob = this.probabilities(t, shortIds, context, flag);
-          propagate(next, prefix, 0, prob[0], s, flag);
-          for (let i = 1; i < shortIds.length; i++) {
-            const id = shortIds[i];
-            const target = flag && prefix.id === id ? prefix : extend(prefix, id);
-            propagate(next, target, 1, prob[i], s, flag);
+    try {
+      for (let t = 0; t < steps; t++) {
+        this.project(t);
+        const shortIds = this.shortlist(logits, t * this.V, beam);
+        const next = new Map();
+        for (const s of beam) {
+          const prefix = s.prefix;
+          const context = this.context(prefix.last);
+          for (let flag = 0; flag < 2; flag++) {
+            if (s.mass[flag] === 0) continue;
+            const prob = this.probabilities(t, shortIds, context, flag);
+            propagate(next, prefix, 0, prob[0], s, flag);
+            for (let i = 1; i < shortIds.length; i++) {
+              const id = shortIds[i];
+              const target = flag && prefix.id === id ? prefix : extend(prefix, id);
+              propagate(next, target, 1, prob[i], s, flag);
+            }
+          }
+        }
+        const candidates = [...next.values()];
+        if (candidates.length > pruning.maxCandidatesPerFrame) pruning.maxCandidatesPerFrame = candidates.length;
+        for (const s of candidates) {
+          s.total = s.mass[0] + s.mass[1];
+          const rank = this.contextRank(s.prefix);  // always, so that a candidate's words are in place for what follows it
+          s.key = s.total > 0 ? Math.log(s.total) + rank : -Infinity;
+        }
+        const ranked = candidates.sort((a, b) => (b.key > a.key) - (b.key < a.key));
+        let keep = Math.min(width, ranked.length);
+        if (ranked.length > width) pruning.beamWidthPruned += ranked.length - width;
+        if (prune) {
+          const beforeThresh = keep;
+          const floor = ranked[0].key - prune;
+          while (keep > 1 && ranked[keep - 1].key < floor) keep--;
+          pruning.thresholdPruned += beforeThresh - keep;
+        }
+        beam = ranked.slice(0, keep);
+        const scale = beam[0].mass[0] + beam[0].mass[1];
+        for (const s of beam) {
+          for (let flag = 0; flag < 2; flag++) {
+            if (picks && s.best[flag] > 0)
+              s.trace[flag] = { id: flag ? s.prefix.id : 0, previous: s.trace[flag] };
+            s.mass[flag] /= scale;
+            s.best[flag] /= scale;
           }
         }
       }
-      const candidates = [...next.values()];
-      for (const s of candidates) {
-        s.total = s.mass[0] + s.mass[1];
-        const rank = this.contextRank(s.prefix);  // always, so that a candidate's words are in place for what follows it
-        s.key = s.total > 0 ? Math.log(s.total) + rank : -Infinity;
+      let winner = beam[0];
+      const closed = !history || this.finishOpen;
+      let finalEntries = null;
+      if (closed) {  // the audio ends here, so every candidate's last word is finished
+        let top = -Infinity;
+        finalEntries = [];
+        for (const s of beam) {
+          const total = s.mass[0] + s.mass[1];
+          const done = this.finishWord(s.prefix);
+          const logAcoustic = total > 0 ? Math.log(total) : -Infinity;
+          const ctxScore = c.unit * done.units + c.wordCost * done.count + c.unlisted * done.off;
+          const key = total > 0 ? logAcoustic + ctxScore : -Infinity;
+          finalEntries.push({
+            state: s,
+            score: key,
+            components: {
+              logAcousticMass: logAcoustic,
+              contextRank: ctxScore,
+              units: done.units,
+              wordCount: done.count,
+              unlistedCount: done.off,
+            },
+          });
+          if (total > 0 && key > top) {
+            top = key;
+            winner = s;
+          }
+        }
+      } else if (nbestOptions?.nbest > 0) {
+        finalEntries = beam.map((s) => {
+          const total = s.mass[0] + s.mass[1];
+          const logAcoustic = total > 0 ? Math.log(total) : -Infinity;
+          const rank = s.prefix.rank ?? 0;
+          return {
+            state: s,
+            score: total > 0 ? logAcoustic + rank : -Infinity,
+            components: {
+              logAcousticMass: logAcoustic,
+              contextRank: rank,
+              units: s.prefix.units ?? 0,
+              wordCount: s.prefix.count ?? 0,
+              unlistedCount: s.prefix.off ?? 0,
+            },
+          };
+        });
       }
-      const ranked = candidates.sort((a, b) => (b.key > a.key) - (b.key < a.key));
-      let keep = Math.min(width, ranked.length);
-      if (prune) {
-        const floor = ranked[0].key - prune;
-        while (keep > 1 && ranked[keep - 1].key < floor) keep--;
+      if (nbestOptions?.nbest > 0 && finalEntries) {
+        const sortedEntries = [...finalEntries].sort((a, b) => (b.score > a.score) - (b.score < a.score));
+        this.lastNBest = this._collectNBest(sortedEntries, root, {
+          k: nbestOptions.nbest,
+          metric: nbestOptions.metric ?? "lexical",
+          beamSize: width,
+          shortlistSize: shortlistUsed,
+          pruning,
+        });
+      } else {
+        this.lastNBest = null;
       }
-      beam = ranked.slice(0, keep);
-      const scale = beam[0].mass[0] + beam[0].mass[1];
-      for (const s of beam) {
-        for (let flag = 0; flag < 2; flag++) {
-          if (picks && s.best[flag] > 0)
-            s.trace[flag] = { id: flag ? s.prefix.id : 0, previous: s.trace[flag] };
-          s.mass[flag] /= scale;
-          s.best[flag] /= scale;
+      if (picks) {
+        let trace = winner.trace[winner.best[1] > winner.best[0] ? 1 : 0];
+        for (let t = steps - 1; t >= 0; t--) {
+          picks[t] = trace.id;
+          trace = trace.previous;
         }
       }
+      const result = [];
+      for (let node = winner.prefix; node !== root; node = node.parent) result.push(node.id);
+      return result.reverse();
+    } finally {
+      this.shortlistSize = prevShortlist;
     }
-    let winner = beam[0];
-    if (!history || this.finishOpen) {  // the audio ends here, so every candidate's last word is finished
-      let top = -Infinity;
-      for (const s of beam) {
-        const total = s.mass[0] + s.mass[1];
-        if (!(total > 0)) continue;
-        const done = this.finishWord(s.prefix);
-        const key = Math.log(total) + (c.unit * done.units + c.wordCost * done.count + c.unlisted * done.off);
-        if (key > top) {
-          top = key;
-          winner = s;
-        }
-      }
-    }
-    if (picks) {
-      let trace = winner.trace[winner.best[1] > winner.best[0] ? 1 : 0];
-      for (let t = steps - 1; t >= 0; t--) {
-        picks[t] = trace.id;
-        trace = trace.previous;
-      }
-    }
-    const result = [];
-    for (let node = winner.prefix; node !== root; node = node.parent) result.push(node.id);
-    return result.reverse();
   }
 
-  readHead(logits, rows, steps, picks = null, history = null) {
-    if (this.wordContext) return this.readContext(logits, rows, steps, picks, history);
+  readHead(logits, rows, steps, picks = null, history = null, nbestOptions = null) {
+    if (this.wordContext) return this.readContext(logits, rows, steps, picks, history, nbestOptions);
+    const width = nbestOptions?.beam ?? this.searchWidth ?? WIDTH;
+    const prevShortlist = this.shortlistSize;
+    if (nbestOptions?.shortlist != null) this.shortlistSize = nbestOptions.shortlist;
+    const shortlistUsed = this.shortlistSize ?? SHORTLIST;
+    const pruning = { beamWidthPruned: 0, thresholdPruned: 0, maxCandidatesPerFrame: 0 };
     this.logits = logits;
     this.rows = rows;
     this.filled = 0;
@@ -270,66 +418,91 @@ export class LivePrefixReader extends CalibratedListReader {
     const firstFlag = history?.prev ? 1 : 0;
     initial.mass[firstFlag] = initial.best[firstFlag] = 1;
     let beam = [initial];
-    for (let t = 0; t < steps; t++) {
-      this.project(t);
-      if (this.residualGate) this.residualGate.frame(logits, rows, t, this.penalty);
-      const shortIds = this.fullScorer ? null : this.shortlist(logits, t * this.V, beam);
-      if (this.massCalibration) this.massCalibration.frame(logits, t * this.V, shortIds, this.penalty);
-      const next = new Map();
-      for (const s of beam) {
-        const prefix = s.prefix;
-        const context = this.context(prefix.last);
-        const factors = prior ? prior.forPrefix(prefix) : null;
-        for (let flag = 0; flag < 2; flag++) {
-          if (s.mass[flag] === 0) continue;
-          const full = this.fullScorer?.distribution(this, t, context, flag, beam);
-          const ids = full?.ids ?? shortIds;
-          const prob = full?.prob ?? this.probabilities(t, ids, context, flag);
-          if (this.massCalibration) this.massCalibration.apply(ids, prob, prefix.id, flag);
-          const emission = prior?.emissionScale ? prior.emissionScale(ids, prob, factors, prefix.id, flag) : null;
-          propagate(next, prefix, 0, prob[0], s, flag);
-          for (let i = 1; i < ids.length; i++) {
-            const id = ids[i];
-            const target = flag && prefix.id === id ? prefix : extend(prefix, id);
-            let likelihood = prob[i];
-            if (factors && target !== prefix) {
-              likelihood *= factors[id];
-              if (emission) likelihood *= emission[prior.begins[id] ? 1 : 0];
+    try {
+      for (let t = 0; t < steps; t++) {
+        this.project(t);
+        if (this.residualGate) this.residualGate.frame(logits, rows, t, this.penalty);
+        const shortIds = this.fullScorer ? null : this.shortlist(logits, t * this.V, beam);
+        if (this.massCalibration) this.massCalibration.frame(logits, t * this.V, shortIds, this.penalty);
+        const next = new Map();
+        for (const s of beam) {
+          const prefix = s.prefix;
+          const context = this.context(prefix.last);
+          const factors = prior ? prior.forPrefix(prefix) : null;
+          for (let flag = 0; flag < 2; flag++) {
+            if (s.mass[flag] === 0) continue;
+            const full = this.fullScorer?.distribution(this, t, context, flag, beam);
+            const ids = full?.ids ?? shortIds;
+            const prob = full?.prob ?? this.probabilities(t, ids, context, flag);
+            if (this.massCalibration) this.massCalibration.apply(ids, prob, prefix.id, flag);
+            const emission = prior?.emissionScale ? prior.emissionScale(ids, prob, factors, prefix.id, flag) : null;
+            propagate(next, prefix, 0, prob[0], s, flag);
+            for (let i = 1; i < ids.length; i++) {
+              const id = ids[i];
+              const target = flag && prefix.id === id ? prefix : extend(prefix, id);
+              let likelihood = prob[i];
+              if (factors && target !== prefix) {
+                likelihood *= factors[id];
+                if (emission) likelihood *= emission[prior.begins[id] ? 1 : 0];
+              }
+              propagate(next, target, 1, likelihood, s, flag);
             }
-            propagate(next, target, 1, likelihood, s, flag);
+          }
+        }
+        for (const s of next.values()) s.total = (s.mass[0] + s.mass[1]) * this.wordWeight(s.prefix);
+        const candidates = [...next.values()];
+        if (candidates.length > pruning.maxCandidatesPerFrame) pruning.maxCandidatesPerFrame = candidates.length;
+        const ranked = this.spellingSearch ? this.spellingSearch.rank(candidates, t === steps - 1) :
+          candidates.sort((a,b) => b.total - a.total);
+        let keep = width;
+        if (this.searchLimit > width) {
+          const minimum = ranked[0].total * this.searchMass;
+          while (keep < this.searchLimit && keep < ranked.length && ranked[keep].total >= minimum) keep++;
+        }
+        if (ranked.length > keep) pruning.beamWidthPruned += ranked.length - keep;
+        beam = ranked.slice(0, keep);
+        const scale = beam[0].mass[0] + beam[0].mass[1];
+        for (const s of beam) {
+          for (let flag = 0; flag < 2; flag++) {
+            if (picks && s.best[flag] > 0)
+              s.trace[flag] = { id: flag ? s.prefix.id : 0, previous: s.trace[flag] };
+            s.mass[flag] /= scale;
+            s.best[flag] /= scale;
           }
         }
       }
-      for (const s of next.values()) s.total = (s.mass[0] + s.mass[1]) * this.wordWeight(s.prefix);
-      const candidates = [...next.values()];
-      const ranked = this.spellingSearch ? this.spellingSearch.rank(candidates, t === steps - 1) :
-        candidates.sort((a,b) => b.total - a.total);
-      let keep = WIDTH;
-      if (this.searchLimit > WIDTH) {
-        const minimum = ranked[0].total * this.searchMass;
-        while (keep < this.searchLimit && keep < ranked.length && ranked[keep].total >= minimum) keep++;
+      const winner = beam[0];
+      if (nbestOptions?.nbest > 0) {
+        const entries = beam.map((s) => {
+          const total = s.mass[0] + s.mass[1];
+          return {
+            state: s,
+            score: total > 0 ? Math.log(total) : -Infinity,
+            components: { logAcousticMass: total > 0 ? Math.log(total) : -Infinity, totalShare: total },
+          };
+        });
+        this.lastNBest = this._collectNBest(entries, root, {
+          k: nbestOptions.nbest,
+          metric: nbestOptions.metric ?? "lexical",
+          beamSize: width,
+          shortlistSize: shortlistUsed,
+          pruning,
+        });
+      } else {
+        this.lastNBest = null;
       }
-      beam = ranked.slice(0, keep);
-      const scale = beam[0].mass[0] + beam[0].mass[1];
-      for (const s of beam) {
-        for (let flag = 0; flag < 2; flag++) {
-          if (picks && s.best[flag] > 0)
-            s.trace[flag] = { id: flag ? s.prefix.id : 0, previous: s.trace[flag] };
-          s.mass[flag] /= scale;
-          s.best[flag] /= scale;
+      if (picks) {
+        let trace = winner.trace[winner.best[1] > winner.best[0] ? 1 : 0];
+        for (let t = steps - 1; t >= 0; t--) {
+          picks[t] = trace.id;
+          trace = trace.previous;
         }
       }
+      const result = [];
+      for (let node = winner.prefix; node !== root; node = node.parent) result.push(node.id);
+      return result.reverse();
+    } finally {
+      this.shortlistSize = prevShortlist;
     }
-    const winner = beam[0];
-    if (picks) {
-      let trace = winner.trace[winner.best[1] > winner.best[0] ? 1 : 0];
-      for (let t = steps - 1; t >= 0; t--) {
-        picks[t] = trace.id;
-        trace = trace.previous;
-      }
-    }
-    const result = [];
-    for (let node = winner.prefix; node !== root; node = node.parent) result.push(node.id);
-    return result.reverse();
   }
 }

@@ -1,10 +1,37 @@
 #include <wasm_simd128.h>
 
-enum { D = 160, J = 192, V = 256, K = 16 };
+#ifndef HEAD_D
+#define HEAD_D 160
+#endif
+
+#ifndef HEAD_J
+#define HEAD_J 192
+#endif
+
+#ifndef HEAD_V
+#define HEAD_V 256
+#endif
+
+#ifndef HEAD_K
+#define HEAD_K 16
+#endif
+
+#define HEAD_ABI_VERSION 2
+
+_Static_assert((HEAD_J % 8) == 0, "HEAD_J must be a multiple of 8");
+_Static_assert((HEAD_K % 4) == 0, "HEAD_K must be a multiple of 4");
+
+enum { D = HEAD_D, J = HEAD_J, V = HEAD_V, K = HEAD_K };
 static double encoder[D][J], bias[J], output_weights[V][J], shortlisted[J][K],
     projected[J], logits[K];
 static float acoustic[D], hidden[J];
 static unsigned int ids[K];
+
+unsigned int abi_version(void) { return HEAD_ABI_VERSION; }
+unsigned int row_size(void) { return D; }
+unsigned int hidden_size(void) { return J; }
+unsigned int vocab_size(void) { return V; }
+unsigned int shortlist_cap(void) { return K; }
 
 double *enc_ptr(void) { return &encoder[0][0]; }
 double *bias_ptr(void) { return bias; }
@@ -16,7 +43,7 @@ float *hidden_ptr(void) { return hidden; }
 unsigned int *ids_ptr(void) { return ids; }
 
 // Each SIMD lane is a separate output. The inner accumulation order matches
-// JavaScript Number arithmetic.
+// JavaScript Number arithmetic (binary64, no FMA contraction).
 void acoustic_projection(void) {
   for (int j = 0; j < J; j += 8) {
     v128_t s0 = wasm_v128_load(bias + j), s1 = wasm_v128_load(bias + j + 2);
@@ -37,14 +64,18 @@ void acoustic_projection(void) {
 }
 
 void gather(unsigned int n) {
+  if (n > K) n = K;
   for (unsigned int i = 0; i < n; ++i) {
-    const double *w = output_weights[ids[i]];
+    unsigned int id = ids[i];
+    if (id >= V) continue;
+    const double *w = output_weights[id];
     for (int j = 0; j < J; ++j)
       shortlisted[j][i] = w[j];
   }
 }
 
 void piece_projection(unsigned int n) {
+  if (n > K) n = K;
   for (unsigned int i = 0; i < n; i += 4) {
     v128_t s0 = wasm_v128_load(logits + i), s1 = wasm_v128_load(logits + i + 2);
     for (int j = 0; j < J; ++j) {

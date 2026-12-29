@@ -1,0 +1,19 @@
+id,priorite,dependance,livrable,preuve,etat
+S00,P0,,Inventaire et branche,preflight et état Git,FAIT
+S01,P0,S00,Normalisation et scores,28 cas FR Python JS et distances,FAIT
+S02,P0,S00,Partitions et provenance,tests de fuite et rejets,FAIT
+S03,P0,S01,Reader Unicode et trie,parité octets et reprise live,FAIT
+S04,P0,S00,SIMD 256 et 384,parité et compteurs de repli,FAIT
+S05,P1,S03,N-best,top 1 invariant et oracle monotone,FAIT
+S06,P0,S01+S02,Étude tokenizer,quantiles et couverture (outillage validé sur synthétique; corpus FR réels manquants),PARTIEL_SANS_CORPUS
+S07,P0,S03+S06,Lexique et C0,table vérifiée et tailles (outillage validé sur synthétique; lmplz/corpus FR manquants),PARTIEL_SANS_CORPUS
+S08,P1,S07,C32,tests classes et budget (validé sur mini-table; corpus FR réels manquants),PARTIEL_SANS_CORPUS
+S11,P0,S02,Transfert,rapport des clés et tests (outillage validé; poids EN tiny-eco/ absents),PARTIEL_SANS_POIDS
+S12,P0,S02,Granite PCA,masques couverture et saturation (contrat et PCA validés sur synthétique; Granite non téléchargé),PARTIEL_SANS_ENSEIGNANT
+S13,P0,S04+S07+S11+S12,Pilote 5–10 h,ONNX Node navigateur et reprise,A_FAIRE
+S21,P0,S13,E0 à E3,coûts et courbes appariées,A_FAIRE
+S22,P1,S21+S05+S08,Ablations et Oracle,rapport de sélection,A_FAIRE
+S31,P1,S22,1000 h et minage,audit qualité et coût,A_FAIRE
+S32,P2,S31,4000 h ou plus,décision justifiée,A_FAIRE
+S33,P1,S22,Streaming et paquet,latence et tests hors ligne,A_FAIRE
+S34,P0,S33,Recette finale,contrôle droits et test scellé,A_FAIRE

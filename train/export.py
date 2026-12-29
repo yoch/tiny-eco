@@ -12,6 +12,8 @@ folder given by --reader-from. They are text data, not weights, and fit any mode
 Only the 32-bit graph is written: read with `node read.mjs AUDIO --model runs/final --graph fp32`.
 """
 import argparse
+import gzip
+import hashlib
 import json
 import shutil
 import sys
@@ -59,20 +61,70 @@ class Graph(nn.Module):
         return m.head(x), self.attention(x)
 
 
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _resolve_tokenizer(folder: Path, explicit: Path | None) -> Path:
+    if explicit is not None:
+        return explicit
+    saved = torch.load(folder / "tiny-eco.pt", map_location="cpu", weights_only=True)
+    tok = saved.get("config", {}).get("tokenizer")
+    if tok and (folder / tok).is_file():
+        return folder / tok
+    vocab = saved.get("config", {}).get("encoder", {}).get("vocab", 256)
+    for cand in (folder / f"bpe{vocab}.model", folder / "bpe256.model"):
+        if cand.is_file():
+            return cand
+    models = sorted(folder.glob("*.model"))
+    if len(models) == 1:
+        return models[0]
+    raise SystemExit(f"No SentencePiece tokenizer found in {folder}; pass --tokenizer")
+
+
+def _count_tsv_words(words_gz: Path) -> int:
+    seen = set()
+    with gzip.open(words_gz, "rt", encoding="utf-8") as f:
+        for line in f:
+            tab = line.find("\t")
+            if tab > 0 and line[tab + 1 :].strip():
+                seen.add(line[:tab])
+    return len(seen)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", type=Path)
-    ap.add_argument("--reader-from", type=Path, required=True, help="a model folder whose reader settings, word list and table to use")
+    ap.add_argument("--reader-from", type=Path, help="existing model folder whose reader settings/word list/table to reuse (same pieces only)")
+    ap.add_argument("--tokenizer", type=Path, help="explicit SentencePiece .model path")
+    ap.add_argument("--words", type=Path, help="autonomous FR words.tsv.gz (instead of --reader-from)")
+    ap.add_argument("--context", type=Path, help="autonomous FR context.bin (instead of --reader-from)")
+    ap.add_argument("--context-ids", type=Path, help="optional context_ids.u16le annex")
+    ap.add_argument("--profile", choices=["standard", "core"], default="standard")
+    ap.add_argument("--lang", choices=["en", "fr"], default="en")
+    ap.add_argument("--frame-ms", type=int, default=40)
     args = ap.parse_args()
     import onnxruntime as ort
     import sentencepiece as spm
 
+    if args.profile == "standard" and not args.reader_from and not args.words:
+        raise SystemExit("Standard export requires --reader-from DIR or autonomous --words WORDS.tsv.gz (or use --profile core)")
+
     model, head = load(args.folder)
-    sp = spm.SentencePieceProcessor(model_file=str(args.folder / "bpe256.model"))
+    sp_path = _resolve_tokenizer(args.folder, args.tokenizer)
+    sp = spm.SentencePieceProcessor(model_file=str(sp_path))
     pieces = [sp.id_to_piece(i) for i in range(sp.get_piece_size())]
-    like = json.loads((args.reader_from / "model.json").read_text())
-    if like["pieces"] != pieces:
-        raise SystemExit("the word pieces differ from those of --reader-from: its word list and table do not fit this model")
+    vocab = len(pieces)
+
+    like = None
+    if args.reader_from:
+        like = json.loads((args.reader_from / "model.json").read_text(encoding="utf-8"))
+        if like["pieces"] != pieces:
+            raise SystemExit("the word pieces differ from those of --reader-from: its word list and table do not fit this model")
 
     graph, path = Graph(model).eval(), args.folder / "tiny-eco.onnx"
     torch.onnx.export(graph, (torch.randn(1, 203, 80),), str(path), input_names=["mel"], output_names=["logits", "rows"],
@@ -101,19 +153,111 @@ def main():
     (args.folder / "head.bin").write_bytes(blob)
 
     attention = model.attention
-    card = dict(name=args.folder.name, version="0", params=parameters(model, head), sample_rate=16000, frame_ms=like["frame_ms"],
-                files=dict(fp32=path.name), sizes=dict(fp32=path.stat().st_size), blank=0, unknown=sp.unk_id(), pieces=pieces,
-                outputs=["logits", "rows"],
-                head=dict(file="head.bin", bytes=len(blob), parameters=sum(p.numel() for p in head.parameters()), k=head.k, groups=head.groups,
-                          no_sound_score=like["head"]["no_sound_score"], row_size=state["enc.weight"].shape[1], tensors=tensors),
-                **{key: like[key] for key in READER if key in like},
-                attention=dict(parameters=sum(p.numel() for p in attention.parameters()), heads=attention.heads, width=attention.width,
-                               offsets=list(attention.offsets), output="rows"))
-    for key in ("words", "context"):
-        if key in like and args.reader_from.resolve() != args.folder.resolve():
-            shutil.copyfile(args.reader_from / like[key]["file"], args.folder / like[key]["file"])
-    (args.folder / "model.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n")
-    print(json.dumps(dict(folder=str(args.folder), parameters=card["params"], graph_mb=round(card["sizes"]["fp32"] / 1e6, 1),
+    frame_ms = like["frame_ms"] if like else args.frame_ms
+    no_sound_score = like["head"]["no_sound_score"] if like else 0.75
+
+    # Attach SIMD module metadata matching vocab (256 or 384) if compiled manifest exists.
+    simd_meta = None
+    manifest_path = Path(__file__).resolve().parent.parent / "js" / "head_projection.manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        simd_meta = manifest.get("modules", {}).get(str(vocab))
+
+    card = dict(
+        name=args.folder.name,
+        version="0",
+        lang=args.lang,
+        profile=args.profile,
+        params=parameters(model, head),
+        sample_rate=16000,
+        frame_ms=frame_ms,
+        files=dict(fp32=path.name),
+        sizes=dict(fp32=path.stat().st_size),
+        sha256=dict(fp32=_sha256_file(path), head=_sha256_file(args.folder / "head.bin"), tokenizer=_sha256_file(sp_path)),
+        tokenizer=sp_path.name,
+        blank=0,
+        unknown=sp.unk_id(),
+        pieces=pieces,
+        outputs=["logits", "rows"],
+        head=dict(
+            file="head.bin",
+            bytes=len(blob),
+            parameters=sum(p.numel() for p in head.parameters()),
+            k=head.k,
+            groups=head.groups,
+            no_sound_score=no_sound_score,
+            row_size=state["enc.weight"].shape[1],
+            tensors=tensors,
+        ),
+        attention=dict(
+            parameters=sum(p.numel() for p in attention.parameters()),
+            heads=attention.heads,
+            width=attention.width,
+            offsets=list(attention.offsets),
+            output="rows",
+        ),
+    )
+    if simd_meta:
+        card["simd"] = simd_meta
+
+    if like:
+        for key in READER:
+            if key in like:
+                card[key] = like[key]
+        for key in ("words", "context"):
+            if key in like and args.reader_from.resolve() != args.folder.resolve():
+                shutil.copyfile(args.reader_from / like[key]["file"], args.folder / like[key]["file"])
+    else:
+        card["file_reader"] = dict(blank_penalty=0.75)
+        card["live_reader"] = dict(blank_penalty=0.75)
+        if args.words:
+            dst = args.folder / "words.tsv.gz"
+            if args.words.resolve() != dst.resolve():
+                shutil.copyfile(args.words, dst)
+            card["words"] = dict(
+                file=dst.name,
+                bytes=dst.stat().st_size,
+                sha256=_sha256_file(dst),
+                words=_count_tsv_words(dst),
+                alpha=0.4,
+                beta=0.0,
+                beam=16,
+                prune=12,
+                token_min=1e-3,
+                max_tokens=8,
+                skip_blank=0.995,
+                margin=2,
+            )
+        if args.context:
+            dst = args.folder / "context.bin"
+            if args.context.resolve() != dst.resolve():
+                shutil.copyfile(args.context, dst)
+            card["context"] = dict(
+                file=dst.name,
+                bytes=dst.stat().st_size,
+                sha256=_sha256_file(dst),
+                weight=0.2,
+                word_cost=-0.5,
+                unlisted=-5.0,
+                partial=-5.0,
+                width=16,
+                prune=12,
+            )
+        if args.context_ids:
+            dst = args.folder / "context_ids.u16le"
+            if args.context_ids.resolve() != dst.resolve():
+                shutil.copyfile(args.context_ids, dst)
+            card["context_ids"] = dict(
+                file=dst.name,
+                bytes=dst.stat().st_size,
+                sha256=_sha256_file(dst),
+                words_sha256=card["words"]["sha256"] if "words" in card else None,
+                context_sha256=card["context"]["sha256"] if "context" in card else None,
+            )
+
+    (args.folder / "model.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps(dict(folder=str(args.folder), parameters=card["params"], vocab=vocab, profile=args.profile,
+                          graph_mb=round(card["sizes"]["fp32"] / 1e6, 1),
                           graph_differs_from_pytorch_by=round(worst, 6))))
 
 

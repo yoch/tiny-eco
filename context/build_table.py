@@ -20,6 +20,7 @@ import gzip
 import json
 import struct
 import sys
+import unicodedata
 from array import array
 from multiprocessing import Pool
 from pathlib import Path
@@ -34,14 +35,17 @@ HEADER = 128
 PAIR, LEAF, TRIPLE, WORD = 8, 3, 3, 13  # bytes per entry (a word also has its letters)
 
 
-def parse(arpa, wordlist, counts_json, work):
+def parse(arpa, wordlist, counts_json, work, cap=CAP):
     listed = set()
     with gzip.open(wordlist, "rt", encoding="utf8") as f:
         for line in f:
             tab = line.find("\t")
             if tab > 0:
-                listed.add(line[:tab])
-    counts = json.load(open(counts_json))
+                listed.add(unicodedata.normalize("NFC", line[:tab]))
+    with open(counts_json, encoding="utf8") as cf:
+        raw_counts = json.load(cf)
+    counts = {unicodedata.normalize("NFC", k): v for k, v in raw_counts.items()}
+    counts_lower = {k.lower(): v for k, v in counts.items()}
     special = {"<unk>", "<s>", "</s>"}
     uni, order, get, bos, words, ranked = {}, 0, None, 0, None, None
     k2, v2, o2, k3, v3, seen = array("q"), array("d"), array("d"), array("q"), array("d"), [0, 0]
@@ -50,21 +54,39 @@ def parse(arpa, wordlist, counts_json, work):
             if line.startswith("\\"):
                 order = int(line[1]) if line[1].isdigit() else 0
                 if order == 2:  # every word is known now
-                    ranked = sorted((w for w in uni if w not in special and w.lower() in listed), key=lambda w: (-counts.get(w, 0), w))
-                    words = sorted(w.lower() for w in ranked[:CAP])
-                    ids = {w.upper(): i for i, w in enumerate(words, 1)}
+                    ranked = sorted(
+                        (w for w in uni if w not in special and w.lower() in listed),
+                        key=lambda w: (-counts.get(w, counts_lower.get(w.lower(), 0)), w),
+                    )
+                    kept_keys = ranked[:cap]
+                    # Deduplicate by lowercase NFC key while mapping original ARPA key to its id.
+                    by_lower = {}
+                    for orig in kept_keys:
+                        lo = orig.lower()
+                        if lo not in by_lower:
+                            by_lower[lo] = orig
+                    words = sorted(by_lower.keys())
+                    ids = {}
+                    orig_by_id = {}
+                    for i, w in enumerate(words, 1):
+                        orig = by_lower[w]
+                        orig_by_id[i] = orig
+                        ids[orig] = i
+                        ids[w.upper()] = i
+                        ids[w] = i
                     bos = len(words) + 1
                     ids["<s>"] = bos
+                    orig_by_id[bos] = "<s>"
                     get = ids.get
                 continue
             if order == 0 or line == "\n":
                 continue
             parts = line.rstrip("\n").split("\t")
             if order == 1:
-                uni[parts[1]] = (float(parts[0]), float(parts[2]) if len(parts) > 2 else 0.0)
+                uni[unicodedata.normalize("NFC", parts[1])] = (float(parts[0]), float(parts[2]) if len(parts) > 2 else 0.0)
             elif order == 2:
                 seen[0] += 1
-                a, b = parts[1].split(" ")
+                a, b = unicodedata.normalize("NFC", parts[1]).split(" ")
                 a, b = get(a, 0), get(b, 0)
                 if a and b and b != bos:
                     k2.append(a * M + b)
@@ -72,15 +94,15 @@ def parse(arpa, wordlist, counts_json, work):
                     o2.append(float(parts[2]) if len(parts) > 2 else 0.0)
             else:
                 seen[1] += 1
-                a, b, c = parts[1].split(" ")
+                a, b, c = unicodedata.normalize("NFC", parts[1]).split(" ")
                 a, b, c = get(a, 0), get(b, 0), get(c, 0)
                 if a and b and c and b != bos and c != bos:
                     k3.append((a * M + b) * M + c)
                     v3.append(float(parts[0]))
     p1 = np.zeros(bos + 1)
     b1 = np.zeros(bos + 1)
-    for w, i in ids.items():
-        p1[i], b1[i] = uni[w]
+    for i, orig in orig_by_id.items():
+        p1[i], b1[i] = uni[orig]
     bkey, bp, bbo = np.array(k2, dtype=np.int64), np.array(v2), np.array(o2)
     at = np.argsort(bkey, kind="stable")
     bkey, bp, bbo = bkey[at], bp[at], bbo[at]
@@ -103,17 +125,26 @@ class Ids(dict):
         return 0
 
 
+def _init_count_worker(ids, bkey, tkey):
+    global IDS, BKEY, TKEY
+    IDS, BKEY, TKEY = ids, bkey, tkey
+
+
 def count_chunk(job):
     path, start, end, bos = job
     with open(path, "rb") as f:
         f.seek(start)
         data = f.read(end - start)
-    toks = (b"<s> " + data.replace(b"\n", b" </s> <s> ")).split()
+    text = unicodedata.normalize("NFC", data.decode("utf-8", "replace")).encode("utf-8")
+    toks = (b"<s> " + text.replace(b"\n", b" </s> <s> ")).split()
     ids = np.fromiter(map(IDS.__getitem__, toks), dtype=np.int64, count=len(toks))
     a, b, c = ids[:-2], ids[1:-1], ids[2:]
     out = []
     for key, table in (((ids[:-1] * M + ids[1:])[(ids[:-1] > 0) & (ids[1:] > 0) & (ids[1:] != bos)], BKEY),
                        (((a * M + b) * M + c)[(a > 0) & (b > 0) & (c > 0) & (b != bos) & (c != bos)], TKEY)):
+        if len(table) == 0 or len(key) == 0:
+            out.append((np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64)))
+            continue
         u, n = np.unique(key, return_counts=True)
         at = np.minimum(np.searchsorted(table, u), len(table) - 1)
         hit = table[at] == u
@@ -125,7 +156,10 @@ def count(work, sources):
     global IDS, BKEY, TKEY
     d = np.load(Path(work) / "parsed.npz")
     words = [str(w) for w in d["words"]]
-    IDS = Ids({w.upper().encode(): i for i, w in enumerate(words, 1)})
+    IDS = Ids()
+    for i, w in enumerate(words, 1):
+        IDS[w.upper().encode("utf-8")] = i
+        IDS[w.encode("utf-8")] = i
     bos = len(words) + 1
     IDS[b"<s>"] = bos
     BKEY, TKEY = d["bkey"], d["tkey"]
@@ -144,11 +178,18 @@ def count(work, sources):
                 jobs.append((path, at, end, bos))
                 at = end
         tokens = 0
-        with Pool(8) as pool:
-            for (two, three), n in pool.imap_unordered(count_chunk, jobs):
+        if len(jobs) <= 1:
+            for job in jobs:
+                (two, three), n = count_chunk(job)
                 c2[two[0]] += two[1] * weight
                 c3[three[0]] += three[1] * weight
                 tokens += n
+        else:
+            with Pool(8, initializer=_init_count_worker, initargs=(IDS, BKEY, TKEY)) as pool:
+                for (two, three), n in pool.imap_unordered(count_chunk, jobs):
+                    c2[two[0]] += two[1] * weight
+                    c3[three[0]] += three[1] * weight
+                    tokens += n
         seen[path] = dict(weight=weight, tokens_with_marks=tokens)
         print(path, seen[path], flush=True)
     np.savez(Path(work) / "counts.npz", c2=c2, c3=c3)
@@ -203,7 +244,7 @@ def choose(g, b1, bo2, keep2, target, power=1.0, word_cost=False):
     alt3 = bo2[g["tpar"]] + np.where(has, L2[np.maximum(g["tsuf"], 0)], b1[g["tb"]])
     imp3 = g["c3"] * np.abs(L3 - alt3) ** power
     gain2 = np.abs(L2 - b1[g["ba"]]) ** power
-    lengths = np.array([0] + [len(w) for w in g["words"]] + [3])
+    lengths = np.array([0] + [len(w.encode("utf-8")) for w in g["words"]] + [3])
     n = len(lengths)
 
     def core(theta, allowed):
@@ -341,7 +382,7 @@ def make(work, out, target, arpa=None, raw=False, passes=2, power=1.0, word_cost
     if arpa:
         P1 = 10 ** g["p1"]
         rest = 1 - sum(P1[i] for i in order if i != bos) - 10 ** g["end"] - 10 ** g["unk"]
-        with open(arpa, "w") as f:
+        with open(arpa, "w", encoding="utf8") as f:
             f.write(f"\\data\\\nngram 1={V + 2}\nngram 2={len(pa) + len(lf)}\nngram 3={len(tr)}\n\n\\1-grams:\n")
             f.write(f"{np.log10(10 ** g['unk'] + max(rest, 0)):.7f}\t<unk>\t0\n{g['end']:.7f}\t</s>\t0\n")
             for i in order:
@@ -363,7 +404,17 @@ def make(work, out, target, arpa=None, raw=False, passes=2, power=1.0, word_cost
 if __name__ == "__main__":
     step, args = sys.argv[1], sys.argv[2:]
     if step == "parse":
-        parse(*args)
+        cap = CAP
+        pos = []
+        i = 0
+        while i < len(args):
+            if args[i] == "--cap":
+                cap = int(args[i + 1])
+                i += 2
+            else:
+                pos.append(args[i])
+                i += 1
+        parse(*pos, cap=cap)
     elif step == "count":
         count(args[0], args[1:])
     elif step == "make":

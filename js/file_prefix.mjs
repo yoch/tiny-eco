@@ -49,4 +49,22 @@ export class FilePrefixHead extends DictationHead {
     this.filled = this.prefix.filled;
     return applyWordList(this, frames, changes);
   }
+
+  // Diagnostic file read returning both the exact normal top-1 result and the prefix beam's N-best list.
+  readWithNBest(logits, rows, steps, options = {}) {
+    const { nbest = 8, beam = null, shortlist = null, metric = "lexical", picks = null, changes = null } = options;
+    const frames = picks ?? new Int32Array(steps);
+    this.prefix.cache = this.cache;
+    this.prefix.readHead(logits, rows, steps, frames, null, { nbest, beam, shortlist, metric });
+    this.logits = logits;
+    this.rows = rows;
+    this.e = this.prefix.e;
+    this.filled = this.prefix.filled;
+    const ids = applyWordList(this, frames, changes);
+    return {
+      ids,
+      text: this.textOf(ids),
+      nbest: this.prefix.lastNBest,
+    };
+  }
 }

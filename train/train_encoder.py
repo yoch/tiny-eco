@@ -34,6 +34,12 @@ from tiny_eco.features import mel_from_u8
 from tiny_eco.model import N_MELS, TinyEco, pair_mean
 from common import load_start
 from tiny_eco.muon import Muon, Pair, is_matrix
+from tiny_eco.transfer import (
+    apply_base_lr,
+    build_optimizer_param_groups,
+    extract_encoder_state,
+    transfer_acoustic_weights,
+)
 
 
 TEACHER_DIMS = 256
@@ -264,7 +270,9 @@ def main():
     ap.add_argument("--train", nargs="+", default=["train-clean-100"], help="set names; NAME:K repeats a set")
     ap.add_argument("--short-turns", help="extra CTC loss on 64 real short turns every 32 steps, from this prepared set")
     ap.add_argument("--dev", nargs="+", default=["dev-clean", "dev-other"])
-    ap.add_argument("--test", nargs="+", default=["test-clean", "test-other"])
+    ap.add_argument("--test", nargs="*", default=[], help="FORBIDDEN in routine training; use train/eval_sealed.py")
+    ap.add_argument("--show-dev-examples", type=int, default=0, help="debug only: number of dev examples to log (default 0: no reference text in logs)")
+    ap.add_argument("--tokenizer", help="explicit SentencePiece .model path (BPE or Unigram)")
     ap.add_argument("--minutes", type=float, required=True, help="training time budget")
     ap.add_argument("--d", type=int, default=160)
     ap.add_argument("--layers", type=int, default=16)
@@ -310,7 +318,9 @@ def main():
     ap.add_argument("--share", help="weight sharing pattern, for example 0000111122223333")
     ap.add_argument("--ff-mult", type=float, default=4.0)
     ap.add_argument("--noise", default="noise", help="name of a noise bank in the data folder, used if it exists")
-    ap.add_argument("--init-from", help="start from a model folder or a last.pt file (fine-tuning)")
+    ap.add_argument("--init-from", help="start from a model folder or a last.pt file (same vocab fine-tuning)")
+    ap.add_argument("--transfer-from", help="transfer compatible acoustic weights only (resets CTC head, keeps FR stats/tokenizer)")
+    ap.add_argument("--lr-mode", choices=["uniform", "differentiated"], default="uniform", help="uniform or layerwise LR multipliers")
     ap.add_argument("--streaming", action="store_true", help="causal convolutions and random chunked attention")
     ap.add_argument("--chunks", type=int, nargs="+", default=[2, 4, 6, 8, 10, 12], help="chunk sizes in 80 ms frames")
     ap.add_argument("--eval-chunk", type=int, default=4, help="chunk size for the streaming score")
@@ -328,29 +338,45 @@ def main():
     torch.backends.cudnn.allow_tf32 = True
 
     assert not (args.kd and args.cr), "distillation and the consistency loss are not combined"
+    if sum(bool(x) for x in (args.init_from, args.transfer_from, args.resume)) > 1:
+        raise SystemExit("--init-from, --transfer-from, and --resume are mutually exclusive")
+    if args.test:
+        raise SystemExit("Routine training must never evaluate sealed test splits; run train/eval_sealed.py on a frozen milestone instead.")
     start_from = None
     if args.init_from and Path(args.init_from).is_dir():
         # A model folder brings its own word pieces and feature statistics: the weights only fit those.
         start_from = load_start(args.init_from)
-        shutil.copyfile(start_from["pieces"], data / f"bpe{args.vocab}.model")
+        target_sp_name = Path(start_from["pieces"]).name
+        shutil.copyfile(start_from["pieces"], data / target_sp_name)
         (data / "stats.json").write_text(json.dumps({"mean": start_from["mean"].tolist(), "std": start_from["std"].tolist()}))
     train = Mix(data, args.train, args.kd_layers if args.kd else (), mask_teacher_padding=args.mask_teacher_padding)
-    sp_path = data / f"bpe{args.vocab}.model"
+    if args.tokenizer:
+        sp_path = Path(args.tokenizer)
+        if not sp_path.is_file():
+            raise SystemExit(f"Tokenizer file not found: {sp_path}")
+    elif start_from is not None:
+        sp_path = data / Path(start_from["pieces"]).name
+    else:
+        sp_path = data / f"bpe{args.vocab}.model"
     if not sp_path.exists():
         texts = sorted({it["text"] for it in train.index})
-        (data / "train_text.txt").write_text("\n".join(texts))
+        (data / "train_text.txt").write_text("\n".join(texts), encoding="utf-8")
         spm.SentencePieceTrainer.train(
             input=str(data / "train_text.txt"),
             model_prefix=str(data / f"bpe{args.vocab}"),
             vocab_size=args.vocab,
             model_type="bpe",
             character_coverage=1.0,
+            normalization_rule_name="identity",
             pad_id=0,
             unk_id=1,
             bos_id=-1,
             eos_id=-1,
         )
     sp = spm.SentencePieceProcessor(model_file=str(sp_path))
+    if sp.get_piece_size() != args.vocab:
+        raise SystemExit(f"Tokenizer vocab size ({sp.get_piece_size()}) does not match --vocab ({args.vocab})")
+    args.tokenizer_file = sp_path.name
     short_turns = Split(data, args.short_turns) if args.short_turns else None
     if short_turns is not None:
         if not short_turns.index:
@@ -365,8 +391,9 @@ def main():
         print(f"extra short-turn loss on {len(short_turns.index)} training clips", flush=True)
 
     stats = json.loads((data / "stats.json").read_text())
-    for name in ("stats.json", f"bpe{args.vocab}.model"):
-        shutil.copyfile(data / name, out / name)
+    shutil.copyfile(data / "stats.json", out / "stats.json")
+    if sp_path.resolve() != (out / sp_path.name).resolve():
+        shutil.copyfile(sp_path, out / sp_path.name)
     mean = torch.tensor(stats["mean"], device=device, dtype=torch.float32)
     std = torch.tensor(stats["std"], device=device, dtype=torch.float32)
 
@@ -402,13 +429,14 @@ def main():
     named = list(model.named_parameters())
     matrices = [p for n, p in named if args.muon and is_matrix(n, p)]
     chosen = {id(p) for p in matrices}
-    decay = [p for n, p in named if p.ndim > 1 and id(p) not in chosen]
-    no_decay = [p for n, p in named if p.ndim <= 1]
-    opt = torch.optim.AdamW(
-        [{"params": decay, "weight_decay": args.weight_decay}, {"params": no_decay, "weight_decay": 0.0}],
-        lr=args.lr,
-        betas=(0.9, 0.98),
+    adam_groups = build_optimizer_param_groups(
+        model,
+        base_lr=args.lr,
+        weight_decay=args.weight_decay,
+        lr_mode=args.lr_mode,
+        exclude_param_ids=chosen,
     )
+    opt = torch.optim.AdamW(adam_groups, lr=args.lr, betas=(0.9, 0.98))
     # The teacher heads get an optimizer of their own, so a run without them can be continued with them.
     kd_opt = torch.optim.AdamW(kd_heads.parameters(), lr=args.lr, betas=(0.9, 0.98), weight_decay=0.0) if args.kd else None
     if matrices:
@@ -435,6 +463,12 @@ def main():
     step = 0
     running = 0.0
     kd_running = 0.0
+    if args.transfer_from:
+        src_state, _, src_sha = extract_encoder_state(Path(args.transfer_from))
+        transfer_report = transfer_acoustic_weights(model, src_state, source_label=str(args.transfer_from), source_sha256=src_sha)
+        ema.load_state_dict(model.state_dict())
+        (out / "transfer_report.json").write_text(json.dumps(transfer_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print("transferred acoustic weights", json.dumps(transfer_report), flush=True)
     if args.init_from:
         weights = start_from["encoder"].state_dict() if start_from else torch.load(args.init_from, map_location=device)["model"]
         # Parts the old model did not have (such as the self-conditioning layer) keep their fresh start.
@@ -480,8 +514,9 @@ def main():
         else:
             progress = (step - args.warmup) / max(1, total_steps - args.warmup)
             lr = args.lr * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * min(1.0, progress))))
-        for g in opt.param_groups + (kd_opt.param_groups if kd_opt else []):
-            g["lr"] = lr
+        apply_base_lr(opt, lr)
+        if kd_opt:
+            apply_base_lr(kd_opt, lr)
 
         x, n, tokens, *teach = next(stream)
         x, n = x.to(device, non_blocking=True), n.to(device)
@@ -620,8 +655,8 @@ def main():
             break
 
     final = {"params_m": round(params / 1e6, 2), "steps": step, "train_minutes": round((time.time() - start) / 60, 1)}
-    for name in args.dev + args.test:
-        wer, shown = evaluate(ema, Split(data, name), sp, mean, std, device, examples=3)
+    for name in args.dev:
+        wer, shown = evaluate(ema, Split(data, name), sp, mean, std, device, examples=args.show_dev_examples)
         final[name] = round(wer, 2)
         if args.streaming:
             wer_s = evaluate(ema, Split(data, name), sp, mean, std, device, chunk=args.eval_chunk)[0]

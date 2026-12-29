@@ -20,7 +20,7 @@ import { WordList } from "./js/listhead.mjs";
 import { FilePrefixHead } from "./js/file_prefix.mjs";
 import { LivePrefixReader } from "./js/live_prefix.mjs";
 import { LiveCaptions } from "./js/live.js";
-import { exactProjection } from "./js/head_projection.mjs";
+import { exactProjection, attachScalarFallbackStats, wasmFilenameForVocab } from "./js/head_projection.mjs";
 import { WordContext } from "./js/word_context.mjs";
 import { Punctuator, LiveWriter, readPieces } from "./tittle/tittle.js";
 
@@ -70,11 +70,26 @@ async function load() {
     head.buffer, card.pieces, words, card.words, filePrefix());
   fileHead.useContext(context, card.context);
   liveHead.useContext(context, card.context);
-  try {
-    const kernel = await fetch(new URL("./js/head_projection.wasm", import.meta.url));
-    if (kernel.ok) exactProjection(fileHead.prefix, await WebAssembly.compile(await kernel.arrayBuffer()));
-  } catch {
-    // Without WebAssembly SIMD the plain JavaScript path is used.
+  const wasmFile = card.simd?.file ?? wasmFilenameForVocab(fileHead.prefix.V);
+  if (wasmFile) {
+    try {
+      const kernel = await fetch(new URL(`./js/${wasmFile}`, import.meta.url));
+      if (kernel.ok) {
+        const compiled = await WebAssembly.compile(await kernel.arrayBuffer());
+        exactProjection(fileHead.prefix, compiled);
+        exactProjection(liveHead, compiled);
+      } else {
+        attachScalarFallbackStats(fileHead.prefix, "module_missing");
+        attachScalarFallbackStats(liveHead, "module_missing");
+      }
+    } catch {
+      // Without WebAssembly SIMD the plain JavaScript path is used.
+      attachScalarFallbackStats(fileHead.prefix, "simd_unavailable");
+      attachScalarFallbackStats(liveHead, "simd_unavailable");
+    }
+  } else {
+    attachScalarFallbackStats(fileHead.prefix, "unsupported_vocab");
+    attachScalarFallbackStats(liveHead, "unsupported_vocab");
   }
   fileReader = await Recognizer.create(ort, card, model, fileHead);
   liveReader = new Recognizer(ort, fileReader.session, card, liveHead);

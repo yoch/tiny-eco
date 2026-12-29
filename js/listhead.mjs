@@ -20,22 +20,36 @@ import { HeadReader } from "./head.mjs";
 
 const NEG = -Infinity;
 const SPACE = String.fromCharCode(0x2581);  // the mark in front of a piece that begins a word
+export const CONTEXT_ID_ABSENT = 65535;
 
 // Every beginning of every listed word, as a tree over characters in flat arrays.
 // word[n]: the log of the word's share of all counts if the letters up to node n are a listed word, else NaN.
 // best[n]: the best of those logs that can still be reached from node n.
+// Optional annex `contextIds` (Uint16Array / ArrayBuffer from context_ids.u16le): one u16le per valid line of
+// words.tsv.gz in the exact same order (65535 = absent from context.bin); words.tsv.gz stays strictly 2 columns.
 export class WordList {
-  constructor(text) {
+  constructor(text, contextIds = null) {
     const words = [], counts = [];
     let total = 0;
-    for (const line of text.split("\n")) {
+    for (const rawLine of text.split("\n")) {
+      const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
       const tab = line.indexOf("\t");
       if (tab <= 0) continue;
       const count = line.slice(tab + 1).trim();
       if (!count) continue;
-      words.push(line.slice(0, tab));
+      words.push(line.slice(0, tab).normalize("NFC"));
       counts.push(Number(count));
       total += counts[counts.length - 1];
+    }
+    let annex = null;
+    if (contextIds !== null && contextIds !== undefined) {
+      if (contextIds instanceof Uint16Array) annex = contextIds;
+      else if (contextIds instanceof ArrayBuffer) annex = new Uint16Array(contextIds);
+      else if (ArrayBuffer.isView(contextIds)) annex = new Uint16Array(contextIds.buffer, contextIds.byteOffset, contextIds.byteLength >> 1);
+      else throw new Error("contextIds must be a Uint16Array or ArrayBuffer");
+      if (annex.length !== words.length) {
+        throw new Error(`context_ids length (${annex.length}) does not match valid word lines (${words.length})`);
+      }
     }
     this.cap = 1 << 16;
     this.code = new Uint16Array(this.cap);
@@ -43,6 +57,8 @@ export class WordList {
     this.next = new Int32Array(this.cap).fill(-1);
     this.best = new Float64Array(this.cap).fill(NEG);
     this.word = new Float64Array(this.cap).fill(NaN);
+    this.contextId = annex ? new Uint16Array(this.cap).fill(CONTEXT_ID_ABSENT) : null;
+    this.hasContextIds = Boolean(annex);
     this.size = 1;  // node 0: no letter yet
     this.count = 0;
     for (let i = 0; i < words.length; i++) {
@@ -62,8 +78,13 @@ export class WordList {
         node = kid;
         if (logp > this.best[node]) this.best[node] = logp;
       }
-      if (Number.isNaN(this.word[node])) this.count += 1;
+      if (Number.isNaN(this.word[node])) {
+        this.count += 1;
+      } else if (annex) {
+        throw new Error(`Duplicate word in words.tsv.gz is forbidden with context_ids annex: ${w}`);
+      }
       this.word[node] = logp;
+      if (annex) this.contextId[node] = annex[i];
     }
   }
 
@@ -75,6 +96,7 @@ export class WordList {
     this.next = wider(this.next, -1);
     this.best = wider(this.best, NEG);
     this.word = wider(this.word, NaN);
+    if (this.contextId) this.contextId = wider(this.contextId, CONTEXT_ID_ABSENT);
     this.cap = cap;
   }
 
@@ -90,10 +112,36 @@ export class WordList {
     return node;
   }
 
+  // Terminal node for `word` (NFC), or -1.
+  findNode(word) {
+    const norm = word.normalize("NFC");
+    let node = 0;
+    for (let i = 0; i < norm.length && node >= 0; i++) node = this.step(node, norm.charCodeAt(i));
+    return node;
+  }
+
+  // Precomputed context.bin id at terminal `node`, or -1 if absent or no annex loaded.
+  contextIdAt(node) {
+    if (!this.contextId || node < 0 || node >= this.size) return -1;
+    const id = this.contextId[node];
+    return id === CONTEXT_ID_ABSENT ? -1 : id;
+  }
+
+  // Allocated typed-array memory in bytes (for capacity/overhead measurements).
+  memoryBytes() {
+    return (
+      this.code.byteLength +
+      this.first.byteLength +
+      this.next.byteLength +
+      this.best.byteLength +
+      this.word.byteLength +
+      (this.contextId ? this.contextId.byteLength : 0)
+    );
+  }
+
   // True if `word` (its letters, without the word mark) is on the list.
   has(word) {
-    let node = 0;
-    for (let i = 0; i < word.length && node >= 0; i++) node = this.step(node, word.charCodeAt(i));
+    const node = this.findNode(word);
     return node >= 0 && !Number.isNaN(this.word[node]);
   }
 }
@@ -121,7 +169,7 @@ export class ListReader extends HeadReader {
     this.pieces = pieces;
     this.starts = pieces.map((p) => p.startsWith(SPACE));
     this.codes = pieces.map((p) => {
-      const body = p.startsWith(SPACE) ? p.slice(1) : p;
+      const body = (p.startsWith(SPACE) ? p.slice(1) : p).normalize("NFC");
       const codes = new Uint16Array(body.length);
       for (let i = 0; i < body.length; i++) codes[i] = body.charCodeAt(i);
       return codes;

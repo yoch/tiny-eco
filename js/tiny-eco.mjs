@@ -9,48 +9,129 @@
 //   console.log(await live.end());
 //   await eco.close();
 //
-// Options: { context: false } reads without the word-context table, { graph: "fp32" | "int8" } picks another
-// encoder file (default "fp16"), { threads: n } sets the encoder's threads (default 1).
+// Options:
+//   { context: false }            reads without the word-context table (keeps head & word list)
+//   { profile: "core" }           Core profile: encoder + head only (no word list, no context table)
+//   { graph: "fp32" | "int8" }    picks another encoder file (default "fp16")
+//   { threads: n }                sets the encoder's threads (default 1)
+//   { simd: false }               forces scalar JS head projection with observable telemetry
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { Recognizer } from "./eco.js";
+import { Recognizer, MIN_SAMPLES } from "./eco.js";
+import { logMel, N_MELS, SAMPLE_RATE } from "./mel.js";
 import { pieces, joinTexts } from "./chunk.js";
+import { HeadReader } from "./head.mjs";
 import { WordList } from "./listhead.mjs";
 import { FilePrefixHead } from "./file_prefix.mjs";
 import { LivePrefixReader } from "./live_prefix.mjs";
 import { LiveCaptions } from "./live.js";
-import { exactProjection } from "./head_projection.mjs";
+import { exactProjection, attachScalarFallbackStats, wasmFilenameForVocab } from "./head_projection.mjs";
 import { WordContext } from "./word_context.mjs";
 
 const whole = (bytes) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+const sha256Hex = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
 
-export async function open(folder, ort, { context = true, graph = "fp16", threads = 1 } = {}) {
-  const asset = (name) => fs.readFileSync(path.join(folder, name));
-  const card = JSON.parse(asset("model.json"));
-  if (!card.files[graph]) throw new Error(`No "${graph}" encoder in this model`);
-  const bytes = asset(card.head.file);
-  const weights = whole(bytes);
-  const words = new WordList(gunzipSync(asset(card.words.file)).toString("utf8"));
-  if (words.count !== card.words.words || bytes.length !== card.head.bytes) throw new Error("Incomplete model files");
-  // The word list and the word-context table are stored data, not learned weights.
-  const table = context ? asset(card.context.file) : null;
-  if (table && table.length !== card.context.bytes) throw new Error("Incomplete model files");
-  const wordContext = table ? new WordContext(whole(table)) : null;
-
-  const filePrefix = () => new FilePrefixHead(card.head, weights, card.pieces, words, card.words, card.file_reader.blank_penalty);
-  const fileHead = filePrefix();
-  const liveHead = new LivePrefixReader({ ...card.head, no_sound_score: card.live_reader.blank_penalty },
-    weights, card.pieces, words, card.words, filePrefix());
-  if (wordContext) {
-    fileHead.useContext(wordContext, card.context);
-    liveHead.useContext(wordContext, card.context);
+function loadSimdForReader(reader, card, { simd }) {
+  if (!simd) {
+    attachScalarFallbackStats(reader, "simd_disabled");
+    return;
+  }
+  const wasmFile = card.simd?.file ?? wasmFilenameForVocab(reader.V);
+  if (!wasmFile) {
+    attachScalarFallbackStats(reader, "unsupported_vocab");
+    return;
+  }
+  const wasmUrl = new URL(`./${wasmFile}`, import.meta.url);
+  if (!fs.existsSync(wasmUrl)) {
+    attachScalarFallbackStats(reader, "module_missing");
+    return;
+  }
+  const wasmBytes = fs.readFileSync(wasmUrl);
+  if (card.simd?.sha256 && sha256Hex(wasmBytes) !== card.simd.sha256) {
+    throw new Error(`WASM module checksum mismatch for ${wasmFile}`);
   }
   try {
-    exactProjection(fileHead.prefix, await WebAssembly.compile(fs.readFileSync(new URL("./head_projection.wasm", import.meta.url))));
+    const ok = exactProjection(reader, new WebAssembly.Module(wasmBytes), { strict: false });
+    if (!ok && reader.projectionStats?.fallbackReason === "vocab_mismatch") {
+      throw new Error(`Incompatible WASM module ${wasmFile} for vocab V=${reader.V}`);
+    }
   } catch (e) {
-    if (!(e instanceof WebAssembly.CompileError)) throw e; // without WebAssembly SIMD the plain JavaScript path is used
+    if (e instanceof WebAssembly.CompileError) {
+      attachScalarFallbackStats(reader, "simd_unavailable");
+      return;
+    }
+    throw e;
   }
+}
+
+export async function open(
+  folder,
+  ort,
+  { context = true, graph = "fp16", threads = 1, simd = true, profile = "standard" } = {}
+) {
+  const asset = (name) => fs.readFileSync(path.join(folder, name));
+  const card = JSON.parse(asset("model.json"));
+  if (!card.files?.[graph]) throw new Error(`No "${graph}" encoder in this model`);
+  if (!Array.isArray(card.pieces) || card.pieces.length === 0) throw new Error("Inconsistent model card: missing pieces");
+
+  const bytes = asset(card.head.file);
+  if (card.head.bytes && bytes.length !== card.head.bytes) throw new Error("Incomplete model files (head.bin)");
+  const weights = whole(bytes);
+  const headOutTensor = card.head.tensors?.find((t) => t.name === "out.weight");
+  if (headOutTensor && headOutTensor.shape[0] !== card.pieces.length) {
+    throw new Error(`Inconsistent model card: head vocab (${headOutTensor.shape[0]}) != pieces (${card.pieces.length})`);
+  }
+
+  const isCore = profile === "core" || !card.words;
+  let fileHead = null;
+  let liveHead = null;
+
+  if (isCore) {
+    fileHead = new HeadReader({ ...card.head, no_sound_score: card.file_reader?.blank_penalty ?? card.head.no_sound_score }, weights);
+    liveHead = new HeadReader({ ...card.head, no_sound_score: card.live_reader?.blank_penalty ?? card.head.no_sound_score }, weights);
+  } else {
+    const wordsGz = asset(card.words.file);
+    let annexIds = null;
+    if (context && card.context_ids?.file) {
+      const annexBytes = asset(card.context_ids.file);
+      if (card.context_ids.sha256 && sha256Hex(annexBytes) !== card.context_ids.sha256) {
+        throw new Error("Inconsistent model files: context_ids checksum mismatch");
+      }
+      if (card.context_ids.words_sha256 && sha256Hex(wordsGz) !== card.context_ids.words_sha256) {
+        throw new Error("Inconsistent model files: words checksum mismatch for context_ids");
+      }
+      annexIds = new Uint16Array(whole(annexBytes));
+    }
+    const words = new WordList(gunzipSync(wordsGz).toString("utf8"), annexIds);
+    if (card.words.words && words.count !== card.words.words) throw new Error("Incomplete model files (words.tsv.gz)");
+
+    const table = context && card.context ? asset(card.context.file) : null;
+    if (table && card.context.bytes && table.length !== card.context.bytes) throw new Error("Incomplete model files (context.bin)");
+    if (table && card.context_ids?.context_sha256 && sha256Hex(table) !== card.context_ids.context_sha256) {
+      throw new Error("Inconsistent model files: context.bin checksum mismatch for context_ids");
+    }
+    const wordContext = table ? new WordContext(whole(table)) : null;
+
+    const filePrefix = () => new FilePrefixHead(card.head, weights, card.pieces, words, card.words, card.file_reader.blank_penalty);
+    fileHead = filePrefix();
+    liveHead = new LivePrefixReader(
+      { ...card.head, no_sound_score: card.live_reader.blank_penalty },
+      weights,
+      card.pieces,
+      words,
+      card.words,
+      filePrefix()
+    );
+    if (wordContext) {
+      fileHead.useContext(wordContext, card.context);
+      liveHead.useContext(wordContext, card.context);
+    }
+    loadSimdForReader(fileHead.prefix, card, { simd });
+    loadSimdForReader(liveHead, card, { simd });
+  }
+
   ort.env.wasm.numThreads = threads;
   const model = asset(card.files[graph]);
   const fileReader = await Recognizer.create(ort, card, model, fileHead);
@@ -58,24 +139,84 @@ export async function open(folder, ort, { context = true, graph = "fp16", thread
 
   return {
     card,
+    profile: isCore ? "core" : "standard",
+    projectionStats() {
+      return {
+        file: fileHead?.prefix?.projectionStats ?? null,
+        live: liveHead?.projectionStats ?? null,
+      };
+    },
     async transcribe(wave) {
+      if (!(wave instanceof Float32Array)) throw new TypeError("wave must be a Float32Array (16 kHz mono)");
+      if (wave.length < MIN_SAMPLES) return "";
       const text = [];
       for (const [a, b] of pieces(wave)) text.push((await fileReader.transcribe(wave.subarray(a, b), null, 0, true)).text);
       return joinTexts(text);
     },
+    async transcribeNBest(wave, { k = 8, beam = null, shortlist = null, metric = "lexical" } = {}) {
+      if (!(wave instanceof Float32Array)) throw new TypeError("wave must be a Float32Array (16 kHz mono)");
+      if (isCore || typeof fileHead?.readWithNBest !== "function") {
+        throw new Error("N-best diagnostic requires standard prefix reader");
+      }
+      if (wave.length < MIN_SAMPLES) {
+        return { mode: "file-nbest", requestedK: k, metric, segments: [], combinedText: "" };
+      }
+      const segs = [];
+      const texts = [];
+      for (const [a, b] of pieces(wave)) {
+        const part = wave.subarray(a, b);
+        if (part.length < MIN_SAMPLES) continue;
+        const mel = logMel(part);
+        const input = new ort.Tensor("float32", mel.data, [1, mel.frames, N_MELS]);
+        const { logits, rows } = await fileReader.session.run({ mel: input });
+        const [, steps] = logits.dims;
+        const out = fileHead.readWithNBest(logits.data, rows.data, steps, { nbest: k, beam, shortlist, metric });
+        texts.push(out.text);
+        segs.push({
+          startSample: a,
+          endSample: b,
+          startSec: a / SAMPLE_RATE,
+          endSec: b / SAMPLE_RATE,
+          fileTop1: out.text,
+          ...out.nbest,
+        });
+      }
+      return {
+        mode: "file-nbest",
+        requestedK: k,
+        metric,
+        segments: segs,
+        combinedText: joinTexts(texts),
+      };
+    },
     captions() {
-      const captions = new LiveCaptions(liveReader, { head: true, inside: true, carryHead: true });
+      const captions = new LiveCaptions(liveReader, { head: true, inside: !isCore, carryHead: !isCore });
+      let lastPending = "";
       return {
         // part: Float32Array of new audio. Returns the text that became final (often empty).
         async push(part) {
+          if (!(part instanceof Float32Array)) throw new TypeError("part must be a Float32Array (16 kHz mono)");
           let text = "";
           for (let i = 0; i < part.length; i += 1600) {
             captions.push(part.subarray(i, i + 1600));
-            if (captions.due()) text += (await captions.step(false))?.finalAdd ?? "";
+            if (captions.due()) {
+              const upd = await captions.step(false);
+              if (upd) {
+                text += upd.finalAdd ?? "";
+                lastPending = upd.pending ?? "";
+              }
+            }
           }
           return text;
         },
-        async end() { return (await captions.step(true))?.finalAdd ?? ""; },
+        pending() {
+          return lastPending;
+        },
+        async end() {
+          const upd = await captions.step(true);
+          lastPending = "";
+          return upd?.finalAdd ?? "";
+        },
       };
     },
     close: () => fileReader.session.release(),

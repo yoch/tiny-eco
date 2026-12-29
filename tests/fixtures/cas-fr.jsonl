@@ -1,0 +1,28 @@
+{"id":1,"raw":"Qu’est-ce qu’il a dit ?","status":"OK","orth":"qu'est-ce qu'il a dit","acoustic":"qu' est ce qu' il a dit","lexical":"qu'est ce qu'il a dit"}
+{"id":2,"raw":"L’homme a un cœur.","status":"OK","orth":"l'homme a un cœur","acoustic":"l' homme a un cœur","lexical":"l'homme a un cœur"}
+{"id":3,"raw":"Été à Noël","status":"OK","orth":"été à noël","acoustic":"été à noël","lexical":"été à noël"}
+{"id":4,"raw":"Jʼai déjà payé !","status":"OK","orth":"j'ai déjà payé","acoustic":"j' ai déjà payé","lexical":"j'ai déjà payé"}
+{"id":5,"raw":"Aujourd’hui","status":"OK","orth":"aujourd'hui","acoustic":"aujourd'hui","lexical":"aujourd'hui"}
+{"id":6,"raw":"La presqu’île","status":"OK","orth":"la presqu'île","acoustic":"la presqu'île","lexical":"la presqu'île"}
+{"id":7,"raw":"D’aujourd’hui","status":"OK","orth":"d'aujourd'hui","acoustic":"d' aujourd'hui","lexical":"d'aujourd'hui"}
+{"id":8,"raw":"Quelqu’un","status":"OK","orth":"quelqu'un","acoustic":"quelqu' un","lexical":"quelqu'un"}
+{"id":9,"raw":"Jusqu’à l’école","status":"OK","orth":"jusqu'à l'école","acoustic":"jusqu' à l' école","lexical":"jusqu'à l'école"}
+{"id":10,"raw":"Lorsqu’il parle","status":"OK","orth":"lorsqu'il parle","acoustic":"lorsqu' il parle","lexical":"lorsqu'il parle"}
+{"id":11,"raw":"Puisqu’elle vient","status":"OK","orth":"puisqu'elle vient","acoustic":"puisqu' elle vient","lexical":"puisqu'elle vient"}
+{"id":12,"raw":"Il s’en va","status":"OK","orth":"il s'en va","acoustic":"il s' en va","lexical":"il s'en va"}
+{"id":13,"raw":"Je n’ai qu’un œuf","status":"OK","orth":"je n'ai qu'un œuf","acoustic":"je n' ai qu' un œuf","lexical":"je n'ai qu'un œuf"}
+{"id":14,"raw":"C’est là","status":"OK","orth":"c'est là","acoustic":"c' est là","lexical":"c'est là"}
+{"id":15,"raw":"Tu m’as dit qu’il t’aime","status":"OK","orth":"tu m'as dit qu'il t'aime","acoustic":"tu m' as dit qu' il t' aime","lexical":"tu m'as dit qu'il t'aime"}
+{"id":16,"raw":"A‑t‑il vu ça ?","status":"OK","orth":"a-t-il vu ça","acoustic":"a t il vu ça","lexical":"a t il vu ça"}
+{"id":17,"raw":"Donne-le-moi","status":"OK","orth":"donne-le-moi","acoustic":"donne le moi","lexical":"donne le moi"}
+{"id":18,"raw":"Peut-être","status":"OK","orth":"peut-être","acoustic":"peut être","lexical":"peut être"}
+{"id":19,"raw":"Peut être","status":"OK","orth":"peut être","acoustic":"peut être","lexical":"peut être"}
+{"id":20,"raw":"Quatre-vingt-dix","status":"OK","orth":"quatre-vingt-dix","acoustic":"quatre vingt dix","lexical":"quatre vingt dix"}
+{"id":21,"raw":"Septante et nonante","status":"OK","orth":"septante et nonante","acoustic":"septante et nonante","lexical":"septante et nonante"}
+{"id":22,"raw":" Euh…  je, je viens !","status":"OK","orth":"euh je je viens","acoustic":"euh je je viens","lexical":"euh je je viens"}
+{"id":23,"raw":"ÇA VA — très bien","status":"OK","orth":"ça va très bien","acoustic":"ça va très bien","lexical":"ça va très bien"}
+{"id":24,"raw":"Œuf, Æsir, L’Haÿ","status":"OK","orth":"œuf æsir l'haÿ","acoustic":"œuf æsir l' haÿ","lexical":"œuf æsir l'haÿ"}
+{"id":25,"raw":"En 1998","status":"REVIEW","orth":null,"acoustic":null,"lexical":null}
+{"id":26,"raw":"Cinq €","status":"REVIEW","orth":null,"acoustic":null,"lexical":null}
+{"id":27,"raw":"… !","status":"EMPTY","orth":null,"acoustic":null,"lexical":null}
+{"id":28,"raw":"","status":"EMPTY","orth":null,"acoustic":null,"lexical":null}
