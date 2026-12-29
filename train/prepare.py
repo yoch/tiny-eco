@@ -178,8 +178,11 @@ def main():
         files += sorted(p.rglob("*.parquet")) if p.is_dir() else [p]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    test_out = Path(args.test_out) if args.test_out else out
-    test_out.mkdir(parents=True, exist_ok=True)
+    test_out = Path(args.test_out) if args.test_out else None
+    if test_out is not None:
+        if test_out.resolve() == out.resolve():
+            raise SystemExit("--test-out must be a separate directory from --out to keep sealed test splits isolated")
+        test_out.mkdir(parents=True, exist_ok=True)
 
     dirs = {"train": out, "dev": out, "test": test_out}
     names = {"train": args.name, "dev": f"{args.name}-dev", "test": f"{args.name}-test"}
@@ -188,15 +191,33 @@ def main():
     offset = {"train": 0, "dev": 0, "test": 0}
 
     def get_handle(key):
+        if key == "test" and dirs["test"] is None:
+            raise SystemExit("Encountered sealed test split rows without --test-out; pass an isolated --test-out directory.")
         if key not in handles:
             handles[key] = open(dirs[key] / f"{names[key]}.mel.f16", "wb")
         return handles[key]
 
     prov_handle = None
+    test_prov_handle = None
+    test_prov_path = (test_out / f"{args.name}-test.provenance.jsonl") if test_out is not None else None
     if args.provenance_out:
         prov_path = Path(args.provenance_out)
+        if test_prov_path is not None and prov_path.resolve() == test_prov_path.resolve():
+            raise SystemExit(
+                f"--provenance-out ({prov_path}) overlaps sealed test provenance path ({test_prov_path}); "
+                "use a separate path outside --test-out."
+            )
         prov_path.parent.mkdir(parents=True, exist_ok=True)
         prov_handle = prov_path.open("w", encoding="utf-8")
+
+    def get_test_prov_handle():
+        nonlocal test_prov_handle
+        if test_prov_handle is None and args.provenance_out:
+            if test_prov_path is None:
+                raise SystemExit("Encountered sealed test split rows without --test-out; pass an isolated --test-out directory.")
+            test_prov_path.parent.mkdir(parents=True, exist_ok=True)
+            test_prov_handle = test_prov_path.open("w", encoding="utf-8")
+        return test_prov_handle
 
     by_reason = {}
     by_split = {k: {"total": 0, "accepted": 0, "rejected": 0} for k in ("train", "dev", "test")}
@@ -222,6 +243,8 @@ def main():
         nonlocal skipped, rejected_without_reason, total_rows, total, total_sq, count
         total_rows += 1
         key = item["split"]
+        if key == "test" and test_out is None:
+            raise SystemExit("Encountered sealed test split rows without --test-out; pass an isolated --test-out directory.")
         corpus = item["corpus"]
         by_split[key]["total"] += 1
         c_bucket = by_corpus.setdefault(corpus, {"total": 0, "accepted": 0, "rejected": 0})
@@ -229,7 +252,13 @@ def main():
 
         if prov_handle is not None:
             prov_rec = {k: v for k, v in item.items() if k not in ("mel", "target")}
-            prov_handle.write(json.dumps(prov_rec, ensure_ascii=False) + "\n")
+            # Keep sealed test transcripts strictly isolated from shared train/dev provenance.
+            if key == "test":
+                tp_h = get_test_prov_handle()
+                if tp_h is not None:
+                    tp_h.write(json.dumps(prov_rec, ensure_ascii=False) + "\n")
+            else:
+                prov_handle.write(json.dumps(prov_rec, ensure_ascii=False) + "\n")
 
         mel = item["mel"]
         if mel is None:
@@ -265,9 +294,11 @@ def main():
             h.close()
         if prov_handle is not None:
             prov_handle.close()
+        if test_prov_handle is not None:
+            test_prov_handle.close()
 
     for key, name in names.items():
-        if index[key] or key == "train":
+        if index[key] or by_split[key]["total"] > 0:
             (dirs[key] / f"{name}.index.json").write_text(json.dumps(index[key], ensure_ascii=False), encoding="utf-8")
             print(name, "utterances", len(index[key]), "hours", round(offset[key] / 360000, 2), flush=True)
     if args.stats and count:

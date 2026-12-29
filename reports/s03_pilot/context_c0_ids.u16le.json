@@ -1,8 +1,10 @@
 {
   "format": "context_ids.u16le.v1",
+  "class_table": null,
   "absent_sentinel": 65535,
   "words_count": 12879,
   "matched": 12879,
+  "class_mapped": 0,
   "absent": 0,
   "bos_id": 0,
   "bytes": 25758,

@@ -237,6 +237,7 @@ def run_study(
     algos: tuple[str, ...] = ("bpe", "unigram"),
     vocabs: tuple[int, ...] = (256, 384),
     synthetic_smoke_only: bool = False,
+    held_out_eval: bool = True,
     ensure_fr_core_chars: bool = True,
     split_by_unicode_script: bool = True,
 ) -> dict:
@@ -263,7 +264,9 @@ def run_study(
     report = {
         "schema": "tokenizer-study-v1",
         "synthetic_smoke_only": synthetic_smoke_only,
-        "scientific_choice_valid": not synthetic_smoke_only,
+        "held_out_eval": held_out_eval,
+        "in_sample_diagnostic_only": not held_out_eval,
+        "scientific_choice_valid": (not synthetic_smoke_only) and held_out_eval,
         "train_utterances": len(train_items),
         "eval_utterances": len(eval_items),
         "models": results,
@@ -276,7 +279,7 @@ def run_study(
 def main():
     ap = argparse.ArgumentParser(description="S0.3 CPU tokenizer study (BPE/Unigram 256/384).")
     ap.add_argument("--train-index", required=True, type=Path, help="Train .index.json")
-    ap.add_argument("--eval-index", type=Path, help="Dev .index.json (defaults to --train-index if omitted)")
+    ap.add_argument("--eval-index", type=Path, help="Held-out dev .index.json (omitting marks study as in-sample diagnostic only)")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--algos", nargs="+", default=["bpe", "unigram"], choices=["bpe", "unigram"])
     ap.add_argument("--vocabs", nargs="+", type=int, default=[256, 384])
@@ -286,7 +289,9 @@ def main():
     args = ap.parse_args()
 
     train_items = json.loads(args.train_index.read_text(encoding="utf-8"))
-    eval_items = json.loads(args.eval_index.read_text(encoding="utf-8")) if args.eval_index else train_items
+    same_index = args.eval_index is not None and args.eval_index.resolve() == args.train_index.resolve()
+    held_out = args.eval_index is not None and not same_index
+    eval_items = json.loads(args.eval_index.read_text(encoding="utf-8")) if held_out else train_items
     report = run_study(
         train_items,
         eval_items,
@@ -294,6 +299,7 @@ def main():
         algos=tuple(args.algos),
         vocabs=tuple(args.vocabs),
         synthetic_smoke_only=args.synthetic_smoke,
+        held_out_eval=held_out,
         ensure_fr_core_chars=not args.no_required_fr_chars,
         split_by_unicode_script=not args.merge_apostrophe,
     )

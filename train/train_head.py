@@ -339,6 +339,7 @@ def main():
     ap.add_argument("--j", type=int, default=192)
     ap.add_argument("--groups", type=int, default=32)
     ap.add_argument("--minutes", type=float, default=240)
+    ap.add_argument("--steps", type=int, default=None, help="optional fixed number of steps instead of --minutes")
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--budget", type=int, default=500000, help="largest batch in lattice cells")
     ap.add_argument("--check-every", type=float, default=30, help="minutes")
@@ -447,7 +448,10 @@ def main():
         d = fresh()  # untrained: must equal the plain reading
         ours = float(ctc_context_loss(d.joint(rows, d.context(y_dev), 0), d.joint(rows, d.context(y_dev), 1), y_dev, frames, ul_dev))
         logp = torch.log_softmax(F.linear(rows, *enc.ctc), -1).transpose(0, 1)
-        plain = float(F.ctc_loss(logp, y_dev, frames.cpu(), ul, blank=0, reduction="sum"))
+        if dev.type == "mps":
+            plain = float(F.ctc_loss(logp.cpu(), y_dev.cpu(), frames.cpu(), ul.cpu(), blank=0, reduction="sum"))
+        else:
+            plain = float(F.ctc_loss(logp, y_dev, frames.cpu(), ul, blank=0, reduction="sum"))
         same_text = all(HeadReader(d, 0.5).ids(xc) == ctc_ids(xc, cw, cb) for _, _, xc in check[::7])
         last = tuple(int(v) for v in y[0, :args.k].tolist()) if y.shape[1] >= args.k else (0,) * args.k
         torch_ctx = head.context(torch.tensor([list(last)], device=dev))[0, args.k].cpu().numpy()
@@ -524,7 +528,11 @@ def main():
                 y_dev, ul_dev = y.to(dev), ul.to(dev)
                 d = head.context(y_dev)
                 loss = ctc_context_loss(head.joint(rows, d, 0), head.joint(rows, d, 1), y_dev, frames, ul_dev)
-                plain = F.ctc_loss(torch.log_softmax(F.linear(rows, *enc.ctc), -1).transpose(0, 1), y_dev, frames.cpu(), ul, blank=0, reduction="sum", zero_infinity=True)
+                plain_logp = torch.log_softmax(F.linear(rows, *enc.ctc), -1).transpose(0, 1)
+                if dev.type == "mps":
+                    plain = F.ctc_loss(plain_logp.cpu(), y_dev.cpu(), frames.cpu(), ul.cpu(), blank=0, reduction="sum", zero_infinity=True).to(dev)
+                else:
+                    plain = F.ctc_loss(plain_logp, y_dev, frames.cpu(), ul, blank=0, reduction="sum", zero_infinity=True)
                 opt2.zero_grad(set_to_none=True)
                 ((loss + args.ctc_weight * plain) / int(ul.sum())).backward()
                 opt2.step()
@@ -554,10 +562,11 @@ def main():
     for x, n, y, ul, pass_clips, pass_number in batches:
         spent["waiting_for_batch"] += time.time() - mark
         tc = None
-        frac = (time.time() - start) / (args.minutes * 60)
+        frac = (step / args.steps) if args.steps else ((time.time() - start) / (args.minutes * 60))
         if frac >= 1:
             break
-        scale = min((step + 1) / 500, 0.5 * (1 + math.cos(math.pi * frac)))
+        warmup_steps = min(500, max(1, args.steps // 10)) if args.steps else 500
+        scale = min((step + 1) / warmup_steps, 0.5 * (1 + math.cos(math.pi * frac)))
         lr = args.lr * scale
         for g in opt.param_groups:
             g["lr"] = g["top"] * scale
@@ -571,7 +580,10 @@ def main():
             total = loss
             if args.train_encoder and args.ctc_weight:
                 plain_logp = torch.log_softmax(F.linear(rows, *enc.ctc), -1).transpose(0, 1)
-                plain_loss = F.ctc_loss(plain_logp, y_dev, frames.cpu(), ul, blank=0, reduction="sum", zero_infinity=True)
+                if dev.type == "mps":
+                    plain_loss = F.ctc_loss(plain_logp.cpu(), y_dev.cpu(), frames.cpu(), ul.cpu(), blank=0, reduction="sum", zero_infinity=True).to(dev)
+                else:
+                    plain_loss = F.ctc_loss(plain_logp, y_dev, frames.cpu(), ul, blank=0, reduction="sum", zero_infinity=True)
                 total = loss + args.ctc_weight * plain_loss
                 run_plain += float(plain_loss)
             opt.zero_grad(set_to_none=True)

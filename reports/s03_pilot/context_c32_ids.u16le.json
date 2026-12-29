@@ -1,0 +1,16 @@
+{
+  "format": "context_ids.u16le.v1",
+  "class_table": "c32-fr-v2",
+  "absent_sentinel": 65535,
+  "words_count": 12879,
+  "matched": 3996,
+  "class_mapped": 8883,
+  "absent": 0,
+  "bos_id": 0,
+  "bytes": 25758,
+  "sha256": {
+    "words_tsv_gz": "2809ab4f6e2306995baed633b6b87fe688bb667c00712360a8450a21bd2f5cda",
+    "context_bin": "e2a3073732b75cc865934d79bb62e32e94d2fe61de423a0422e205a6a75e97ef",
+    "context_ids_u16le": "6cdae0f8491f5226dd9755a64bd9cb1ef1f5143900667e87daad0ab5c34403a7"
+  }
+}

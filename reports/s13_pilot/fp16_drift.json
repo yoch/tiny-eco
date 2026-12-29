@@ -1,0 +1,10 @@
+{
+  "clips": 40,
+  "exact_text_match": 36,
+  "max_logit_abs_diff": 0.308016,
+  "fp32_wer_pct": 60.485,
+  "fp16_wer_pct": 60.536,
+  "wer_drift_pp": 0.051,
+  "fp32_cer_pct": 26.083,
+  "fp16_cer_pct": 26.083
+}

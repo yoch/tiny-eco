@@ -1,0 +1,224 @@
+{
+  "ok": true,
+  "environment": {
+    "node": "v26.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "threads": 1
+  },
+  "bundle_sizes": {
+    "assets": {
+      "model.json": 6147,
+      "fp16_onnx": 20019381,
+      "fp32_onnx": 39591732,
+      "head.bin": 557568,
+      "words.tsv.gz": 47218,
+      "context.bin": 902224,
+      "context_ids.u16le": 25758,
+      "tokenizer": 3474
+    },
+    "simd_wasm_bytes": 1446,
+    "ort_web_engine_bytes": 14927315,
+    "standard_fp16_model_assets_bytes": 21559742,
+    "under_35mb_target": true,
+    "total_with_ort_engine_bytes": 36487057
+  },
+  "core_bundle_sizes": {
+    "assets": {
+      "model.json": 5251,
+      "fp16_onnx": 20019381,
+      "fp32_onnx": 39591732,
+      "head.bin": 557568,
+      "tokenizer": 3474
+    },
+    "simd_wasm_bytes": 1446,
+    "ort_web_engine_bytes": 14927315,
+    "standard_fp16_model_assets_bytes": 20583646,
+    "under_35mb_target": true,
+    "total_with_ort_engine_bytes": 35510961
+  },
+  "load_ms": {
+    "fp16_cold": 667.4,
+    "fp32_cold": 465.8
+  },
+  "projection_stats": {
+    "simd_enabled": {
+      "file": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 1514,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 29869,
+        "probFallbackCalls": 11774,
+        "fallbackReasons": {
+          "shortlist_overflow": 11774,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      },
+      "live": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 2256,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 26530,
+        "probFallbackCalls": 30098,
+        "fallbackReasons": {
+          "shortlist_overflow": 30098,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    "simd_disabled": {
+      "file": {
+        "mode": "scalar-js",
+        "abi": null,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": null,
+        "fallbackReason": "simd_disabled",
+        "projectSimdCalls": 0,
+        "projectScalarCalls": 910,
+        "probSimdCalls": 0,
+        "probFallbackCalls": 24827,
+        "fallbackReasons": {
+          "shortlist_overflow": 0,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 24827
+        }
+      },
+      "live": {
+        "mode": "scalar-js",
+        "abi": null,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": null,
+        "fallbackReason": "simd_disabled",
+        "projectSimdCalls": 0,
+        "projectScalarCalls": 1037,
+        "probSimdCalls": 0,
+        "probFallbackCalls": 26410,
+        "fallbackReasons": {
+          "shortlist_overflow": 0,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 26410
+        }
+      }
+    }
+  },
+  "file_checks": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "duration_s": 10,
+      "ref_raw": "d'abord qu'elle eut nettoyé les poissons que le vizir lui avait donnés elle les mit sur le feu dans une casserole avec de l'huile pour les frire lorsqu'elle les crut assez cuits d'un côté elle les tourna de l'autre",
+      "fp16_text": "d'avoir qu'elle lui étoile les poissons que le vis lui avait donné elle est m le feu dans une cassa avec de lui pour les fr lorsqu'elle les fruit à ses puis d'côté elle est tourna de l'autre",
+      "fp32_text": "d'avoir qu'elle lui étoile les poissons que le vis lui avait donné elle est m le feu dans une cassa avec de lui pour les firent lorsqu'elle les fruit à ses puis d'côté elle est tourna de l'autre",
+      "fp16_equals_fp32": false,
+      "no_context_text": "d'avoir qu'elle lui une étoile les poissons que le vis lui avait donner elle les m le feu dans une cassa avec de lui pour les firent lorsqu'elle les fruit a ses p une d'côté elle est tourna de l'autre",
+      "no_simd_text": "d'avoir qu'elle lui étoile les poissons que le vis lui avait donné elle est m le feu dans une cassa avec de lui pour les fr lorsqu'elle les fruit à ses puis d'côté elle est tourna de l'autre",
+      "simd_equals_scalar": true,
+      "core_text": "d'avoir qu'elle lui unerouri les poissons que le visir lui avait donner elle les m le feu dans une casrole avec de lui pour les frir lorc' elle é pruit a ses p une d'incôté elle est tourna de l'autre",
+      "fp16_ms": 196.6,
+      "fp16_rtfx": 50.86,
+      "fp32_ms": 184.9,
+      "fp32_rtfx": 54.09
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "duration_s": 11.84,
+      "ref_raw": "ma chère soeur répondit la sultane si le sultan mon maître me laisse vivre jusqu'à demain je suis persuadée que vous trouverez la suite de l'histoire du pêcheur encore plus merveilleuse que le commencement et incomparablement plus agréable",
+      "fp16_text": "un char sait répondit sultan si le suit en au maître mais la s vivre jusqu'à demain je suis vertu à dès que vous trouvez la suite de l'histoire du pêcheur encore plus m vil que le commencement et incomparable mon plus veille",
+      "fp32_text": "un char sait répondit sultan si le suit en au maître mais la s vivre jusqu'à demain je suis vertu à dès que vous trouvez la suite de l'histoire du pêcheur encore plus m vil que le commencement et incomparable mon plus veille",
+      "fp16_equals_fp32": true,
+      "no_context_text": "un char sait répondit sultan si le suit en au maître mais la s vivre jusqu'à demain je suis persuader que vous trouvez la suite de l'histoire du pêcheur encore plus milieu que le commencement et uncomparablement plus veille",
+      "no_simd_text": "un char sait répondit sultan si le suit en au maître mais la s vivre jusqu'à demain je suis vertu à dès que vous trouvez la suite de l'histoire du pêcheur encore plus m vil que le commencement et incomparable mon plus veille",
+      "simd_equals_scalar": true,
+      "core_text": "un char caire réponditait sultan si le suitant au maètre mais la s vivre jusquque demain je suis perçuadès que vous trouverz la suite de l'histor du pêcheur encop plus mvileu que le commensement et uncomparablement plus avveilable",
+      "fp16_ms": 221,
+      "fp16_rtfx": 53.58,
+      "fp32_ms": 221,
+      "fp32_rtfx": 53.57
+    },
+    {
+      "name": "fleurs_val_domain",
+      "duration_s": 14.46,
+      "ref_raw": "Il y a de nombreuses répercussions sociales et politiques telles que l'utilisation du système métrique, le passage de l'absolutisme au républicanisme, le nationalisme et la conviction que le pays appartient au peuple et non à un seul dirigeant.",
+      "fp16_text": "il y a de nombreux apparut son s sa politique quelque lut til du symétriques passage de l'absolue m'cor république anime le nu inde mais la ci que le paya partant au peuple et non en seule j gens",
+      "fp32_text": "il y a de nombreux apparut son s sa politique quelque lut til du symétriques passage de l'absolue m'cor république anime le nu inde mais la ci que le paya partant au peuple et non en seule j gens",
+      "fp16_equals_fp32": true,
+      "no_context_text": "il y a de un nombreux parut son s sa politique quelque lis du symétriques passage de l'absolument cor république anime le au inde mais la ci que le pays ap partant au peuple et non en seule je",
+      "no_simd_text": "il y a de nombreux apparut son s sa politique quelque lut til du symétriques passage de l'absolue m'cor république anime le nu inde mais la ci que le paya partant au peuple et non en seule j gens",
+      "simd_equals_scalar": true,
+      "core_text": "il y a de nombreuxeparution s sal poléique quelque luttinisation du sytammeétrique passage de l'obsolutise'ment corre républicanisme le nsu indise mais la combiction que le pay ap partant au peuple et non en seu jngent",
+      "fp16_ms": 367.6,
+      "fp16_rtfx": 39.34,
+      "fp32_ms": 346.7,
+      "fp32_rtfx": 41.71
+    }
+  ],
+  "silence_check": {
+    "fp16": "",
+    "core": "",
+    "passed": true
+  },
+  "invalid_sr_check": {
+    "rejected": true,
+    "message": "if (format.channels !== 1 || format.rate !== 16000) throw new Error(`Audio must be 16 kHz mono; this file is ${format.rate} Hz with ${format.channels} channel(s). Try: ffmpeg -i in -ac 1 -ar 16000 out.wav`);"
+  },
+  "nbest_check": {
+    "segments": 1,
+    "fileTop1": "d'avoir qu'elle lui étoile les poissons que le vis lui avait donné elle est m le feu dans une cassa avec de lui pour les fr lorsqu'elle les fruit à ses puis d'côté elle est tourna de l'autre",
+    "diagnosticTop1": "d'avoir qu'elle lui étoile les poissons que le vis lui avait donné elle est m le feu dans une cassa avec de lui pour les fr lorsqu'elle les fruit à ses puis d'côté elle est tourna de l'autre",
+    "effectiveK": 8,
+    "cli_effectiveK": 4
+  },
+  "live_checks": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "duration_s": 10,
+      "live_ms": 1667.2,
+      "live_text": "d'avoir que lui trou les poissons que le vis lui avait donné elle est m le feu dans une cas avec de lui pour les fr lorsqu'elle les fruit à ses puis d'in côté elle est tourna de l'autre",
+      "non_empty": true,
+      "simd_equals_scalar": true
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "duration_s": 11.84,
+      "live_ms": 1959.9,
+      "live_text": "un char répondit sultan si le suit en au maître me la su vivre jusqu'à demain je suis vertu à dès que vous trouvez la suite de l'tant du pêcheur en co plus m vil que le commencement et uncomparablement plus veille",
+      "non_empty": true,
+      "simd_equals_scalar": null
+    }
+  ],
+  "cli_checks": {
+    "file_matches_api": true,
+    "live_non_empty": true
+  },
+  "memory_rss_mb": 722.8
+}

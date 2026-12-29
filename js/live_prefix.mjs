@@ -1,5 +1,12 @@
 import { CalibratedListReader } from "./dictation.mjs";
 import { acousticToLexical } from "./text_fr.mjs";
+import { resolveClassMapper } from "./c32_classes.mjs";
+
+function validatePositiveIntOpt(val, name) {
+  if (val !== null && val !== undefined && (!Number.isInteger(val) || val < 1)) {
+    throw new RangeError(`${name} must be a positive integer, got ${val}`);
+  }
+}
 
 const WIDTH = 3;
 const SHORTLIST = 12;
@@ -145,6 +152,7 @@ export class LivePrefixReader extends CalibratedListReader {
     const s = { weight: 0.2, word_cost: -0.5, unlisted: -5, partial: -5, width: 16, prune: 12, ...settings };
     this.letters ??= this.pieces.map((piece, id) => id > 1 ? (piece.startsWith(MARK) ? piece.slice(1) : piece).normalize("NFC") : "");
     const useAnnexIds = s.use_annex_ids !== undefined ? Boolean(s.use_annex_ids) : Boolean(this.wl?.hasContextIds);
+    const classMapper = typeof s.classMapper === "function" ? s.classMapper : resolveClassMapper(s.class_table);
     this.wordContext = {
       table,
       unit: s.weight * Math.LN10 / table.scale,
@@ -155,7 +163,8 @@ export class LivePrefixReader extends CalibratedListReader {
       prune: s.prune,
       ids: new Map(),
       useAnnexIds,
-      classMapper: typeof s.classMapper === "function" ? s.classMapper : null,
+      classMapper,
+      classTable: s.class_table ?? null,
       stats: { annexLookups: 0, directLookups: 0, classFallbacks: 0 },
     };
   }
@@ -262,6 +271,11 @@ export class LivePrefixReader extends CalibratedListReader {
   readContext(logits, rows, steps, picks, history, nbestOptions = null) {
     if (this.piecePrior || this.fullScorer || this.spellingSearch || this.massCalibration || this.residualGate || this.searchLimit)
       throw new Error("The word-context table reads with the plain search");
+    if (nbestOptions) {
+      validatePositiveIntOpt(nbestOptions.nbest, "nbest");
+      validatePositiveIntOpt(nbestOptions.beam, "beam");
+      validatePositiveIntOpt(nbestOptions.shortlist, "shortlist");
+    }
     const c = this.wordContext;
     const width = nbestOptions?.beam ?? c.width;
     const prune = nbestOptions?.prune ?? c.prune;
@@ -400,6 +414,11 @@ export class LivePrefixReader extends CalibratedListReader {
   }
 
   readHead(logits, rows, steps, picks = null, history = null, nbestOptions = null) {
+    if (nbestOptions) {
+      validatePositiveIntOpt(nbestOptions.nbest, "nbest");
+      validatePositiveIntOpt(nbestOptions.beam, "beam");
+      validatePositiveIntOpt(nbestOptions.shortlist, "shortlist");
+    }
     if (this.wordContext) return this.readContext(logits, rows, steps, picks, history, nbestOptions);
     const width = nbestOptions?.beam ?? this.searchWidth ?? WIDTH;
     const prevShortlist = this.shortlistSize;

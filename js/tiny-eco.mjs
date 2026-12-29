@@ -29,6 +29,7 @@ import { LivePrefixReader } from "./live_prefix.mjs";
 import { LiveCaptions } from "./live.js";
 import { exactProjection, attachScalarFallbackStats, wasmFilenameForVocab } from "./head_projection.mjs";
 import { WordContext } from "./word_context.mjs";
+import { acousticToLexical, CliticDisplayStream } from "./text_fr.mjs";
 
 const whole = (bytes) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 const sha256Hex = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
@@ -84,7 +85,7 @@ export async function open(
     throw new Error(`Inconsistent model card: head vocab (${headOutTensor.shape[0]}) != pieces (${card.pieces.length})`);
   }
 
-  const isCore = profile === "core" || !card.words;
+  const isCore = profile === "core" || card.profile === "core" || !card.words;
   let fileHead = null;
   let liveHead = null;
 
@@ -146,12 +147,13 @@ export async function open(
         live: liveHead?.projectionStats ?? null,
       };
     },
-    async transcribe(wave) {
+    async transcribe(wave, { rawAcoustic = false } = {}) {
       if (!(wave instanceof Float32Array)) throw new TypeError("wave must be a Float32Array (16 kHz mono)");
       if (wave.length < MIN_SAMPLES) return "";
       const text = [];
       for (const [a, b] of pieces(wave)) text.push((await fileReader.transcribe(wave.subarray(a, b), null, 0, true)).text);
-      return joinTexts(text);
+      const joined = joinTexts(text);
+      return card.lang === "fr" && !rawAcoustic ? acousticToLexical(joined) : joined;
     },
     async transcribeNBest(wave, { k = 8, beam = null, shortlist = null, metric = "lexical" } = {}) {
       if (!(wave instanceof Float32Array)) throw new TypeError("wave must be a Float32Array (16 kHz mono)");
@@ -177,20 +179,26 @@ export async function open(
           endSample: b,
           startSec: a / SAMPLE_RATE,
           endSec: b / SAMPLE_RATE,
-          fileTop1: out.text,
+          fileTop1: card.lang === "fr" ? acousticToLexical(out.text) : out.text,
+          fileTop1Acoustic: out.text,
+          diagnosticTop1: card.lang === "fr" ? acousticToLexical(out.diagnosticText) : out.diagnosticText,
+          diagnosticTop1Acoustic: out.diagnosticText,
           ...out.nbest,
         });
       }
+      const combined = joinTexts(texts);
       return {
         mode: "file-nbest",
         requestedK: k,
         metric,
         segments: segs,
-        combinedText: joinTexts(texts),
+        combinedText: card.lang === "fr" ? acousticToLexical(combined) : combined,
+        combinedAcoustic: combined,
       };
     },
-    captions() {
+    captions({ rawAcoustic = false } = {}) {
       const captions = new LiveCaptions(liveReader, { head: true, inside: !isCore, carryHead: !isCore });
+      const cliticStream = card.lang === "fr" && !rawAcoustic ? new CliticDisplayStream() : null;
       let lastPending = "";
       return {
         // part: Float32Array of new audio. Returns the text that became final (often empty).
@@ -202,8 +210,9 @@ export async function open(
             if (captions.due()) {
               const upd = await captions.step(false);
               if (upd) {
-                text += upd.finalAdd ?? "";
-                lastPending = upd.pending ?? "";
+                const add = upd.finalAdd ?? "";
+                text += cliticStream ? cliticStream.pushFinal(add) : add;
+                lastPending = cliticStream ? cliticStream.formatPending(upd.pending ?? "") : (upd.pending ?? "");
               }
             }
           }
@@ -215,7 +224,8 @@ export async function open(
         async end() {
           const upd = await captions.step(true);
           lastPending = "";
-          return upd?.finalAdd ?? "";
+          const add = upd?.finalAdd ?? "";
+          return cliticStream ? cliticStream.pushFinal(add) : add;
         },
       };
     },

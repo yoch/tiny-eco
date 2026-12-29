@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import unicodedata
 
-C32_VERSION = "c32-fr-v1"
+C32_VERSION = "c32-fr-v2"
 C0_CAP = 65534
 C32_EXPLICIT_CAP = 65502
 C32_MAX_CLASSES = 32
@@ -89,6 +89,8 @@ def assign_c32_class(word: str, *, proper_nouns: frozenset[str] = frozenset()) -
         return "__c32_ambig__"
     if len(w) > 5 and w.endswith("ment"):
         return "__c32_adv_ment__"
+    if len(w) > 5 and w.endswith(("tions", "sions")):
+        return "__c32_noun_f_pl__"
     if len(w) > 4 and w.endswith(("aient", "eront", "iront", "ent")):
         return "__c32_verb_pl3__"
     if len(w) > 4 and w.endswith("ons"):
@@ -113,7 +115,7 @@ def assign_c32_class(word: str, *, proper_nouns: frozenset[str] = frozenset()) -
         return "__c32_verb_inf_ir__"
     if len(w) > 3 and w.endswith("re"):
         return "__c32_verb_inf_re__"
-    if len(w) > 5 and w.endswith(("tions", "sions", "tés", "ures", "ences", "ances")):
+    if len(w) > 5 and w.endswith(("tés", "ures", "ences", "ances")):
         return "__c32_noun_f_pl__"
     if len(w) > 4 and w.endswith(("tion", "sion", "té", "ure", "ence", "ance")):
         return "__c32_noun_f_tion__"

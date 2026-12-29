@@ -16,26 +16,43 @@
 import * as ort from "./vendor/ort/ort.wasm.min.mjs";
 import { Recognizer } from "./js/eco.js";
 import { pieces, joinTexts } from "./js/chunk.js";
+import { HeadReader } from "./js/head.mjs";
 import { WordList } from "./js/listhead.mjs";
 import { FilePrefixHead } from "./js/file_prefix.mjs";
 import { LivePrefixReader } from "./js/live_prefix.mjs";
 import { LiveCaptions } from "./js/live.js";
 import { exactProjection, attachScalarFallbackStats, wasmFilenameForVocab } from "./js/head_projection.mjs";
 import { WordContext } from "./js/word_context.mjs";
+import { CliticDisplayStream } from "./js/text_fr.mjs";
 import { Punctuator, LiveWriter, readPieces } from "./tittle/tittle.js";
 
 ort.env.wasm.wasmPaths = new URL("./vendor/ort/", import.meta.url).href;
 ort.env.wasm.numThreads = 1;
 
 const ASSETS = new URL("./assets/", import.meta.url);
-let fileReader = null, liveReader = null, live = null, punctuator = null;
+let fileReader = null, liveReader = null, live = null, punctuator = null, activeCard = null, activeFileHead = null, activeLiveHead = null;
 let queue = Promise.resolve();
+
+async function sha256Hex(bytes) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 async function load() {
   const card = await (await fetch(new URL("model.json", ASSETS))).json();
-  const files = [card.files.fp16, card.head.file, card.words.file, card.context.file];
-  const sizes = [card.sizes.fp16, card.head.bytes, card.words.bytes, card.context.bytes];
-  const total = sizes.reduce((a, b) => a + b, 0);
+  activeCard = card;
+  const graphKey = card.files.fp16 ? "fp16" : "fp32";
+  const isCore = card.profile === "core" || !card.words;
+  const entries = [
+    ["model", card.files[graphKey], card.sizes[graphKey]],
+    ["head", card.head.file, card.head.bytes],
+  ];
+  if (!isCore) {
+    entries.push(["words", card.words.file, card.words.bytes]);
+    if (card.context) entries.push(["context", card.context.file, card.context.bytes]);
+    if (card.context_ids) entries.push(["context_ids", card.context_ids.file, card.context_ids.bytes]);
+  }
+  const total = entries.reduce((a, [, , s]) => a + s, 0);
   let got = 0;
   const progress = () => self.postMessage({ type: "status", text: `Downloading the model: ${(got / 1e6).toFixed(0)} of ${(total / 1e6).toFixed(0)} MB`, progress: Math.min(1, got / total) });
   const get = async (name, size) => {
@@ -56,45 +73,89 @@ async function load() {
     if (at !== size) throw new Error(`${name} is not the file model.json describes`);
     return bytes;
   };
-  const [model, head, packed, table] = await Promise.all(files.map((name, i) => get(name, sizes[i])));
+  const fetched = Object.fromEntries(await Promise.all(entries.map(async ([k, name, size]) => [k, await get(name, size)])));
+  const model = fetched.model;
+  const head = fetched.head;
   self.postMessage({ type: "status", text: "Starting the model…", progress: 1 });
 
-  // The word list and the word-context table are stored data, not learned weights.
-  const list = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-  const words = new WordList(list);
-  if (words.count !== card.words.words) throw new Error("the word list is incomplete");
-  const context = new WordContext(table.buffer);
-  const filePrefix = () => new FilePrefixHead(card.head, head.buffer, card.pieces, words, card.words, card.file_reader.blank_penalty);
-  const fileHead = filePrefix();
-  const liveHead = new LivePrefixReader({ ...card.head, no_sound_score: card.live_reader.blank_penalty },
-    head.buffer, card.pieces, words, card.words, filePrefix());
-  fileHead.useContext(context, card.context);
-  liveHead.useContext(context, card.context);
-  const wasmFile = card.simd?.file ?? wasmFilenameForVocab(fileHead.prefix.V);
-  if (wasmFile) {
-    try {
+  let fileHead, liveHead;
+  if (isCore) {
+    fileHead = new HeadReader({ ...card.head, no_sound_score: card.file_reader?.blank_penalty ?? card.head.no_sound_score }, head.buffer);
+    liveHead = new HeadReader({ ...card.head, no_sound_score: card.live_reader?.blank_penalty ?? card.head.no_sound_score }, head.buffer);
+  } else {
+    // The word list and the word-context table are stored data, not learned weights.
+    const list = await new Response(new Blob([fetched.words]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    let annexIds = null;
+    if (fetched.context_ids && card.context_ids) {
+      if (card.context_ids.sha256 && (await sha256Hex(fetched.context_ids)) !== card.context_ids.sha256) {
+        throw new Error("Inconsistent model files: context_ids checksum mismatch");
+      }
+      if (card.context_ids.words_sha256 && (await sha256Hex(fetched.words)) !== card.context_ids.words_sha256) {
+        throw new Error("Inconsistent model files: words checksum mismatch for context_ids");
+      }
+      if (fetched.context && card.context_ids.context_sha256 && (await sha256Hex(fetched.context)) !== card.context_ids.context_sha256) {
+        throw new Error("Inconsistent model files: context.bin checksum mismatch for context_ids");
+      }
+      annexIds = new Uint16Array(fetched.context_ids.buffer, fetched.context_ids.byteOffset, fetched.context_ids.byteLength >> 1);
+    }
+    const words = new WordList(list, annexIds);
+    if (words.count !== card.words.words) throw new Error("the word list is incomplete");
+    const context = fetched.context ? new WordContext(fetched.context.buffer) : null;
+    const filePrefix = () => new FilePrefixHead(card.head, head.buffer, card.pieces, words, card.words, card.file_reader.blank_penalty);
+    fileHead = filePrefix();
+    liveHead = new LivePrefixReader({ ...card.head, no_sound_score: card.live_reader.blank_penalty },
+      head.buffer, card.pieces, words, card.words, filePrefix());
+    if (context) {
+      fileHead.useContext(context, card.context);
+      liveHead.useContext(context, card.context);
+    }
+    const wasmFile = card.simd?.file ?? wasmFilenameForVocab(fileHead.prefix.V);
+    if (wasmFile) {
+      let wasmBytes = null;
       const kernel = await fetch(new URL(`./js/${wasmFile}`, import.meta.url));
       if (kernel.ok) {
-        const compiled = await WebAssembly.compile(await kernel.arrayBuffer());
-        exactProjection(fileHead.prefix, compiled);
-        exactProjection(liveHead, compiled);
+        wasmBytes = new Uint8Array(await kernel.arrayBuffer());
+        if (card.simd?.sha256 && (await sha256Hex(wasmBytes)) !== card.simd.sha256) {
+          throw new Error(`WASM module checksum mismatch for ${wasmFile}`);
+        }
+        try {
+          const compiled = await WebAssembly.compile(wasmBytes);
+          exactProjection(fileHead.prefix, compiled);
+          exactProjection(liveHead, compiled);
+        } catch (err) {
+          if (err instanceof WebAssembly.CompileError) {
+            attachScalarFallbackStats(fileHead.prefix, "simd_unavailable");
+            attachScalarFallbackStats(liveHead, "simd_unavailable");
+          } else {
+            throw err;
+          }
+        }
       } else {
         attachScalarFallbackStats(fileHead.prefix, "module_missing");
         attachScalarFallbackStats(liveHead, "module_missing");
       }
-    } catch {
-      // Without WebAssembly SIMD the plain JavaScript path is used.
-      attachScalarFallbackStats(fileHead.prefix, "simd_unavailable");
-      attachScalarFallbackStats(liveHead, "simd_unavailable");
+    } else {
+      attachScalarFallbackStats(fileHead.prefix, "unsupported_vocab");
+      attachScalarFallbackStats(liveHead, "unsupported_vocab");
     }
-  } else {
-    attachScalarFallbackStats(fileHead.prefix, "unsupported_vocab");
-    attachScalarFallbackStats(liveHead, "unsupported_vocab");
   }
+  activeFileHead = fileHead;
+  activeLiveHead = liveHead;
   fileReader = await Recognizer.create(ort, card, model, fileHead);
   liveReader = new Recognizer(ort, fileReader.session, card, liveHead);
   await fileReader.transcribe(new Float32Array(16000), null, 0, true); // one short run so the first real one is not slow
-  return { type: "ready", params: card.params, bytes: total };
+  return {
+    type: "ready",
+    params: card.params,
+    bytes: total,
+    graph: graphKey,
+    lang: card.lang ?? "en",
+    profile: isCore ? "core" : "standard",
+    projectionStats: {
+      file: fileHead?.prefix?.projectionStats ?? null,
+      live: liveHead?.projectionStats ?? null,
+    },
+  };
 }
 
 // tittle writes the marks, capitals and digits. It is fetched only when the switch is turned on.
@@ -117,23 +178,41 @@ async function run({ id, wave, punct }) {
   const started = performance.now();
   const cuts = pieces(wave);
   const text = [];
-  // The written text grows with the parts: what is fixed stays, the last few words may still get other marks.
-  const writer = punct && punctuator ? new LiveWriter(punctuator) : null;
+  const isFr = activeCard?.lang === "fr";
+  const cliticStream = isFr ? new CliticDisplayStream() : null;
+  // tittle is an English-only punctuator: disable it when running a French model until a French module exists.
+  const writer = punct && punctuator && !isFr ? new LiveWriter(punctuator) : null;
   let joined = "", fixed = "", written = null;
   for (const [a, b] of cuts) {
-    text.push((await fileReader.transcribe(wave.subarray(a, b), null, 0, true)).text);
-    const now = joinTexts(text);
+    const partText = (await fileReader.transcribe(wave.subarray(a, b), null, 0, true)).text;
+    text.push(partText);
+    let add = "";
+    if (cliticStream) {
+      const rawDelta = partText ? (joined ? " " + partText : partText) : "";
+      add = cliticStream.pushFinal(rawDelta);
+      joined += add;
+    } else {
+      const now = joinTexts(text);
+      add = now.startsWith(joined) ? now.slice(joined.length) : " " + now;
+      joined = now;
+    }
     if (writer) {
       const last = text.length === cuts.length;
-      const add = now.startsWith(joined) ? now.slice(joined.length) : " " + now;
       const answer = await writer.update(add + (last ? "" : " "), "", last);
       fixed += answer.fixedAdd;
       written = (fixed + answer.rest).trim();
     }
-    joined = now;
     self.postMessage({ type: "part", id, text: joined, written, done: text.length, total: cuts.length });
   }
-  return { type: "result", id, text: joined, written, seconds: wave.length / 16000, ms: performance.now() - started };
+  return {
+    type: "result",
+    id,
+    text: joined,
+    written,
+    seconds: wave.length / 16000,
+    ms: performance.now() - started,
+    projectionStats: activeFileHead?.prefix?.projectionStats ?? null,
+  };
 }
 
 // Runs caption passes for as long as one is due. Passes share the queue with file runs.
@@ -147,7 +226,7 @@ async function pump(l) {
       const flush = l.ending;
       const started = performance.now();
       const job = queue.then(async () => {
-let update = await l.captions.step(flush);
+        let update = await l.captions.step(flush);
         if (!l.writer || (!update && !flush)) return update;
         // At the end the writer closes the text even when no audio was left to read.
         update ??= { end: l.captions.total, ran: false, finalAdd: "", pending: "" };
@@ -157,13 +236,15 @@ let update = await l.captions.step(flush);
       queue = job.catch(() => {});
       const update = await job;
       if (update) {
+        const finalAdd = l.cliticStream ? l.cliticStream.pushFinal(update.finalAdd) : update.finalAdd;
+        const pending = l.cliticStream ? l.cliticStream.formatPending(update.pending) : update.pending;
         const written = update.written ? { fixedAdd: update.written.fixedAdd, rest: update.written.rest } : null;
-        self.postMessage({ type: "caption", finalAdd: update.finalAdd, pending: update.pending, written, seconds: update.end / 16000,
+        self.postMessage({ type: "caption", finalAdd, pending, written, seconds: update.end / 16000,
           ms: update.ran ? performance.now() - started : null });
       }
       if (flush) {
         stopLive();
-        self.postMessage({ type: "live-done" });
+        self.postMessage({ type: "live-done", projectionStats: activeLiveHead?.projectionStats ?? null });
       }
     }
   } catch (error) {
@@ -176,8 +257,16 @@ let update = await l.captions.step(flush);
 function startLive(port, punct) {
   stopLive();
   if (!liveReader) throw new Error("the model is not loaded");
-  const l = { port, captions: new LiveCaptions(liveReader, { head: true, inside: true, carryHead: true }),
-    writer: punct && punctuator ? new LiveWriter(punctuator) : null, busy: false, ending: false };
+  const isCore = activeCard?.profile === "core" || !activeCard?.words;
+  const isFr = activeCard?.lang === "fr";
+  const l = {
+    port,
+    captions: new LiveCaptions(liveReader, { head: true, inside: !isCore, carryHead: !isCore }),
+    cliticStream: isFr ? new CliticDisplayStream() : null,
+    writer: punct && punctuator && !isFr ? new LiveWriter(punctuator) : null,
+    busy: false,
+    ending: false,
+  };
   live = l;
   port.onmessage = ({ data }) => {
     if (live !== l) return;

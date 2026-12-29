@@ -38,6 +38,7 @@ from tiny_eco.transfer import (
     apply_base_lr,
     build_optimizer_param_groups,
     extract_encoder_state,
+    load_optimizer_state_compat,
     transfer_acoustic_weights,
 )
 
@@ -227,7 +228,10 @@ def short_turn_loss(model, split, sp, mean, std, seed):
     finally:
         model.train(training)
     logp = logits.float().log_softmax(-1).transpose(0, 1)
-    return F.ctc_loss(logp, targets, model.output_lengths(lengths).cpu(), target_lengths, blank=0)
+    out_len = model.output_lengths(lengths).cpu()
+    if logp.device.type == "mps":
+        return F.ctc_loss(logp.cpu(), targets.cpu(), out_len, target_lengths, blank=0).to(logp.device)
+    return F.ctc_loss(logp, targets, out_len, target_lengths, blank=0)
 
 
 def edit_distance(a, b):
@@ -301,6 +305,7 @@ def main():
     ap.add_argument("--clip", type=float, default=2.0, help="gradient norm limit")
     ap.add_argument("--eval-every", type=int, default=3000)
     ap.add_argument("--time-masks", type=int, default=10)
+    ap.add_argument("--freq-masks", type=int, default=2)
     ap.add_argument("--branch-scale", type=float, default=1.0)
     ap.add_argument("--steps", type=int, help="fixed number of steps instead of a time budget")
     ap.add_argument("--stop-at", type=int, help="end early at this step, keeping the schedule of the full run")
@@ -327,15 +332,25 @@ def main():
     ap.add_argument("--hard-cuts", action="store_true", help="on every second update, clips start or end in the middle of running speech (needs rapidfuzz)")
     ap.add_argument("--join-clips", action="store_true", help="on every fifth update, the clips of a batch are joined into long ones")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--device", default="auto", choices=["auto", "cuda", "mps", "cpu"], help="compute device")
     args = ap.parse_args()
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     data, out = Path(args.data), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    torch.backends.cuda.matmul.allow_tf32 = True
-    torch.backends.cudnn.allow_tf32 = True
+    if args.device == "auto":
+        if torch.cuda.is_available():
+            device = torch.device("cuda")
+        elif torch.backends.mps.is_available():
+            device = torch.device("mps")
+        else:
+            device = torch.device("cpu")
+    else:
+        device = torch.device(args.device)
+    if device.type == "cuda":
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
 
     assert not (args.kd and args.cr), "distillation and the consistency loss are not combined"
     if sum(bool(x) for x in (args.init_from, args.transfer_from, args.resume)) > 1:
@@ -354,6 +369,32 @@ def main():
         sp_path = Path(args.tokenizer)
         if not sp_path.is_file():
             raise SystemExit(f"Tokenizer file not found: {sp_path}")
+        if start_from is not None:
+            ckpt_sp = spm.SentencePieceProcessor(model_file=str(start_from["pieces"]))
+            user_sp = spm.SentencePieceProcessor(model_file=str(sp_path))
+            ckpt_pieces = [ckpt_sp.id_to_piece(i) for i in range(ckpt_sp.get_piece_size())]
+            user_pieces = [user_sp.id_to_piece(i) for i in range(user_sp.get_piece_size())]
+            if ckpt_pieces != user_pieces:
+                raise SystemExit(
+                    "Explicit --tokenizer does not match the token-to-ID mapping of --init-from checkpoint; "
+                    "use --transfer-from to reset the CTC head for a new tokenizer."
+                )
+        elif args.init_from:
+            # File-based --init-from (e.g. last.pt): verify companion tokenizer if recorded in checkpoint args.
+            init_ckpt = torch.load(args.init_from, map_location="cpu", weights_only=False)
+            rec_tok = init_ckpt.get("args", {}).get("tokenizer_file")
+            if rec_tok:
+                cand = Path(args.init_from).parent / rec_tok
+                if cand.is_file():
+                    ckpt_sp = spm.SentencePieceProcessor(model_file=str(cand))
+                    user_sp = spm.SentencePieceProcessor(model_file=str(sp_path))
+                    if [ckpt_sp.id_to_piece(i) for i in range(ckpt_sp.get_piece_size())] != [
+                        user_sp.id_to_piece(i) for i in range(user_sp.get_piece_size())
+                    ]:
+                        raise SystemExit(
+                            "Explicit --tokenizer does not match --init-from checkpoint tokenizer; "
+                            "use --transfer-from to reset the CTC head for a new tokenizer."
+                        )
     elif start_from is not None:
         sp_path = data / Path(start_from["pieces"]).name
     else:
@@ -427,7 +468,8 @@ def main():
         scales = [torch.from_numpy(pca[f"scale{layer}"]).float() for layer in args.kd_layers]
         kd_weight = torch.stack([sc / sc.pow(2).mean().sqrt() for sc in scales]).to(device)
     named = list(model.named_parameters())
-    matrices = [p for n, p in named if args.muon and is_matrix(n, p)]
+    matrix_named = [(n, p) for n, p in named if args.muon and is_matrix(n, p)]
+    matrices = [p for _, p in matrix_named]
     chosen = {id(p) for p in matrices}
     adam_groups = build_optimizer_param_groups(
         model,
@@ -439,8 +481,17 @@ def main():
     opt = torch.optim.AdamW(adam_groups, lr=args.lr, betas=(0.9, 0.98))
     # The teacher heads get an optimizer of their own, so a run without them can be continued with them.
     kd_opt = torch.optim.AdamW(kd_heads.parameters(), lr=args.lr, betas=(0.9, 0.98), weight_decay=0.0) if args.kd else None
-    if matrices:
-        opt = Pair(opt, Muon(matrices, lr=args.lr, weight_decay=args.weight_decay))
+    if matrix_named:
+        from tiny_eco.transfer import layerwise_lr_multiplier
+        muon_buckets: dict[float, list[torch.nn.Parameter]] = {}
+        for n, p in matrix_named:
+            mult = layerwise_lr_multiplier(n, mode=args.lr_mode)
+            muon_buckets.setdefault(mult, []).append(p)
+        muon_groups = [
+            {"params": ps, "lr": args.lr * mult, "lr_mult": mult, "weight_decay": args.weight_decay}
+            for mult, ps in sorted(muon_buckets.items())
+        ]
+        opt = Pair(opt, Muon(muon_groups, lr=args.lr, weight_decay=args.weight_decay))
         print(f"Muon on {len(matrices)} matrices ({sum(p.numel() for p in matrices) / 1e6:.2f}M parameters)", flush=True)
 
     bank = None
@@ -451,6 +502,8 @@ def main():
 
     def ctc(logits, out_len, targets, target_len):
         logp = F.log_softmax(logits.float(), dim=-1).transpose(0, 1)
+        if logp.device.type == "mps":
+            return F.ctc_loss(logp.cpu(), targets.cpu(), out_len, target_len, blank=0, zero_infinity=True).to(logp.device)
         return F.ctc_loss(logp, targets, out_len, target_len, blank=0, zero_infinity=True)
 
     budget = args.minutes * 60
@@ -480,7 +533,7 @@ def main():
         state = torch.load(args.resume, map_location=device)
         model.load_state_dict(state["model"])
         ema.load_state_dict(state["ema"])
-        opt.load_state_dict(state["opt"])
+        load_optimizer_state_compat(opt, state["opt"])
         step, total_steps, log, running = state["step"], state["total_steps"], state["log"], state["running"]
         if kd_heads is not None and "kd_heads" in state:
             kd_heads.load_state_dict(state["kd_heads"])
@@ -531,7 +584,7 @@ def main():
             if step % 1000 == 0 or not hard_cuts.reported:
                 print(hard_cuts.report(step), flush=True)
         target_len = torch.tensor([len(t) for t in tokens])
-        targets = torch.tensor([t for seq in tokens for t in seq], device=device)
+        targets = torch.tensor([t for seq in tokens for t in seq], device=device, dtype=torch.long)
         model.train()
         rate = 1.0
         if args.kd:
@@ -560,7 +613,7 @@ def main():
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
             base = normalise(x, n, mean, std)
             feats = torch.cat(
-                [spec_augment(base, n, time_masks=args.time_masks, time_ratio=args.time_ratio) for _ in range(views)]
+                [spec_augment(base, n, freq_masks=args.freq_masks, time_masks=args.time_masks, time_ratio=args.time_ratio) for _ in range(views)]
             )
             chunk = random.choice(args.chunks) if args.streaming and random.random() < 0.5 else None
             if args.kd:

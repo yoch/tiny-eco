@@ -262,6 +262,17 @@ def verify_kd_shard(
     for (a0, a1, id0), (b0, b1, id1) in zip(intervals, intervals[1:]):
         if b0 < a1:
             raise ValueError(f"Overlapping teacher offsets between {id0!r} [{a0},{a1}) and {id1!r} [{b0},{b1})")
+        if require_full_coverage and b0 != a1:
+            raise ValueError(f"Gap in teacher offsets between {id0!r} end={a1} and {id1!r} start={b0}")
+    if require_full_coverage:
+        if not intervals:
+            if total_rows != 0:
+                raise ValueError(f"Unreferenced teacher rows: 0 clips cover {total_rows} rows")
+        else:
+            if intervals[0][0] != 0:
+                raise ValueError(f"Unreferenced leading teacher rows: first clip {intervals[0][2]!r} starts at {intervals[0][0]} != 0")
+            if intervals[-1][1] != total_rows:
+                raise ValueError(f"Unreferenced trailing teacher rows: last clip {intervals[-1][2]!r} ends at {intervals[-1][1]} != {total_rows}")
 
     saturation = {}
     for layer, p in layer_files.items():

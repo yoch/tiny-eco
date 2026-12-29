@@ -83,6 +83,61 @@ export function acousticToLexical(acoustic) {
   return out.join(" ");
 }
 
+/**
+ * Streaming clitic reattachment for French live captions (fr-v1).
+ * Works cleanly for both word-level (HeadWords) and partial-word (PieceText / Core) updates:
+ * tracks the complete current token across deltas and suppresses the separating space
+ * only when the full preceding token is a recognised left elided clitic (never retracts text).
+ */
+export class CliticDisplayStream {
+  constructor() {
+    this.currentToken = "";
+    this.suppressNextSpaces = false;
+  }
+
+  _consume(text) {
+    let out = "";
+    let i = 0;
+    while (i < text.length) {
+      if (WHITESPACE_RE.test(text[i])) {
+        while (i < text.length && WHITESPACE_RE.test(text[i])) i++;
+        if (this.currentToken) {
+          if (CLITICS_SET.has(this.currentToken)) {
+            this.suppressNextSpaces = true;
+          } else {
+            out += " ";
+            this.suppressNextSpaces = false;
+          }
+          this.currentToken = "";
+        } else if (!this.suppressNextSpaces) {
+          out += " ";
+        }
+      } else {
+        const start = i;
+        while (i < text.length && !WHITESPACE_RE.test(text[i])) i++;
+        const seg = text.slice(start, i);
+        out += seg;
+        this.currentToken += seg;
+        this.suppressNextSpaces = false;
+      }
+    }
+    return out;
+  }
+
+  pushFinal(chunk) {
+    if (!chunk) return "";
+    return this._consume(chunk);
+  }
+
+  formatPending(pending) {
+    if (!pending) return "";
+    const clone = new CliticDisplayStream();
+    clone.currentToken = this.currentToken;
+    clone.suppressNextSpaces = this.suppressNextSpaces;
+    return clone._consume(pending);
+  }
+}
+
 export function normaliseFr(raw, { allowExtendedLatin = false } = {}) {
   if (typeof raw !== "string") {
     throw new TypeError(`Expected string, got ${typeof raw}`);

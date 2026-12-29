@@ -249,6 +249,27 @@ class TestAutonomousExportAndSealedEval(unittest.TestCase):
                 json.dumps([{"id": "s0", "speed": 1.0, "off": 0, "n": 40, "text": "l' homme"}]),
                 encoding="utf-8",
             )
+            # Refuses silent greedy-ctc on a checkpoint containing a trained head
+            proc_ambig = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "train" / "eval_sealed.py"),
+                    "--round-id", "R0-smoke-ambig",
+                    "--model", str(model_dir),
+                    "--data", str(sealed_dir),
+                    "--test", "fr-test",
+                    "--out", str(tmp_path / "ambig.json"),
+                    "--lang", "fr",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(proc_ambig.returncode, 0)
+            self.assertIn("head-greedy", proc_ambig.stderr + proc_ambig.stdout)
+
+            # Drop an alphabetically earlier decoy .model file: eval_sealed must still use start["pieces"]
+            (model_dir / "aaa_decoy.model").write_bytes(b"not-a-valid-spm")
+
             report_path = tmp_path / "sealed_round1.json"
             subprocess.run(
                 [
@@ -259,6 +280,7 @@ class TestAutonomousExportAndSealedEval(unittest.TestCase):
                     "--data", str(sealed_dir),
                     "--test", "fr-test",
                     "--out", str(report_path),
+                    "--decoder", "head-greedy",
                     "--lang", "fr",
                 ],
                 capture_output=True,
@@ -268,6 +290,8 @@ class TestAutonomousExportAndSealedEval(unittest.TestCase):
             rep = json.loads(report_path.read_text(encoding="utf-8"))
             self.assertTrue(rep["sealed"])
             self.assertEqual(rep["round_id"], "R0-smoke-1")
+            self.assertEqual(rep["decoder"], "head-greedy")
+            self.assertTrue(rep["evaluated_components"]["head"])
             self.assertIn("weights", rep["hashes"])
             self.assertIn("tokenizer", rep["hashes"])
             self.assertIn("scorer", rep["hashes"])

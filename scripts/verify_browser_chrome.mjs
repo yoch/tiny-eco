@@ -1,0 +1,435 @@
+#!/usr/bin/env node
+// Real single-thread offline browser QA harness using headless Google Chrome + CDP.
+// Serves the French bundle + ORT Web + worker.js strictly from 127.0.0.1, monitors
+// every Network.requestWillBeSent event to assert ZERO external network requests,
+// and tests file decode, silence, and two independent chunked live caption sessions.
+//
+// Usage:
+//   node scripts/verify_browser_chrome.mjs --model runs/s13_pilot_final --qa-dir data/pilot_qa [--out reports/s13_pilot/browser_qa.json]
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "..");
+
+const args = process.argv.slice(2);
+const value = (name, fallback = null) => {
+  const i = args.indexOf(name);
+  return i < 0 ? fallback : args.splice(i, 2)[1];
+};
+const modelDir = path.resolve(ROOT, value("--model", "runs/s13_pilot_final"));
+const qaDir = path.resolve(ROOT, value("--qa-dir", "data/pilot_qa"));
+const outJson = value("--out", null);
+const chromeBin = value("--chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+
+if (!fs.existsSync(chromeBin)) {
+  console.error(`Chrome binary not found at ${chromeBin}`);
+  process.exit(1);
+}
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".wasm": "application/wasm",
+  ".onnx": "application/octet-stream",
+  ".bin": "application/octet-stream",
+  ".u16le": "application/octet-stream",
+  ".gz": "application/octet-stream",
+  ".wav": "audio/wav",
+};
+
+const QA_HTML = `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>tiny-eco-fr browser QA</title></head>
+<body><pre id="log">starting...</pre>
+<script type="module">
+function parseWav16kMono(buf) {
+  const dv = new DataView(buf);
+  let at = 12, fmt = null;
+  while (at + 8 <= dv.byteLength) {
+    const id = String.fromCharCode(dv.getUint8(at), dv.getUint8(at + 1), dv.getUint8(at + 2), dv.getUint8(at + 3));
+    const size = dv.getUint32(at + 4, true);
+    const start = at + 8;
+    if (id === "fmt ") {
+      fmt = { code: dv.getUint16(start, true), ch: dv.getUint16(start + 2, true), rate: dv.getUint32(start + 4, true), bits: dv.getUint16(start + 14, true) };
+    } else if (id === "data") {
+      if (!fmt || fmt.ch !== 1 || fmt.rate !== 16000) throw new Error("expected 16kHz mono wav");
+      const n = Math.min(dv.byteLength - start, size) >> 1;
+      const out = new Float32Array(n);
+      for (let i = 0; i < n; i++) out[i] = dv.getInt16(start + 2 * i, true) / 32768;
+      return out;
+    }
+    at = start + size + (size & 1);
+  }
+  throw new Error("no data chunk");
+}
+
+function runWorkerQA() {
+  return new Promise(async (resolve, reject) => {
+    const worker = new Worker("./worker.js", { type: "module" });
+    const pendingResolvers = new Map();
+    let readyResolve, readyReject;
+    const readyPromise = new Promise((res, rej) => { readyResolve = res; readyReject = rej; });
+    let liveCollector = null;
+
+    worker.onerror = (e) => reject(new Error("worker error: " + (e.message || String(e))));
+    worker.onmessage = ({ data }) => {
+      if (data.type === "ready") readyResolve(data);
+      else if (data.type === "result") {
+        const fn = pendingResolvers.get(data.id);
+        if (fn) { pendingResolvers.delete(data.id); fn(data); }
+      } else if (data.type === "caption" && liveCollector) {
+        liveCollector.chunks.push(data.finalAdd || "");
+        if (data.ms != null) liveCollector.passMs.push(data.ms);
+      } else if (data.type === "live-done" && liveCollector) {
+        const done = liveCollector;
+        liveCollector = null;
+        done.resolve({
+          text: done.chunks.join("").trim(),
+          chunks: done.chunks.filter(Boolean),
+          passMs: done.passMs,
+          projectionStats: data.projectionStats,
+        });
+      } else if (data.type === "error") {
+        const err = new Error(data.message || "worker error");
+        if (readyReject) { readyReject(err); readyReject = null; }
+        if (liveCollector) { liveCollector.reject(err); liveCollector = null; }
+        reject(err);
+      }
+    };
+
+    try {
+      const tLoad0 = performance.now();
+      worker.postMessage({ type: "load" });
+      const ready = await readyPromise;
+      readyReject = null;
+      const loadMs = performance.now() - tLoad0;
+
+      const manifest = await (await fetch("./qa_audio/manifest.json")).json();
+      const fileResults = [];
+      for (let i = 0; i < manifest.clips.length; i++) {
+        const clip = manifest.clips[i];
+        if (clip.invalid_sr) continue;
+        const buf = await (await fetch("./qa_audio/" + clip.file)).arrayBuffer();
+        const wave = parseWav16kMono(buf);
+        const id = "clip_" + i;
+        const res = await new Promise((res) => {
+          pendingResolvers.set(id, res);
+          worker.postMessage({ type: "run", id, wave, punct: false });
+        });
+        fileResults.push({
+          name: clip.name,
+          file: clip.file,
+          is_silence: Boolean(clip.is_silence),
+          text: res.text,
+          seconds: res.seconds,
+          ms: res.ms,
+          rtfx: res.ms > 0 ? (res.seconds * 1000) / res.ms : null,
+          projectionStats: res.projectionStats,
+        });
+      }
+
+      // Two independent live caption sessions streamed in 160 ms (2560-sample) chunks + final flush
+      const speechClips = manifest.clips.filter((c) => !c.is_silence && !c.invalid_sr).slice(0, 2);
+      const liveResults = [];
+      for (const clip of speechClips) {
+        const buf = await (await fetch("./qa_audio/" + clip.file)).arrayBuffer();
+        const wave = parseWav16kMono(buf);
+        const ch = new MessageChannel();
+        const t0 = performance.now();
+        const sessionDone = new Promise((res, rej) => {
+          liveCollector = { chunks: [], passMs: [], resolve: res, reject: rej };
+        });
+        worker.postMessage({ type: "live-start", port: ch.port2, punct: false }, [ch.port2]);
+        const stepSamples = 2560; // 160 ms chunks
+        for (let off = 0; off < wave.length; off += stepSamples) {
+          const part = wave.slice(off, Math.min(wave.length, off + stepSamples));
+          ch.port1.postMessage({ samples: part }, [part.buffer]);
+          await new Promise((r) => setTimeout(r, 8));
+        }
+        ch.port1.postMessage({ end: true });
+        const lr = await sessionDone;
+        ch.port1.close();
+        liveResults.push({
+          name: clip.name,
+          file: clip.file,
+          seconds: wave.length / 16000,
+          totalMs: performance.now() - t0,
+          text: lr.text,
+          chunksCount: lr.chunks.length,
+          passCount: lr.passMs.length,
+          p95PassMs: lr.passMs.length ? [...lr.passMs].sort((a, b) => a - b)[Math.min(lr.passMs.length - 1, Math.floor(0.95 * lr.passMs.length))] : null,
+          projectionStats: lr.projectionStats,
+        });
+      }
+
+      worker.terminate();
+      const mem = performance.memory ? {
+        usedJSHeapSize: performance.memory.usedJSHeapSize,
+        totalJSHeapSize: performance.memory.totalJSHeapSize,
+      } : null;
+      resolve({
+        ok: true,
+        userAgent: navigator.userAgent,
+        hardwareConcurrency: navigator.hardwareConcurrency,
+        ready,
+        loadMs,
+        fileResults,
+        liveResults,
+        memory: mem,
+      });
+    } catch (err) {
+      worker.terminate();
+      reject(err);
+    }
+  });
+}
+
+runWorkerQA().then(
+  (result) => { window.__QA_RESULT__ = result; document.getElementById("log").textContent = JSON.stringify(result, null, 2); },
+  (err) => { window.__QA_RESULT__ = { ok: false, error: String(err?.stack || err) }; document.getElementById("log").textContent = String(err?.stack || err); }
+);
+</script></body></html>`;
+
+function resolveLocalFile(urlPath) {
+  if (urlPath === "/worker.js") return path.join(ROOT, "web/public/worker.js");
+  if (urlPath.startsWith("/js/")) return path.join(ROOT, "js", path.basename(urlPath));
+  if (urlPath.startsWith("/vendor/ort/")) return path.join(ROOT, "node_modules/onnxruntime-web/dist", path.basename(urlPath));
+  if (urlPath.startsWith("/assets/")) return path.join(modelDir, path.basename(urlPath));
+  if (urlPath.startsWith("/qa_audio/")) return path.join(qaDir, path.basename(urlPath));
+  return null;
+}
+
+function startServer() {
+  const serverHits = [];
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const u = new URL(req.url, "http://127.0.0.1");
+      serverHits.push(u.pathname);
+      if (u.pathname === "/qa.html") {
+        res.writeHead(200, { "Content-Type": MIME[".html"], "Cache-Control": "no-store" });
+        res.end(QA_HTML);
+        return;
+      }
+      if (u.pathname === "/tittle/tittle.js") {
+        // Stub optional English punctuation module so worker.js module import resolves offline with zero network calls
+        res.writeHead(200, { "Content-Type": MIME[".js"] });
+        res.end("export class Punctuator {} export class LiveWriter {} export function readPieces() { return []; }\n");
+        return;
+      }
+      const file = resolveLocalFile(u.pathname);
+      if (!file || !fs.existsSync(file)) {
+        res.writeHead(404);
+        res.end("not found: " + u.pathname);
+        return;
+      }
+      const ext = path.extname(file);
+      const stat = fs.statSync(file);
+      res.writeHead(200, {
+        "Content-Type": MIME[ext] || "application/octet-stream",
+        "Content-Length": stat.size,
+        "Cache-Control": "no-store",
+      });
+      fs.createReadStream(file).pipe(res);
+    });
+    server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port, serverHits }));
+  });
+}
+
+class CDPClient {
+  constructor(wsUrl) {
+    this.ws = new WebSocket(wsUrl);
+    this.id = 0;
+    this.pending = new Map();
+    this.listeners = new Map();
+    this.ready = new Promise((resolve, reject) => {
+      this.ws.addEventListener("open", resolve);
+      this.ws.addEventListener("error", reject);
+    });
+    this.ws.addEventListener("message", (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message));
+        else resolve(msg.result);
+      } else if (msg.method) {
+        const list = this.listeners.get(msg.method) || [];
+        for (const fn of list) fn(msg.params, msg.sessionId);
+      }
+    });
+  }
+  on(method, fn) {
+    if (!this.listeners.has(method)) this.listeners.set(method, []);
+    this.listeners.get(method).push(fn);
+  }
+  send(method, params = {}, sessionId = undefined) {
+    const id = ++this.id;
+    const payload = { id, method, params };
+    if (sessionId) payload.sessionId = sessionId;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify(payload));
+    });
+  }
+  close() {
+    this.ws.close();
+  }
+}
+
+async function main() {
+  const { server, port, serverHits } = await startServer();
+  const origin = `http://127.0.0.1:${port}`;
+  const tmpProfile = fs.mkdtempSync(path.join(os.tmpdir(), "tiny-eco-chrome-"));
+  let chrome = null;
+  let cdp = null;
+
+  try {
+    chrome = spawn(
+      chromeBin,
+      [
+        "--headless=new",
+        "--remote-debugging-port=0",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-background-networking",
+        "--disable-component-update",
+        "--disable-sync",
+        "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+        `--user-data-dir=${tmpProfile}`,
+        "about:blank",
+      ],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+
+    let wsEndpoint = null;
+    let stderrBuf = "";
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Timed out waiting for Chrome DevTools WS URL:\n" + stderrBuf)), 15000);
+      chrome.stderr.on("data", (chunk) => {
+        stderrBuf += chunk.toString("utf8");
+        const m = stderrBuf.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+        if (m) {
+          clearTimeout(timer);
+          wsEndpoint = m[1];
+          resolve();
+        }
+      });
+      chrome.on("exit", (code) => {
+        clearTimeout(timer);
+        reject(new Error(`Chrome exited early (${code}):\n${stderrBuf}`));
+      });
+    });
+
+    cdp = new CDPClient(wsEndpoint);
+    await cdp.ready;
+
+    const requestedUrls = [];
+    const externalRequests = [];
+    const consoleErrors = [];
+
+    const ver = await cdp.send("Browser.getVersion");
+    const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+    // Pause new worker targets until Network+Runtime monitoring is attached so zero early requests escape observation.
+    await cdp.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sessionId);
+    await cdp.send("Network.enable", {}, sessionId);
+    await cdp.send("Runtime.enable", {}, sessionId);
+    await cdp.send("Page.enable", {}, sessionId);
+
+    cdp.on("Target.attachedToTarget", async ({ sessionId: childSid }) => {
+      try {
+        await cdp.send("Network.enable", {}, childSid);
+        await cdp.send("Runtime.enable", {}, childSid);
+        await cdp.send("Runtime.runIfWaitingForDebugger", {}, childSid);
+      } catch {}
+    });
+    cdp.on("Network.requestWillBeSent", ({ request }) => {
+      const url = request.url;
+      requestedUrls.push(url);
+      if (!url.startsWith(origin) && !url.startsWith("data:") && !url.startsWith("blob:") && url !== "about:blank") {
+        externalRequests.push(url);
+      }
+    });
+    cdp.on("Runtime.exceptionThrown", ({ exceptionDetails }) => {
+      consoleErrors.push(exceptionDetails.text || JSON.stringify(exceptionDetails));
+    });
+
+    await cdp.send("Page.navigate", { url: `${origin}/qa.html` }, sessionId);
+
+    let result = null;
+    const deadline = Date.now() + 90000;
+    while (Date.now() < deadline) {
+      const evalRes = await cdp.send(
+        "Runtime.evaluate",
+        { expression: "window.__QA_RESULT__ ? JSON.stringify(window.__QA_RESULT__) : null", returnByValue: true },
+        sessionId,
+      );
+      if (evalRes.result?.value) {
+        result = JSON.parse(evalRes.result.value);
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    if (!result) throw new Error("Timed out waiting for browser QA result");
+
+    const summary = {
+      ...result,
+      browser: ver,
+      modelDir: path.relative(ROOT, modelDir),
+      localRequestsCount: requestedUrls.length,
+      serverHitsCount: serverHits.length,
+      hostResolverBlockedExternal: true,
+      externalRequests,
+      consoleErrors,
+      ok:
+        Boolean(result.ok) &&
+        externalRequests.length === 0 &&
+        consoleErrors.length === 0 &&
+        requestedUrls.length >= serverHits.length,
+    };
+
+    // Strict assertions
+    const silenceItem = summary.fileResults?.find((r) => r.is_silence);
+    if (silenceItem && silenceItem.text.trim() !== "") {
+      summary.ok = false;
+      summary.assertionError = `Expected empty decode on silence, got ${JSON.stringify(silenceItem.text)}`;
+    }
+    const speechFiles = summary.fileResults?.filter((r) => !r.is_silence) ?? [];
+    if (!speechFiles.length || speechFiles.some((r) => !r.text.trim())) {
+      summary.ok = false;
+      summary.assertionError = "Expected non-empty French decode on speech clips";
+    }
+    if (!summary.liveResults || summary.liveResults.length < 2 || summary.liveResults.some((r) => !r.text.trim())) {
+      summary.ok = false;
+      summary.assertionError = "Expected two non-empty independent live caption sessions";
+    }
+
+    if (outJson) {
+      const outPath = path.resolve(ROOT, outJson);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, JSON.stringify(summary, null, 2) + "\n", "utf8");
+    }
+    console.log(JSON.stringify(summary, null, 2));
+    if (!summary.ok) process.exitCode = 1;
+  } finally {
+    cdp?.close();
+    if (chrome && chrome.exitCode === null) {
+      const exited = new Promise((r) => chrome.once("exit", r));
+      chrome.kill("SIGTERM");
+      await Promise.race([exited, new Promise((r) => setTimeout(r, 3000))]);
+    }
+    server.close();
+    try { fs.rmSync(tmpProfile, { recursive: true, force: true }); } catch {}
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

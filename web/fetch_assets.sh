@@ -16,19 +16,39 @@ TOKEN_FILE="${HF_TOKEN_PATH:-$HOME/.cache/huggingface/token}"
 TITTLE_CODE="https://raw.githubusercontent.com/n4ze3m/tittle/31472547dfecbf5640070e868cf4c8a7a459b3e2/web/public"
 TITTLE_MODEL="https://huggingface.co/n4ze3m/tittle/resolve/main"
 mkdir -p public/js public/vendor/ort public/assets public/tittle public/assets/tittle
-for name in chunk.js dictation.mjs eco.js file_prefix.mjs head.mjs head_projection.mjs head_projection.wasm head_projection_256.wasm head_projection_384.wasm listhead.mjs live.js live_prefix.mjs mel.js text_fr.mjs word_context.mjs; do
+for name in c32_classes.mjs chunk.js dictation.mjs eco.js file_prefix.mjs head.mjs head_projection.mjs head_projection.wasm head_projection_256.wasm head_projection_384.wasm listhead.mjs live.js live_prefix.mjs mel.js text_fr.mjs word_context.mjs; do
   cp "../js/$name" "public/js/$name"
 done
 cp "$ORT/ort.wasm.min.mjs" "$ORT/ort-wasm-simd-threaded.mjs" "$ORT/ort-wasm-simd-threaded.wasm" public/vendor/ort/
-for name in model.json tiny-eco.fp16.onnx head.bin words.tsv.gz context.bin; do
-  if [ -n "${1:-}" ]; then
-    cp "$1/$name" "public/assets/$name"
-  elif [ -f "$TOKEN_FILE" ]; then
-    curl -fsSL -H "Authorization: Bearer $(cat "$TOKEN_FILE")" -o "public/assets/$name" "$BASE/$name"
-  else
-    curl -fsSL -o "public/assets/$name" "$BASE/$name"
-  fi
-done
+if [ -n "${1:-}" ]; then
+  MODEL_DIR="$1"
+  cp "$MODEL_DIR/model.json" public/assets/model.json
+  # Stage the exact graph (fp16 preferred, else fp32) and declared assets from model.json; fail if any is missing.
+  DECLARED_FILES=$(node -e '
+    const fs = require("fs");
+    const c = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+    const graph = c.files?.fp16 ?? c.files?.fp32;
+    if (!graph) throw new Error("model.json declares neither fp16 nor fp32 graph");
+    const files = [graph, c.head?.file, c.words?.file, c.context?.file, c.context_ids?.file].filter(Boolean);
+    for (const f of files) console.log(f);
+  ' "$MODEL_DIR/model.json")
+  while IFS= read -r name; do
+    [ -z "$name" ] && continue
+    if [ ! -f "$MODEL_DIR/$name" ]; then
+      echo "ERROR: model.json declares $name but it is missing in $MODEL_DIR" >&2
+      exit 1
+    fi
+    cp "$MODEL_DIR/$name" "public/assets/$name"
+  done <<< "$DECLARED_FILES"
+else
+  for name in model.json tiny-eco.fp16.onnx head.bin words.tsv.gz context.bin; do
+    if [ -f "$TOKEN_FILE" ]; then
+      curl -fsSL -H "Authorization: Bearer $(cat "$TOKEN_FILE")" -o "public/assets/$name" "$BASE/$name"
+    else
+      curl -fsSL -o "public/assets/$name" "$BASE/$name"
+    fi
+  done
+fi
 curl -fsSL -o public/tittle/tittle.js "$TITTLE_CODE/tittle.js"
 curl -fsSL -o public/tittle/numbers.js "$TITTLE_CODE/numbers.js"
 curl -fsSL -o public/assets/tittle/model.onnx "$TITTLE_MODEL/onnx/model.onnx"

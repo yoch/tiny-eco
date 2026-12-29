@@ -159,20 +159,22 @@ def build_optimizer_param_groups(
 ) -> list[dict]:
     """Create AdamW parameter groups preserving exact `lr_mult` ratios across scheduler updates."""
     excluded = exclude_param_ids or set()
-    buckets: dict[tuple[float, float], list[torch.nn.Parameter]] = {}
+    buckets: dict[tuple[float, bool], list[torch.nn.Parameter]] = {}
     for name, p in model.named_parameters():
         if not p.requires_grad or id(p) in excluded:
             continue
         mult = layerwise_lr_multiplier(name, mode=lr_mode)
-        wd = weight_decay if p.ndim > 1 else 0.0
-        buckets.setdefault((mult, wd), []).append(p)
+        is_decay = p.ndim > 1
+        buckets.setdefault((mult, is_decay), []).append(p)
     groups = []
-    for (mult, wd), params in sorted(buckets.items()):
+    # Sort by (lr_mult asc, is_decay desc) so decay params always precede no-decay params
+    # (preserving upstream main's 2-group layout even when weight_decay == 0.0).
+    for (mult, is_decay), params in sorted(buckets.items(), key=lambda kv: (kv[0][0], not kv[0][1])):
         groups.append({
             "params": params,
             "lr": base_lr * mult,
             "lr_mult": mult,
-            "weight_decay": wd,
+            "weight_decay": weight_decay if is_decay else 0.0,
         })
     return groups
 
@@ -181,3 +183,54 @@ def apply_base_lr(optimizer, base_lr: float) -> None:
     """Update every param group's lr while preserving its `lr_mult` ratio."""
     for g in optimizer.param_groups:
         g["lr"] = base_lr * float(g.get("lr_mult", 1.0))
+
+
+def _align_single_optimizer_state(opt: torch.optim.Optimizer, saved: dict) -> dict:
+    """Reorder saved AdamW param_groups/state indices when group ordering differs (e.g., decay vs no-decay)."""
+    cur_groups = opt.param_groups
+    saved_groups = saved.get("param_groups", [])
+    if len(cur_groups) != len(saved_groups):
+        return saved
+    # Fast path: positions already match (count, weight_decay, lr_mult)
+    def sig(g):
+        return (len(g["params"]), round(float(g.get("weight_decay", 0.0)), 8), round(float(g.get("lr_mult", 1.0)), 6))
+
+    cur_sigs = [sig(g) for g in cur_groups]
+    sav_sigs = [sig(g) for g in saved_groups]
+    if cur_sigs == sav_sigs:
+        return saved
+
+    # Match uniquely by (len, weight_decay, lr_mult) so legacy checkpoints with swapped decay/no-decay resume cleanly.
+    if sorted(cur_sigs) != sorted(sav_sigs) or len(set(cur_sigs)) != len(cur_sigs):
+        return saved
+
+    sav_by_sig = {sig(g): i for i, g in enumerate(saved_groups)}
+    order = [sav_by_sig[s] for s in cur_sigs]
+
+    # Build mapping from old global parameter index -> new global parameter index
+    new_groups = []
+    old_to_new_id: dict[int, int] = {}
+    next_id = 0
+    for sav_idx in order:
+        sg = dict(saved_groups[sav_idx])
+        old_ids = list(sg["params"])
+        new_ids = list(range(next_id, next_id + len(old_ids)))
+        for oid, nid in zip(old_ids, new_ids):
+            old_to_new_id[oid] = nid
+        sg["params"] = new_ids
+        new_groups.append(sg)
+        next_id += len(old_ids)
+
+    new_state = {old_to_new_id[k]: v for k, v in saved.get("state", {}).items() if k in old_to_new_id}
+    return {"state": new_state, "param_groups": new_groups}
+
+
+def load_optimizer_state_compat(opt, saved_state) -> None:
+    """Load optimizer state for AdamW or Pair, aligning legacy group ordering safely."""
+    if hasattr(opt, "opts") and isinstance(saved_state, list):
+        aligned = [_align_single_optimizer_state(sub_opt, st) for sub_opt, st in zip(opt.opts, saved_state)]
+        opt.load_state_dict(aligned)
+    elif isinstance(saved_state, dict):
+        opt.load_state_dict(_align_single_optimizer_state(opt, saved_state))
+    else:
+        opt.load_state_dict(saved_state)

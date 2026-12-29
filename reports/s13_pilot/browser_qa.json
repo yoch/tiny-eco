@@ -1,0 +1,261 @@
+{
+  "ok": true,
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "hardwareConcurrency": 15,
+  "ready": {
+    "type": "ready",
+    "params": 9947502,
+    "bytes": 21552149,
+    "graph": "fp16",
+    "lang": "fr",
+    "profile": "standard",
+    "projectionStats": {
+      "file": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 26,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 1,
+        "probFallbackCalls": 754,
+        "fallbackReasons": {
+          "shortlist_overflow": 754,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      },
+      "live": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 0,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 0,
+        "probFallbackCalls": 0,
+        "fallbackReasons": {
+          "shortlist_overflow": 0,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    }
+  },
+  "loadMs": 697.3999999761581,
+  "fileResults": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "file": "fr_elisions_accents.wav",
+      "is_silence": false,
+      "text": "d'avoir qu'elle lui étoile les poissons que le vis lui avait donné elle est m le feu dans une cassa avec de lui pour les fr lorsqu'elle les fruit à ses puis d'côté elle est tourna de l'autre",
+      "seconds": 10,
+      "ms": 178.10000002384186,
+      "rtfx": 56.14823132319664,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 277,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 5291,
+        "probFallbackCalls": 2342,
+        "fallbackReasons": {
+          "shortlist_overflow": 2342,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "file": "fr_oe_liaison.wav",
+      "is_silence": false,
+      "text": "un char sait répondit sultan si le suit en au maître mais la s vivre jusqu'à demain je suis vertu à dès que vous trouvez la suite de l'histoire du pêcheur encore plus m vil que le commencement et incomparable mon plus veille",
+      "seconds": 11.84,
+      "ms": 185.19999998807907,
+      "rtfx": 63.930885533272765,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 574,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 12296,
+        "probFallbackCalls": 3300,
+        "fallbackReasons": {
+          "shortlist_overflow": 3300,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "fleurs_val_domain",
+      "file": "fr_fleurs_val.wav",
+      "is_silence": false,
+      "text": "il y a de nombreux apparut son s sa politique quelque lut til du symétriques passage de l'absolue m'cor république anime le nu inde mais la ci que le paya partant au peuple et non en seule j gens",
+      "seconds": 14.46,
+      "ms": 287.80000001192093,
+      "rtfx": 50.24322445935043,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 936,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 19275,
+        "probFallbackCalls": 6307,
+        "fallbackReasons": {
+          "shortlist_overflow": 6307,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "silence_3s",
+      "file": "silence_3s.wav",
+      "is_silence": true,
+      "text": "",
+      "seconds": 3,
+      "ms": 39.10000002384186,
+      "rtfx": 76.72634266421231,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 1012,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 19289,
+        "probFallbackCalls": 8598,
+        "fallbackReasons": {
+          "shortlist_overflow": 8598,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    }
+  ],
+  "liveResults": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "file": "fr_elisions_accents.wav",
+      "seconds": 10,
+      "totalMs": 734.8999999761581,
+      "text": "d'avoir que lui trou les poissons que le vis lui avait donné elle est mis le feu dans une cas avec de lui pour les fr lorsqu'elle les fruit à ses puis d'in côté elle est tourna de l'autre",
+      "chunksCount": 10,
+      "passCount": 15,
+      "p95PassMs": 95.60000002384186,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 695,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 6987,
+        "probFallbackCalls": 10484,
+        "fallbackReasons": {
+          "shortlist_overflow": 10484,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "file": "fr_oe_liaison.wav",
+      "seconds": 11.84,
+      "totalMs": 887.1999999880791,
+      "text": "un char répondit sultan si le suit en au maître me la s vivre jusqu'à demain je suis vertu à dès que vous trouvez la suite de l'tant du pêcheur encore plus m vil que le commencement et uncomparablement plus veille",
+      "chunksCount": 12,
+      "passCount": 17,
+      "p95PassMs": 101.80000001192093,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 1509,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 18377,
+        "probFallbackCalls": 19082,
+        "fallbackReasons": {
+          "shortlist_overflow": 19082,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    }
+  ],
+  "memory": {
+    "usedJSHeapSize": 6996161,
+    "totalJSHeapSize": 7974541
+  },
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.113",
+    "revision": "@d5259508ce2741a8a95a777bc5322901f84ffbf2",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.73"
+  },
+  "modelDir": "runs/s13_pilot_final",
+  "localRequestsCount": 34,
+  "serverHitsCount": 34,
+  "hostResolverBlockedExternal": true,
+  "externalRequests": [],
+  "consoleErrors": []
+}

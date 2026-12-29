@@ -10,7 +10,7 @@ S07,P0,S03+S06,Lexique et C0,table réelle KenLM vérifiée (20k marches 0 écar
 S08,P1,S07,C32,table C32 + C0-reduced réelles KenLM vérifiées (10k marches 0 écart; 0 mismatch JS),FAIT_PILOTE_9H
 S11,P0,S02,Transfert,audit réel tiny-eco.pt (536/536 clés 99.58% V=256 / 99.37% V=384),FAIT
 S12,P0,S02,Granite PCA,masques couverture et saturation (contrat validé; Granite non téléchargé),PARTIEL_SANS_ENSEIGNANT
-S13,P0,S04+S07+S11+S12,Pilote 5–10 h,ONNX Node navigateur et reprise,A_FAIRE
+S13,P0,S04+S07+S11+S12,Pilote 5–10 h,Overfit 0% + reprise + 9h (52.28% MLS dev) + export FP32/FP16 + Node/Chrome 159 hors ligne verts,FAIT
 S21,P0,S13,E0 à E3,coûts et courbes appariées,A_FAIRE
 S22,P1,S21+S05+S08,Ablations et Oracle,rapport de sélection,A_FAIRE
 S31,P1,S22,1000 h et minage,audit qualité et coût,A_FAIRE

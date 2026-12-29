@@ -127,7 +127,11 @@ def main():
         rows, frames = enc.rows_grad(x, n)
         attended = attention(rows, frames)
         with_head = ctc_context_loss(*reader_scores(head, enc.ctc, rows, attended, y), y, frames, ul)
-        plain = F.ctc_loss(F.linear(rows, *enc.ctc).log_softmax(-1).transpose(0, 1), y, frames.cpu(), ul.cpu(), reduction="sum", zero_infinity=True)
+        plain_logp = F.linear(rows, *enc.ctc).log_softmax(-1).transpose(0, 1)
+        if dev.type == "mps":
+            plain = F.ctc_loss(plain_logp.cpu(), y.cpu(), frames.cpu(), ul.cpu(), reduction="sum", zero_infinity=True).to(dev)
+        else:
+            plain = F.ctc_loss(plain_logp, y, frames.cpu(), ul.cpu(), reduction="sum", zero_infinity=True)
         p, _ = pooled(rows, enc.ctc, frames)
         hold = 4 * ((p0 * (p0.log() - p.log())).sum(-1) * weight).sum() / weight.sum()
         return with_head, plain, hold, (rows, attended, frames)

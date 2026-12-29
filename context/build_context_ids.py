@@ -19,6 +19,7 @@ import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from c32_classes import C32_VERSION, assign_c32_class
 from table import WordContext
 
 ABSENT_ID = 65535
@@ -32,7 +33,9 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def build_context_ids(words_tsv_gz: Path, context_bin: Path, out_path: Path) -> dict:
+def build_context_ids(words_tsv_gz: Path, context_bin: Path, out_path: Path, *, class_table: str | None = None) -> dict:
+    if class_table is not None and class_table != C32_VERSION:
+        raise ValueError(f"Unsupported class_table {class_table!r}; expected {C32_VERSION!r}")
     table = WordContext(context_bin)
     if table.words > ABSENT_ID:
         raise ValueError(f"context.bin has {table.words} entries, exceeding u16 max sentinel {ABSENT_ID}")
@@ -40,6 +43,7 @@ def build_context_ids(words_tsv_gz: Path, context_bin: Path, out_path: Path) -> 
     ids: list[int] = []
     seen: set[str] = set()
     matched = 0
+    class_mapped = 0
     absent = 0
 
     with gzip.open(words_tsv_gz, "rt", encoding="utf-8") as f:
@@ -59,6 +63,12 @@ def build_context_ids(words_tsv_gz: Path, context_bin: Path, out_path: Path) -> 
             seen.add(word)
             cid = table.id(word)
             if cid < 0 or cid == table.bos:
+                if class_table == C32_VERSION:
+                    cls_id = table.id(assign_c32_class(word))
+                    if 0 <= cls_id < ABSENT_ID and cls_id != table.bos:
+                        ids.append(cls_id)
+                        class_mapped += 1
+                        continue
                 ids.append(ABSENT_ID)
                 absent += 1
             else:
@@ -73,9 +83,11 @@ def build_context_ids(words_tsv_gz: Path, context_bin: Path, out_path: Path) -> 
 
     meta = {
         "format": "context_ids.u16le.v1",
+        "class_table": class_table,
         "absent_sentinel": ABSENT_ID,
         "words_count": len(ids),
         "matched": matched,
+        "class_mapped": class_mapped,
         "absent": absent,
         "bos_id": int(table.bos),
         "bytes": len(blob),
@@ -90,7 +102,12 @@ def build_context_ids(words_tsv_gz: Path, context_bin: Path, out_path: Path) -> 
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        raise SystemExit(__doc__)
-    report = build_context_ids(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]))
+    import argparse
+    ap = argparse.ArgumentParser(description="Build optional context_ids.u16le annex linking words.tsv.gz to context.bin.")
+    ap.add_argument("words", type=Path)
+    ap.add_argument("context", type=Path)
+    ap.add_argument("out", type=Path)
+    ap.add_argument("--c32", action="store_true", help=f"Map listed non-explicit words to {C32_VERSION} class IDs in context.bin")
+    args = ap.parse_args()
+    report = build_context_ids(args.words, args.context, args.out, class_table=C32_VERSION if args.c32 else None)
     print(json.dumps(report, ensure_ascii=False))

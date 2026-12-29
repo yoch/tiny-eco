@@ -29,6 +29,70 @@ from tiny_eco.reference import load, parameters  # noqa: E402
 
 ORDER = ["enc.weight", "enc.bias", "out.weight", "out.bias", "flag.weight", "emb.weight", "ctx.weight", "ctx.bias", "dec.weight", "dec.bias"]
 READER = ("reader", "words", "live_reader", "file_reader", "context")
+FP16_EXCLUDE_SUFFIXES = ("mean", "std", "position_bias")
+
+
+def convert_onnx_to_fp16_storage(fp32_path: Path, fp16_path: Path, *, min_numel: int = 128) -> dict:
+    """Convert large FP32 weight initializers to FP16 storage with Cast-to-FP32 nodes.
+
+    Inputs, outputs, and all runtime arithmetic stay FP32 (full ORT Web WASM compatibility),
+    matching upstream tiny-eco's weight_storage="half" design while halving file size.
+    """
+    import onnx
+    from onnx import TensorProto, helper, numpy_helper
+
+    model = onnx.load(str(fp32_path))
+    new_inits = []
+    cast_nodes = []
+    excluded = []
+    converted = 0
+
+    for init in model.graph.initializer:
+        if init.data_type == TensorProto.FLOAT:
+            arr = numpy_helper.to_array(init)
+            keep_fp32 = (
+                arr.size < min_numel
+                or init.name.endswith(FP16_EXCLUDE_SUFFIXES)
+                or not np.all(np.isfinite(arr))
+                or (arr.size > 0 and float(np.max(np.abs(arr))) >= 65000.0)
+            )
+            if keep_fp32:
+                new_inits.append(init)
+                excluded.append(init.name)
+            else:
+                half_arr = arr.astype(np.float16)
+                if not np.all(np.isfinite(half_arr)):
+                    new_inits.append(init)
+                    excluded.append(init.name)
+                else:
+                    half_name = f"{init.name}.half"
+                    new_inits.append(numpy_helper.from_array(half_arr, name=half_name))
+                    cast_nodes.append(
+                        helper.make_node("Cast", [half_name], [init.name], to=TensorProto.FLOAT)
+                    )
+                    converted += 1
+        else:
+            new_inits.append(init)
+
+    del model.graph.initializer[:]
+    model.graph.initializer.extend(new_inits)
+    old_nodes = list(model.graph.node)
+    del model.graph.node[:]
+    model.graph.node.extend(cast_nodes)
+    model.graph.node.extend(old_nodes)
+
+    onnx.checker.check_model(model)
+    onnx.save(model, str(fp16_path))
+    return {
+        "mode": "half",
+        "storage": "fp16",
+        "compute": "fp32",
+        "min_numel": min_numel,
+        "converted_tensors": converted,
+        "excluded": excluded,
+        "bytes": fp16_path.stat().st_size,
+        "sha256": _sha256_file(fp16_path),
+    }
 
 
 class Graph(nn.Module):
@@ -104,13 +168,19 @@ def main():
     ap.add_argument("--words", type=Path, help="autonomous FR words.tsv.gz (instead of --reader-from)")
     ap.add_argument("--context", type=Path, help="autonomous FR context.bin (instead of --reader-from)")
     ap.add_argument("--context-ids", type=Path, help="optional context_ids.u16le annex")
+    ap.add_argument("--c32", action="store_true", help="mark exported context table as C32 class-mapped (c32-fr-v2)")
     ap.add_argument("--profile", choices=["standard", "core"], default="standard")
     ap.add_argument("--lang", choices=["en", "fr"], default="en")
     ap.add_argument("--frame-ms", type=int, default=40)
+    ap.add_argument("--fp16", action="store_true", help="also export verified weight-storage FP16 ONNX graph (tiny-eco.fp16.onnx)")
+    ap.add_argument("--fp16-min-numel", type=int, default=128, help="minimum FP32 initializer size converted to FP16 storage")
+    ap.add_argument("--fp16-tol", type=float, default=0.2, help="maximum allowed abs diff between FP16 storage and FP32 ONNX outputs")
     args = ap.parse_args()
     import onnxruntime as ort
     import sentencepiece as spm
 
+    if args.reader_from and any((args.words, args.context, args.context_ids, args.c32)):
+        raise SystemExit("--reader-from cannot be combined with autonomous reader flags (--words, --context, --context-ids, --c32)")
     if args.profile == "standard" and not args.reader_from and not args.words:
         raise SystemExit("Standard export requires --reader-from DIR or autonomous --words WORDS.tsv.gz (or use --profile core)")
 
@@ -131,8 +201,10 @@ def main():
                       dynamic_axes={"mel": {0: "batch", 1: "frames"}, "logits": {0: "batch", 1: "steps"}, "rows": {0: "batch", 1: "steps"}},
                       opset_version=17, dynamo=False)
     session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+    test_lengths = (1, 7, 8, 9, 16, 17, 50, 123, 801, 1000, 1608, 2999)
     rng, worst = np.random.default_rng(0), 0.0
-    for frames in (1, 7, 8, 9, 16, 17, 50, 123, 801, 1000, 1608, 2999):
+    reference_cases = []
+    for frames in test_lengths:
         mel = (rng.standard_normal((1, frames, 80)) * 4 - 6).astype(np.float32)
         with torch.no_grad():
             want = model(torch.from_numpy(mel))
@@ -140,9 +212,37 @@ def main():
         for a, b in zip(want, got):
             if tuple(a.shape) != b.shape:
                 raise SystemExit(f"the graph gives another shape at {frames} frames")
+            if not np.all(np.isfinite(b)):
+                raise SystemExit(f"non-finite FP32 ONNX output at {frames} frames")
             worst = max(worst, float(np.abs(a.numpy() - b).max()))
+        reference_cases.append((frames, mel, [a.numpy() for a in want], got))
     if worst > 0.002:
         raise SystemExit(f"the graph differs from PyTorch by {worst}")
+
+    fp16_path = args.folder / "tiny-eco.fp16.onnx"
+    weight_storage = None
+    if args.fp16:
+        weight_storage = convert_onnx_to_fp16_storage(path, fp16_path, min_numel=args.fp16_min_numel)
+        session_fp16 = ort.InferenceSession(str(fp16_path), providers=["CPUExecutionProvider"])
+        worst_fp16_fp32 = 0.0
+        mean_fp16_fp32 = 0.0
+        worst_fp16_pt = 0.0
+        for frames, mel, want_np, got_fp32 in reference_cases:
+            got_fp16 = session_fp16.run(["logits", "rows"], {"mel": mel})
+            for a_pt, a_fp32, b_fp16 in zip(want_np, got_fp32, got_fp16):
+                if a_fp32.shape != b_fp16.shape:
+                    raise SystemExit(f"the FP16 graph gives another shape at {frames} frames")
+                if not np.all(np.isfinite(b_fp16)):
+                    raise SystemExit(f"non-finite FP16 ONNX output at {frames} frames")
+                diff_32 = np.abs(a_fp32 - b_fp16)
+                worst_fp16_fp32 = max(worst_fp16_fp32, float(diff_32.max()))
+                mean_fp16_fp32 = max(mean_fp16_fp32, float(diff_32.mean()))
+                worst_fp16_pt = max(worst_fp16_pt, float(np.abs(a_pt - b_fp16).max()))
+        if worst_fp16_fp32 > args.fp16_tol:
+            raise SystemExit(f"the FP16 storage graph differs from FP32 by {worst_fp16_fp32} (> {args.fp16_tol})")
+        weight_storage["max_abs_diff_vs_fp32"] = round(worst_fp16_fp32, 6)
+        weight_storage["mean_abs_diff_vs_fp32"] = round(mean_fp16_fp32, 6)
+        weight_storage["max_abs_diff_vs_pytorch"] = round(worst_fp16_pt, 6)
 
     state = {k: v.detach().float().numpy() for k, v in head.state_dict().items()}
     tensors, blob = [], b""
@@ -163,6 +263,14 @@ def main():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         simd_meta = manifest.get("modules", {}).get(str(vocab))
 
+    files_map = dict(fp32=path.name)
+    sizes_map = dict(fp32=path.stat().st_size)
+    sha256_map = dict(fp32=_sha256_file(path), head=_sha256_file(args.folder / "head.bin"), tokenizer=_sha256_file(sp_path))
+    if weight_storage is not None:
+        files_map["fp16"] = fp16_path.name
+        sizes_map["fp16"] = weight_storage["bytes"]
+        sha256_map["fp16"] = weight_storage["sha256"]
+
     card = dict(
         name=args.folder.name,
         version="0",
@@ -171,9 +279,10 @@ def main():
         params=parameters(model, head),
         sample_rate=16000,
         frame_ms=frame_ms,
-        files=dict(fp32=path.name),
-        sizes=dict(fp32=path.stat().st_size),
-        sha256=dict(fp32=_sha256_file(path), head=_sha256_file(args.folder / "head.bin"), tokenizer=_sha256_file(sp_path)),
+        files=files_map,
+        sizes=sizes_map,
+        sha256=sha256_map,
+        fp32_max_abs_diff_vs_pytorch=round(worst, 6),
         tokenizer=sp_path.name,
         blank=0,
         unknown=sp.unk_id(),
@@ -197,6 +306,8 @@ def main():
             output="rows",
         ),
     )
+    if weight_storage is not None:
+        card["weight_storage"] = weight_storage
     if simd_meta:
         card["simd"] = simd_meta
 
@@ -243,22 +354,58 @@ def main():
                 width=16,
                 prune=12,
             )
+            if args.c32:
+                card["context"]["class_table"] = "c32-fr-v2"
         if args.context_ids:
+            if "words" not in card or "context" not in card:
+                raise SystemExit("--context-ids requires both --words and --context")
+            annex_sha = _sha256_file(args.context_ids)
+            meta_path = Path(str(args.context_ids) + ".json")
+            if not meta_path.is_file():
+                raise SystemExit(
+                    f"Missing annex provenance metadata {meta_path}; rebuild annex with context/build_context_ids.py"
+                )
+            annex_meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            meta_hashes = annex_meta.get("sha256", {})
+            if meta_hashes.get("words_tsv_gz") != card["words"]["sha256"]:
+                raise SystemExit("context_ids annex provenance mismatch: built for a different words.tsv.gz")
+            if meta_hashes.get("context_bin") != card["context"]["sha256"]:
+                raise SystemExit("context_ids annex provenance mismatch: built for a different context.bin")
+            if meta_hashes.get("context_ids_u16le") != annex_sha:
+                raise SystemExit("context_ids annex provenance mismatch: binary digest differs from metadata")
+            if annex_meta.get("words_count") != card["words"]["words"]:
+                raise SystemExit("context_ids annex word count does not match words.tsv.gz")
+            if args.c32 and annex_meta.get("class_table") != "c32-fr-v2":
+                raise SystemExit("context_ids annex was not built with --c32 (c32-fr-v2)")
+            if not args.c32 and annex_meta.get("class_table") is not None:
+                raise SystemExit("context_ids annex has class_table set; pass --c32 or rebuild for C0")
             dst = args.folder / "context_ids.u16le"
             if args.context_ids.resolve() != dst.resolve():
                 shutil.copyfile(args.context_ids, dst)
             card["context_ids"] = dict(
                 file=dst.name,
                 bytes=dst.stat().st_size,
-                sha256=_sha256_file(dst),
-                words_sha256=card["words"]["sha256"] if "words" in card else None,
-                context_sha256=card["context"]["sha256"] if "context" in card else None,
+                sha256=annex_sha,
+                words_sha256=card["words"]["sha256"],
+                context_sha256=card["context"]["sha256"],
+                class_table=annex_meta.get("class_table"),
             )
 
     (args.folder / "model.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(json.dumps(dict(folder=str(args.folder), parameters=card["params"], vocab=vocab, profile=args.profile,
-                          graph_mb=round(card["sizes"]["fp32"] / 1e6, 1),
-                          graph_differs_from_pytorch_by=round(worst, 6))))
+    summary = dict(
+        folder=str(args.folder),
+        parameters=card["params"],
+        vocab=vocab,
+        profile=args.profile,
+        lang=args.lang,
+        graph_mb=round(card["sizes"]["fp32"] / 1e6, 2),
+        graph_differs_from_pytorch_by=round(worst, 6),
+    )
+    if weight_storage is not None:
+        summary["graph_fp16_mb"] = round(card["sizes"]["fp16"] / 1e6, 2)
+        summary["fp16_diff_vs_fp32"] = weight_storage["max_abs_diff_vs_fp32"]
+        summary["fp16_diff_vs_pytorch"] = weight_storage["max_abs_diff_vs_pytorch"]
+    print(json.dumps(summary))
 
 
 if __name__ == "__main__":
