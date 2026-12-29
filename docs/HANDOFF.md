@@ -2,9 +2,10 @@
 
 ## 1. Horodatage, branche, SHA, état local et backlog
 
-- **Horodatage** : 2026-12-29T18:25+02:00
+- **Horodatage** : 2026-12-29T18:45+02:00
 - **Branche locale** : `fr/sprint-0` (créée depuis la référence amont figée)
 - **Révision amont figée** : `9d499f0dcae6baa8b4cc1daad56de899dbe7735f` (`tiny-eco 1.0`)
+- **Étude des sources FR (livrée)** : [DATA_SOURCES_FR.md](DATA_SOURCES_FR.md) et registre structuré [configs/data_sources_fr.json](../configs/data_sources_fr.json) (audit primaire daté 2026-12-29 couvrant audio supervisé, audio massif/pseudo-labeling, bruit/RIR, textes LM, lexiques et enseignants KD/pseudo-labelers sous cible Apache-2.0).
 - **Origine du kit vérifiée (SHA-256 8/8 OK)** :
   - `00-DEMARRAGE.md` : `770ac875f899...`
   - `Cahier-des-charges-tiny-eco-fr.md` : `8bfecd103e9e...`
