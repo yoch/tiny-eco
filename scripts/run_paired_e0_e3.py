@@ -48,12 +48,17 @@ def main():
     ap.add_argument("--steps", type=int, default=600)
     ap.add_argument("--eval-every", type=int, default=200)
     ap.add_argument("--batch-frames", type=int, default=36000)
+    ap.add_argument("--vocab", type=int, default=256)
     ap.add_argument("--lr-scratch", type=float, default=2.0e-3)
     ap.add_argument("--lr-transfer", type=float, default=1.0e-3)
     ap.add_argument("--warmup", type=int, default=50)
     ap.add_argument("--dropout", type=float, default=0.05)
     ap.add_argument("--ema", type=float, default=0.98)
     ap.add_argument("--kd-weight", type=float, default=1.0)
+    ap.add_argument("--augment", action="store_true", help="Enable power-domain noise bank & reverb augmentation")
+    ap.add_argument("--augment-strength", type=float, default=0.35, help="Augmentation strength (0.35 ~= 10% reverb + 14% noise)")
+    ap.add_argument("--tempo-prob", type=float, default=0.0, help="Tempo warp probability under --augment (default 0.0 for clean KD alignment)")
+    ap.add_argument("--muon", action="store_true", help="Use Muon optimizer on weight matrices")
     ap.add_argument("--seed", type=int, default=101)
     ap.add_argument("--device", default="mps")
     ap.add_argument("--arms", nargs="+", default=["E0", "E1", "E2", "E3"], choices=["E0", "E1", "E2", "E3"])
@@ -92,7 +97,7 @@ def main():
             "--dev", *args.dev,
             "--tokenizer", str(args.tokenizer),
             "--d", "160", "--layers", "16", "--factor", "4", "--kernel", "15",
-            "--squeeze", "4", "12", "--inter", "12", "--vocab", "256",
+            "--squeeze", "4", "12", "--inter", "12", "--vocab", str(args.vocab),
             "--batch-frames", str(args.batch_frames),
             "--warmup", str(args.warmup),
             "--dropout", str(args.dropout),
@@ -100,11 +105,15 @@ def main():
             "--ema", str(args.ema),
             "--eval-every", str(args.eval_every),
             "--steps", str(args.steps),
-            "--minutes", "120",
+            "--minutes", "360",
             "--ordered-batches",
             "--seed", str(args.seed),
             "--device", args.device,
         ]
+        if args.augment:
+            cmd += ["--augment", "--augment-strength", str(args.augment_strength), "--tempo-prob", str(args.tempo_prob)]
+        if args.muon:
+            cmd.append("--muon")
         if arm["transfer"]:
             cmd += ["--transfer-from", str(args.transfer_from), "--lr-mode", "differentiated", "--lr", str(args.lr_transfer)]
         else:

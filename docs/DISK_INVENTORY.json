@@ -1,0 +1,92 @@
+{
+  "schema": "tiny-eco-fr-disk-inventory-v1",
+  "purpose": "Machine-readable inventory of all heavy local/gitignored artifacts for auditable disk management and end-of-project cleanup.",
+  "policy": {
+    "cleanup_tool": "scripts/cleanup_project_data.py",
+    "audit_log": "docs/DISK_CLEANUP_LOG.jsonl",
+    "git_tracked_protection": "cleanup_project_data.py refuses to delete any file tracked by Git (`git ls-files`).",
+    "keep_deliverables": [
+      "Git-tracked source code, configs, tests, docs, and JSON reports",
+      "Final frozen French ONNX model bundle (~25-32 MB) in release folder"
+    ]
+  },
+  "entries": [
+    {
+      "id": "cv28_raw_archive",
+      "path": "/Users/yoch/Downloads/1796964466441-cv-corpus-28.0-2026-12-04-fr.tar.gz",
+      "tier": "DELETE_IMMEDIATELY_AFTER_INGEST",
+      "approx_gib": 29.0,
+      "description": "Raw Mozilla Data Collective Common Voice 28.0 FR tarball; delete immediately once 400h (cv_fr_s00..s19) + dev + sealed test + CC0 text are verified."
+    },
+    {
+      "id": "cv28_meta_tsvs",
+      "path": "data/cv28_meta",
+      "tier": "DELETE_IMMEDIATELY_AFTER_INGEST",
+      "approx_gib": 0.77,
+      "description": "Temporary extracted TSV metadata from Common Voice 28.0 FR; delete immediately alongside raw archive."
+    },
+    {
+      "id": "feats_s3_cv_fr",
+      "path": "feats/s3_cv_fr",
+      "tier": "S3_RESERVE_DELETE_AT_PROJECT_END",
+      "approx_gib": 16.6,
+      "description": "320h Common Voice 28.0 FR S3 reserve shards (cv_fr_s04..s19, .mel.u8 + Granite 5.0 KD t8/t16). Delete after final S3 model freeze."
+    },
+    {
+      "id": "feats_s2_fr",
+      "path": "feats/s2_fr",
+      "tier": "S2_DATA_DELETE_AT_PROJECT_END",
+      "approx_gib": 10.4,
+      "description": "200h S2 multi-domain FR train features + KD (MLS 63h, CV 80h, VoxPopuli 50h, VibraVox 4.5h) + 6 dev sets + OpenSLR 28 noise bank. Delete after final release."
+    },
+    {
+      "id": "feats_pilot",
+      "path": "feats/pilot",
+      "tier": "S2_DATA_DELETE_AT_PROJECT_END",
+      "approx_gib": 1.3,
+      "description": "S1.3 9h pilot features + teacher_pca.npz + MLS/FLEURS dev features. Delete after final release (ensure teacher_pca.npz is copied if still needed)."
+    },
+    {
+      "id": "feats_sealed_test_fr",
+      "path": "feats/sealed_test_fr",
+      "tier": "S2_DATA_DELETE_AT_PROJECT_END",
+      "approx_gib": 0.3,
+      "description": "Strictly isolated sealed test split features (cv_fr_test-test). Keep untouched until final freeze evaluation, then delete at project end."
+    },
+    {
+      "id": "granite5_teacher",
+      "path": "data/teachers/granite5",
+      "tier": "S3_RESERVE_DELETE_AT_PROJECT_END",
+      "approx_gib": 0.9,
+      "description": "Local Apache-2.0 Granite 5.0 470M TurboCTC teacher weights (904 MB). Delete once all KD extractions are finished."
+    },
+    {
+      "id": "cv28_text_fr",
+      "path": "data/text_fr",
+      "tier": "S2_DATA_DELETE_AT_PROJECT_END",
+      "approx_gib": 0.02,
+      "description": "Normalized CC0-1.0 Common Voice 28.0 FR train text corpus (612,627 lines) for words.tsv.gz & context.bin. Delete after final LM freeze."
+    },
+    {
+      "id": "intermediate_runs",
+      "path": "runs",
+      "tier": "S2_DATA_DELETE_AT_PROJECT_END",
+      "approx_gib": 0.5,
+      "description": "Intermediate training runs & ablation checkpoints (preserve final release export outside runs/ before deleting)."
+    },
+    {
+      "id": "python_venv",
+      "path": ".venv",
+      "tier": "DEV_ENV_DELETE_AT_PROJECT_END",
+      "approx_gib": 1.1,
+      "description": "Local Python virtual environment (recreatable via uv/pip). Optional delete at project end."
+    },
+    {
+      "id": "node_modules",
+      "path": "node_modules",
+      "tier": "DEV_ENV_DELETE_AT_PROJECT_END",
+      "approx_gib": 0.15,
+      "description": "Local npm dependencies (recreatable via npm ci). Optional delete at project end."
+    }
+  ]
+}

@@ -95,6 +95,31 @@ def convert_onnx_to_fp16_storage(fp32_path: Path, fp16_path: Path, *, min_numel:
     }
 
 
+def convert_onnx_to_int8_dynamic(fp32_path: Path, int8_path: Path) -> dict:
+    """Export dynamic INT8 (QUInt8) ONNX graph for MatMul/Gemm ops (ORT Web WASM compatible).
+
+    Leaves Conv/LayerNorm/stats in FP32 to avoid severe Conformer depthwise-conv degradation.
+    """
+    from onnxruntime.quantization import QuantType, quantize_dynamic
+
+    quantize_dynamic(
+        model_input=str(fp32_path),
+        model_output=str(int8_path),
+        op_types_to_quantize=["MatMul", "Gemm"],
+        weight_type=QuantType.QUInt8,
+        per_channel=True,
+    )
+    return {
+        "mode": "dynamic_quint8_matmul",
+        "storage": "int8_matmul_fp32_conv",
+        "compute": "int8_dynamic_matmul",
+        "op_types": ["MatMul", "Gemm"],
+        "per_channel": True,
+        "bytes": int8_path.stat().st_size,
+        "sha256": _sha256_file(int8_path),
+    }
+
+
 class Graph(nn.Module):
     """The same function as tiny_eco.reference, with the two squeeze steps written in simple operations:
     avg_pool1d(ceil_mode=True, count_include_pad=False) leaves a last odd frame as it is, and repeating the last
@@ -175,6 +200,7 @@ def main():
     ap.add_argument("--fp16", action="store_true", help="also export verified weight-storage FP16 ONNX graph (tiny-eco.fp16.onnx)")
     ap.add_argument("--fp16-min-numel", type=int, default=128, help="minimum FP32 initializer size converted to FP16 storage")
     ap.add_argument("--fp16-tol", type=float, default=0.2, help="maximum allowed abs diff between FP16 storage and FP32 ONNX outputs")
+    ap.add_argument("--int8", action="store_true", help="also export verified dynamic INT8 MatMul ONNX graph (tiny-eco.int8.onnx)")
     args = ap.parse_args()
     import onnxruntime as ort
     import sentencepiece as spm
@@ -244,6 +270,26 @@ def main():
         weight_storage["mean_abs_diff_vs_fp32"] = round(mean_fp16_fp32, 6)
         weight_storage["max_abs_diff_vs_pytorch"] = round(worst_fp16_pt, 6)
 
+    int8_path = args.folder / "tiny-eco.int8.onnx"
+    int8_meta = None
+    if args.int8:
+        int8_meta = convert_onnx_to_int8_dynamic(path, int8_path)
+        session_int8 = ort.InferenceSession(str(int8_path), providers=["CPUExecutionProvider"])
+        worst_i8_fp32 = 0.0
+        mean_i8_fp32 = 0.0
+        for frames, mel, _want_np, got_fp32 in reference_cases:
+            got_i8 = session_int8.run(["logits", "rows"], {"mel": mel})
+            for a_fp32, b_i8 in zip(got_fp32, got_i8):
+                if a_fp32.shape != b_i8.shape:
+                    raise SystemExit(f"the INT8 graph gives another shape at {frames} frames")
+                if not np.all(np.isfinite(b_i8)):
+                    raise SystemExit(f"non-finite INT8 ONNX output at {frames} frames")
+                diff = np.abs(a_fp32 - b_i8)
+                worst_i8_fp32 = max(worst_i8_fp32, float(diff.max()))
+                mean_i8_fp32 = max(mean_i8_fp32, float(diff.mean()))
+        int8_meta["max_abs_diff_vs_fp32"] = round(worst_i8_fp32, 6)
+        int8_meta["mean_abs_diff_vs_fp32"] = round(mean_i8_fp32, 6)
+
     state = {k: v.detach().float().numpy() for k, v in head.state_dict().items()}
     tensors, blob = [], b""
     for key in ORDER:
@@ -270,6 +316,10 @@ def main():
         files_map["fp16"] = fp16_path.name
         sizes_map["fp16"] = weight_storage["bytes"]
         sha256_map["fp16"] = weight_storage["sha256"]
+    if int8_meta is not None:
+        files_map["int8"] = int8_path.name
+        sizes_map["int8"] = int8_meta["bytes"]
+        sha256_map["int8"] = int8_meta["sha256"]
 
     card = dict(
         name=args.folder.name,
@@ -308,6 +358,8 @@ def main():
     )
     if weight_storage is not None:
         card["weight_storage"] = weight_storage
+    if int8_meta is not None:
+        card["int8_quantization"] = int8_meta
     if simd_meta:
         card["simd"] = simd_meta
 
@@ -405,6 +457,10 @@ def main():
         summary["graph_fp16_mb"] = round(card["sizes"]["fp16"] / 1e6, 2)
         summary["fp16_diff_vs_fp32"] = weight_storage["max_abs_diff_vs_fp32"]
         summary["fp16_diff_vs_pytorch"] = weight_storage["max_abs_diff_vs_pytorch"]
+    if int8_meta is not None:
+        summary["graph_int8_mb"] = round(card["sizes"]["int8"] / 1e6, 2)
+        summary["int8_mean_diff_vs_fp32"] = int8_meta["mean_abs_diff_vs_fp32"]
+        summary["int8_max_diff_vs_fp32"] = int8_meta["max_abs_diff_vs_fp32"]
     print(json.dumps(summary))
 
 

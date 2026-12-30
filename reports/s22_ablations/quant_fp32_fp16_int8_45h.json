@@ -1,0 +1,94 @@
+{
+  "summary": {
+    "fp32": {
+      "macro_greedy_ctc": 49.61,
+      "macro_head2_c0": 39.919,
+      "enc_rtfx": {
+        "fleursval-dev": 98.79,
+        "mlsdev-dev": 89.82,
+        "voxpopuli_dev_00-dev": 88.03
+      },
+      "c0_rtfx": {
+        "fleursval-dev": 50.21,
+        "mlsdev-dev": 54.57,
+        "voxpopuli_dev_00-dev": 53.46
+      }
+    },
+    "fp16": {
+      "macro_greedy_ctc": 49.601,
+      "macro_head2_c0": 39.876,
+      "enc_rtfx": {
+        "fleursval-dev": 90.35,
+        "mlsdev-dev": 84.16,
+        "voxpopuli_dev_00-dev": 83.85
+      },
+      "c0_rtfx": {
+        "fleursval-dev": 46.65,
+        "mlsdev-dev": 51.75,
+        "voxpopuli_dev_00-dev": 51.38
+      }
+    },
+    "int8": {
+      "macro_greedy_ctc": 49.731,
+      "macro_head2_c0": 39.767,
+      "enc_rtfx": {
+        "fleursval-dev": 82.78,
+        "mlsdev-dev": 80.3,
+        "voxpopuli_dev_00-dev": 80.15
+      },
+      "c0_rtfx": {
+        "fleursval-dev": 43.46,
+        "mlsdev-dev": 49.24,
+        "voxpopuli_dev_00-dev": 49
+      }
+    }
+  },
+  "bootstrap_c0_fp16_vs_fp32": {
+    "sys_a": "c0_fp32",
+    "sys_b": "c0_fp16",
+    "wer_a_pct": 38.885,
+    "wer_b_pct": 38.844,
+    "delta_pp": -0.042,
+    "ci95_low_pp": -0.113,
+    "ci95_high_pp": 0.021,
+    "two_sided_p": 0.317,
+    "significant_95": false,
+    "clusters": 276,
+    "clips": 276,
+    "words": 9636,
+    "resamples": 2000,
+    "seed": 42
+  },
+  "bootstrap_c0_int8_vs_fp32": {
+    "sys_a": "c0_fp32",
+    "sys_b": "c0_int8",
+    "wer_a_pct": 38.885,
+    "wer_b_pct": 38.699,
+    "delta_pp": -0.187,
+    "ci95_low_pp": -0.477,
+    "ci95_high_pp": 0.116,
+    "two_sided_p": 0.219,
+    "significant_95": false,
+    "clusters": 276,
+    "clips": 276,
+    "words": 9636,
+    "resamples": 2000,
+    "seed": 42
+  },
+  "bootstrap_ctc_int8_vs_fp32": {
+    "sys_a": "ctc_fp32",
+    "sys_b": "ctc_int8",
+    "wer_a_pct": 49.149,
+    "wer_b_pct": 49.18,
+    "delta_pp": 0.031,
+    "ci95_low_pp": -0.23,
+    "ci95_high_pp": 0.311,
+    "two_sided_p": 0.879,
+    "significant_95": false,
+    "clusters": 276,
+    "clips": 276,
+    "words": 9636,
+    "resamples": 2000,
+    "seed": 42
+  }
+}

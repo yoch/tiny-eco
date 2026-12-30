@@ -32,6 +32,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,10 +43,16 @@ from tiny_eco.partitions import build_ngram_fingerprints
 from extract_granite_kd import (
     GraniteTeacher,
     check_free_disk_gb,
+    compact_kd_shard_after_filter,
+    decode_wav_16k,
     extract_kd_shard_from_granite,
     sha256_file,
     verify_kd_shard,
 )
+
+OPENSLR28_URL = "https://openslr.elda.org/resources/28/rirs_noises.zip"
+OPENSLR28_FALLBACK_URL = "https://www.openslr.org/resources/28/rirs_noises.zip"
+OPENSLR28_APPROX_BYTES = 1_312_000_000  # ~1.22 GiB
 
 SOURCES = {
     "mls_fr": {
@@ -54,6 +61,7 @@ SOURCES = {
         "train_split": "train",
         "dev_split": "dev",
         "text_col": "transcript",
+        "audio_col": "audio",
         "filter_corrupt_chapters": True,
         "approx_hours_per_shard": 31.6,
     },
@@ -63,8 +71,29 @@ SOURCES = {
         "train_split": "train",
         "dev_split": "validation",
         "text_col": "raw_text",
+        "audio_col": "audio",
         "filter_corrupt_chapters": False,
-        "approx_hours_per_shard": 16.2,
+        "approx_hours_per_shard": 14.0,
+    },
+    "vibravox_noisy": {
+        "dataset": "Cnam-LMSSC/vibravox",
+        "config": "speech_noisy",
+        "train_split": "train",
+        "dev_split": "validation",
+        "text_col": "raw_text",
+        "audio_col": "audio.headset_microphone",
+        "filter_corrupt_chapters": False,
+        "approx_hours_per_shard": 0.25,
+    },
+    "vibravox_clean": {
+        "dataset": "Cnam-LMSSC/vibravox",
+        "config": "speech_clean",
+        "train_split": "train",
+        "dev_split": "validation",
+        "text_col": "raw_text",
+        "audio_col": "audio.headset_microphone",
+        "filter_corrupt_chapters": False,
+        "approx_hours_per_shard": 0.22,
     },
 }
 
@@ -72,7 +101,7 @@ SOURCES = {
 def dir_size_gb(path: Path) -> float:
     if not path.exists():
         return 0.0
-    total = sum(p.stat().st_size for p in path.rglob("*") if p.is_file())
+    total = sum(p.stat().st_size for p in path.rglob("*") if p.is_file() and not p.is_symlink())
     return total / (1024**3)
 
 
@@ -167,12 +196,104 @@ def compute_combined_stats(out_dir: Path, shard_names: list[str]) -> Path:
     return stats_path
 
 
+def build_openslr28_noise_bank(out_dir: Path, *, max_hours: float, min_free_gb: float, max_feats_gb: float) -> dict:
+    """Download OpenSLR 28 (Apache-2.0) into temp dir, stream real noise WAVs into noise.mel.f16, delete zip immediately."""
+    import numpy as np
+    from tiny_eco.features import log_mel
+
+    noise_path = out_dir / "noise.mel.f16"
+    manifest_path = out_dir / "noise.manifest.json"
+    if noise_path.is_file() and manifest_path.is_file():
+        return json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    est_persist_gib = max_hours * 0.0576
+    raw_gib = OPENSLR28_APPROX_BYTES / (1024**3)
+    free_now = check_free_disk_gb(out_dir, min_free_gb)
+    if free_now - (raw_gib + est_persist_gib) < min_free_gb:
+        raise SystemExit(
+            f"Disk safety guard (OpenSLR 28): {free_now:.2f} - ({raw_gib:.2f} + {est_persist_gib:.2f}) < {min_free_gb:.2f} GiB"
+        )
+    out_now = dir_size_gb(out_dir)
+    if out_now + est_persist_gib > max_feats_gb:
+        raise SystemExit(f"Disk budget ceiling (OpenSLR 28): {out_now:.2f} + {est_persist_gib:.2f} > {max_feats_gb:.2f} GiB")
+
+    tmp_dir = Path(tempfile.mkdtemp(prefix=".tmp_slr28_", dir=str(out_dir)))
+    zip_path = tmp_dir / "rirs_noises.zip"
+    tmp_mel = out_dir / "noise.mel.f16.tmp"
+    t0 = time.time()
+    max_frames = int(round(max_hours * 360000))
+    frames_written = 0
+    files_used: list[str] = []
+    try:
+        print(f"[download] OpenSLR 28 rirs_noises.zip (~1.22 GiB Apache-2.0, free={free_now:.1f} GiB)...", flush=True)
+        try:
+            raw_bytes = download_file(OPENSLR28_URL, zip_path)
+        except Exception as exc:
+            print(f"[warn] OpenSLR ELDA mirror failed ({exc}); falling back to openslr.org", file=sys.stderr, flush=True)
+            raw_bytes = download_file(OPENSLR28_FALLBACK_URL, zip_path)
+        with zipfile.ZipFile(zip_path, "r") as zf, tmp_mel.open("wb") as out_f:
+            # Select ONLY real recorded noise WAVs (pointsource_noises + real_rirs_isotropic_noises/*noise*).
+            members = sorted(
+                m for m in zf.namelist()
+                if m.lower().endswith(".wav")
+                and (
+                    "pointsource_noises/" in m.lower()
+                    or ("real_rirs_isotropic_noises/" in m.lower() and "noise" in os.path.basename(m).lower())
+                )
+            )
+            for name in members:
+                if frames_written >= max_frames:
+                    break
+                blob = zf.read(name)
+                try:
+                    wave = decode_wav_16k(blob)
+                except Exception:
+                    continue
+                if len(wave) < 1600:
+                    continue
+                mel = log_mel(wave).astype(np.float16)
+                keep = min(len(mel), max_frames - frames_written)
+                out_f.write(mel[:keep].tobytes())
+                frames_written += keep
+                files_used.append(name)
+        os.replace(tmp_mel, noise_path)
+        manifest = {
+            "source": "OpenSLR 28 (RIRS_NOISES)",
+            "url": OPENSLR28_URL,
+            "license": "Apache-2.0",
+            "raw_zip_bytes_streamed_and_deleted": raw_bytes,
+            "files_used": len(files_used),
+            "frames": frames_written,
+            "hours": round(frames_written / 360000.0, 3),
+            "bytes": noise_path.stat().st_size,
+            "sha256": sha256_file(noise_path),
+            "elapsed_s": round(time.time() - t0, 1),
+            "sample_files": files_used[:10],
+        }
+        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"[done] noise.mel.f16: {manifest['hours']}h ({manifest['bytes']/1e6:.1f} MB) from {len(files_used)} Apache-2.0 WAVs", flush=True)
+        return manifest
+    except Exception:
+        tmp_mel.unlink(missing_ok=True)
+        raise
+    finally:
+        zip_path.unlink(missing_ok=True)
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Disk-safe shard-by-shard streaming preparation for S2.1 French ASR.")
     ap.add_argument("--out", required=True, type=Path, help="Output features directory (e.g. feats/s2_fr)")
     ap.add_argument("--mls-hours", type=float, default=0.0, help="Target unique MLS FR train hours")
     ap.add_argument("--voxpopuli-hours", type=float, default=0.0, help="Target unique VoxPopuli FR train hours")
+    ap.add_argument("--vibravox-noisy-hours", type=float, default=0.0, help="Target unique VibraVox speech_noisy train hours")
+    ap.add_argument("--vibravox-clean-hours", type=float, default=0.0, help="Target unique VibraVox speech_clean train hours")
     ap.add_argument("--include-voxpopuli-dev", action="store_true", help="Also stream-prepare VoxPopuli FR validation split")
+    ap.add_argument("--include-vibravox-noisy-dev", action="store_true", help="Also stream-prepare VibraVox speech_noisy validation split")
+    ap.add_argument("--include-vibravox-clean-dev", action="store_true", help="Also stream-prepare VibraVox speech_clean validation subset")
+    ap.add_argument("--max-vibravox-clean-dev-shards", type=int, default=4, help="Cap VibraVox clean validation shards (500 MB each)")
+    ap.add_argument("--build-openslr28-noise", action="store_true", help="Stream Apache-2.0 OpenSLR 28 real noises into noise.mel.f16 and delete zip")
+    ap.add_argument("--max-noise-hours", type=float, default=2.5, help="Cap noise.mel.f16 duration in hours (~57.6 MB/h)")
     ap.add_argument("--dev-indexes", nargs="*", type=Path, default=[], help="Dev .index.json files for 8-gram leakage screening")
     ap.add_argument("--teacher", type=Path, default=None, help="Local Granite 5.0 dir for on-the-fly KD extraction")
     ap.add_argument("--pca", type=Path, default=None, help="Fitted French teacher_pca.npz for KD extraction")
@@ -191,22 +312,39 @@ def main():
     cur_gb = dir_size_gb(args.out)
 
     plan = []
-    if args.include_voxpopuli_dev:
-        spec = SOURCES["voxpopuli_fr"]
+    dev_requests = [
+        (args.include_voxpopuli_dev, "voxpopuli_fr", "voxpopuli_dev", None),
+        (args.include_vibravox_noisy_dev, "vibravox_noisy", "vibravox_noisy_dev", None),
+        (args.include_vibravox_clean_dev, "vibravox_clean", "vibravox_clean_dev", args.max_vibravox_clean_dev_shards),
+    ]
+    for enabled, src_key, prefix, cap in dev_requests:
+        if not enabled:
+            continue
+        spec = SOURCES[src_key]
         dev_files = list_hf_parquets(spec["dataset"], spec["config"], spec["dev_split"])
+        if cap is not None:
+            dev_files = dev_files[:cap]
         for i, f in enumerate(dev_files):
             plan.append({
-                "source": "voxpopuli_fr",
+                "source": src_key,
                 "split": "dev",
-                "shard_name": f"voxpopuli_dev_{i:02d}",
+                "shard_name": f"{prefix}_{i:02d}",
                 "url": f["url"],
                 "raw_bytes": f.get("size", 0),
                 "text_col": spec["text_col"],
+                "audio_col": spec["audio_col"],
                 "filter_corrupt_chapters": False,
                 "target_hours": None,
+                "est_hours": spec["approx_hours_per_shard"],
             })
 
-    for src_key, target_h in [("mls_fr", args.mls_hours), ("voxpopuli_fr", args.voxpopuli_hours)]:
+    train_requests = [
+        ("mls_fr", args.mls_hours),
+        ("voxpopuli_fr", args.voxpopuli_hours),
+        ("vibravox_noisy", args.vibravox_noisy_hours),
+        ("vibravox_clean", args.vibravox_clean_hours),
+    ]
+    for src_key, target_h in train_requests:
         if target_h <= 0:
             continue
         spec = SOURCES[src_key]
@@ -220,15 +358,19 @@ def main():
                 "url": f["url"],
                 "raw_bytes": f.get("size", 0),
                 "text_col": spec["text_col"],
+                "audio_col": spec["audio_col"],
                 "filter_corrupt_chapters": spec["filter_corrupt_chapters"],
                 "target_hours": target_h,
                 "est_hours": spec["approx_hours_per_shard"],
             })
 
-    est_train_h = args.mls_hours + args.voxpopuli_hours
+    est_train_h = args.mls_hours + args.voxpopuli_hours + args.vibravox_noisy_hours + args.vibravox_clean_hours
     est_mel_u8_gb = est_train_h * 0.0288
     est_kd_gb = est_train_h * 0.02304 if args.teacher else 0.0
-    max_single_raw_gb = max((p["raw_bytes"] for p in plan), default=0) / (1024**3)
+    est_noise_gb = args.max_noise_hours * 0.0576 if args.build_openslr28_noise else 0.0
+    max_single_raw_gb = max(
+        [p["raw_bytes"] for p in plan] + ([OPENSLR28_APPROX_BYTES] if args.build_openslr28_noise else [0])
+    ) / (1024**3)
     summary = {
         "out": str(args.out),
         "free_disk_gib": round(free_gb, 2),
@@ -236,11 +378,13 @@ def main():
         "min_free_gb_guard": args.min_free_gb,
         "max_feats_gb_guard": args.max_feats_gb,
         "planned_shards": len(plan),
-        "max_transient_single_parquet_gib": round(max_single_raw_gb, 2),
+        "build_openslr28_noise": args.build_openslr28_noise,
+        "max_transient_single_download_gib": round(max_single_raw_gb, 2),
         "est_persistent_mel_u8_gib": round(est_mel_u8_gb, 2),
         "est_persistent_kd_u8_gib": round(est_kd_gb, 2),
-        "est_persistent_total_gib": round(est_mel_u8_gb + est_kd_gb, 2),
-        "shards": [{k: v for k, v in p.items() if k != "url"} for p in plan],
+        "est_persistent_noise_f16_gib": round(est_noise_gb, 2),
+        "est_persistent_total_gib": round(est_mel_u8_gb + est_kd_gb + est_noise_gb, 2),
+        "shards_preview": [{k: v for k, v in p.items() if k != "url"} for p in plan[:25]],
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2), flush=True)
     if args.dry_run:
@@ -262,6 +406,19 @@ def main():
 
     state_path = args.out / "stream_state.json"
     state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {"completed": {}, "hours_by_source": {}}
+    # Recompute live hours_by_source from actual index files on resume so external re-screening stays in sync!
+    live_hours: dict[str, float] = {}
+    for sname_k, info in state.get("completed", {}).items():
+        if info.get("split") == "train":
+            ip = args.out / f"{info['index_name']}.index.json"
+            if ip.is_file():
+                live_rows = json.loads(ip.read_text(encoding="utf-8"))
+                h_live = sum(r["n"] for r in live_rows) / 360000.0
+                info["clips"] = len(live_rows)
+                info["hours"] = round(h_live, 3)
+                src_k = info["source"]
+                live_hours[src_k] = round(live_hours.get(src_k, 0.0) + h_live, 3)
+    state["hours_by_source"] = live_hours
     dev_fps = load_dev_8grams(args.dev_indexes)
 
     def current_dev_fps_digest() -> str:
@@ -274,7 +431,9 @@ def main():
         for item in plan:
             sname = item["shard_name"]
             src = item["source"]
-            if item["split"] == "train" and state["hours_by_source"].get(src, 0.0) >= item["target_hours"]:
+            # Always process/re-screen already-completed shards BEFORE checking target_hours so newly added dev splits
+            # screen previously completed train shards and update retained hours accurately.
+            if sname not in state["completed"] and item["split"] == "train" and state["hours_by_source"].get(src, 0.0) >= item["target_hours"]:
                 continue
 
             expected_cfg = {
@@ -289,11 +448,42 @@ def main():
             if sname in state["completed"]:
                 prev = state["completed"][sname]
                 prev_cfg = prev.get("config")
+                # Allow safe incremental dev-set expansion: if ONLY dev_fps_digest changed on a completed train shard,
+                # re-screen that existing shard against current dev_fps and compact KD atomically before skipping!
+                if (
+                    item["split"] == "train"
+                    and isinstance(prev_cfg, dict)
+                    and {k: v for k, v in prev_cfg.items() if k != "dev_fps_digest"}
+                    == {k: v for k, v in expected_cfg.items() if k != "dev_fps_digest"}
+                    and prev_cfg.get("dev_fps_digest") != expected_cfg["dev_fps_digest"]
+                ):
+                    idx_p = args.out / f"{prev['index_name']}.index.json"
+                    rows_old = json.loads(idx_p.read_text(encoding="utf-8"))
+                    kept = [r for r in rows_old if not (build_ngram_fingerprints([r.get("text", "")]) & dev_fps)]
+                    removed = len(rows_old) - len(kept)
+                    if removed > 0:
+                        comp = compact_kd_shard_after_filter(args.out, prev["index_name"], kept)
+                        if prev.get("kd_extracted") and not comp.get("emptied"):
+                            verify_kd_shard(args.out, prev["index_name"], require_full_coverage=True)
+                        new_h = sum(r["n"] for r in kept) / 360000.0
+                        old_h = float(prev.get("hours", 0.0))
+                        prev["clips"] = len(kept)
+                        prev["hours"] = round(new_h, 3)
+                        prev["leaked_8gram_removed"] = int(prev.get("leaked_8gram_removed", 0)) + removed
+                        state["hours_by_source"][src] = round(max(0.0, state["hours_by_source"].get(src, 0.0) - old_h + new_h), 3)
+                    prev["config"] = expected_cfg
+                    state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    print(f"[skip+rescreen] {sname}: removed={removed} new 8-gram overlaps", flush=True)
+                    continue
                 if prev_cfg != expected_cfg:
                     raise SystemExit(
                         f"Existing completed shard {sname!r} has incompatible preparation settings "
                         f"({prev_cfg} != {expected_cfg}); refusing stale reuse."
                     )
+                if item["split"] == "dev":
+                    # Make sure skipped dev shard fingerprints are also in dev_fps!
+                    dev_rows = json.loads((args.out / f"{prev['index_name']}.index.json").read_text(encoding="utf-8"))
+                    dev_fps.update(build_ngram_fingerprints([r.get("text", "") for r in dev_rows]))
                 print(f"[skip] already completed shard {sname}", flush=True)
                 continue
 
@@ -329,6 +519,7 @@ def main():
                     "--corpus", src,
                     "--lang", "fr",
                     "--text-col", item["text_col"],
+                    "--audio-col", item["audio_col"],
                     "--force-split", item["split"],
                     "--compact",
                     "--min-free-gb", str(args.min_free_gb),
@@ -351,7 +542,8 @@ def main():
                 kd_rep = None
                 if teacher is not None and item["split"] == "train":
                     kd_rep = extract_kd_shard_from_granite(
-                        teacher, [tmp_pq], args.out, idx_name, args.pca, min_free_gb=args.min_free_gb,
+                        teacher, [tmp_pq], args.out, idx_name, args.pca,
+                        min_free_gb=args.min_free_gb, audio_col=item["audio_col"],
                     )
                     verify_kd_shard(args.out, idx_name, require_full_coverage=True)
 
@@ -382,7 +574,7 @@ def main():
             teacher.close()
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
-    for src_key, target_h in [("mls_fr", args.mls_hours), ("voxpopuli_fr", args.voxpopuli_hours)]:
+    for src_key, target_h in train_requests:
         if target_h > 0:
             got_h = state["hours_by_source"].get(src_key, 0.0)
             if got_h < target_h:
@@ -392,6 +584,11 @@ def main():
     if train_shards:
         compute_combined_stats(args.out, train_shards)
         print(f"[stats] wrote combined stats.json over {len(train_shards)} train shards; total feats={dir_size_gb(args.out):.2f} GiB", flush=True)
+
+    if args.build_openslr28_noise:
+        build_openslr28_noise_bank(
+            args.out, max_hours=args.max_noise_hours, min_free_gb=args.min_free_gb, max_feats_gb=args.max_feats_gb
+        )
 
 
 if __name__ == "__main__":

@@ -174,7 +174,18 @@ class GraniteTeacher:
         self._handles.clear()
 
 
-def _iter_parquet_audio_by_id(parquet_paths: list[Path], wanted_ids: set[str]):
+def _extract_row_id(row: dict) -> str:
+    if row.get("id") is not None:
+        return str(row["id"])
+    if row.get("audio_id") is not None:
+        return str(row["audio_id"])
+    if row.get("sentence_id") is not None:
+        spk = row.get("speaker_id")
+        return f"{spk}_{row['sentence_id']}" if spk is not None else str(row["sentence_id"])
+    return ""
+
+
+def _iter_parquet_audio_by_id(parquet_paths: list[Path], wanted_ids: set[str], *, audio_col: str = "audio"):
     import pyarrow.parquet as pq
 
     for p in parquet_paths:
@@ -182,17 +193,18 @@ def _iter_parquet_audio_by_id(parquet_paths: list[Path], wanted_ids: set[str]):
         for fp in files:
             pf = pq.ParquetFile(fp)
             names = set(pf.schema_arrow.names)
-            id_cols = [c for c in ("id", "audio_id") if c in names]
-            if not id_cols:
-                raise ValueError(f"No id or audio_id column in {fp}; columns={sorted(names)}")
-            cols = id_cols + ["audio"]
+            id_cols = [c for c in ("id", "audio_id", "sentence_id", "speaker_id") if c in names]
+            if not any(c in names for c in ("id", "audio_id", "sentence_id")):
+                raise ValueError(f"No id, audio_id, or sentence_id column in {fp}; columns={sorted(names)}")
+            if audio_col not in names:
+                raise ValueError(f"Audio column {audio_col!r} not found in {fp}; columns={sorted(names)}")
+            cols = id_cols + [audio_col]
             for batch in pf.iter_batches(batch_size=64, columns=cols):
                 for row in batch.to_pylist():
-                    # Match train/prepare.py exact per-row fallback: id if non-null else audio_id.
-                    raw_id = row.get("id") if row.get("id") is not None else row.get("audio_id", "")
-                    cid = str(raw_id)
+                    cid = _extract_row_id(row)
                     if cid in wanted_ids:
-                        yield cid, row["audio"]["bytes"]
+                        val = row[audio_col]
+                        yield cid, (val["bytes"] if isinstance(val, dict) else val)
 
 
 def fit_pca_from_granite(
@@ -205,6 +217,7 @@ def fit_pca_from_granite(
     seed: int = 0,
     scale_floor: float = DEFAULT_SCALE_FLOOR,
     min_free_gb: float = 50.0,
+    audio_col: str = "audio",
 ) -> dict:
     """Fit 256-D French PCA directly from Granite 5.0 forward hooks (streaming, zero .npy dumps)."""
     check_free_disk_gb(out_path, min_free_gb)
@@ -225,7 +238,7 @@ def fit_pca_from_granite(
     accs = {layer: OnlinePCA(teacher.hidden_size) for layer in teacher.layers}
     clips_seen = 0
     t0 = time.time()
-    for cid, blob in _iter_parquet_audio_by_id(parquet_paths, chosen_ids):
+    for cid, blob in _iter_parquet_audio_by_id(parquet_paths, chosen_ids, audio_col=audio_col):
         wave = decode_wav_16k(blob)
         states = teacher.extract_wave(wave)
         max_tn = n_by_id[cid] // 8
@@ -277,18 +290,43 @@ def extract_kd_shard_from_granite(
     *,
     min_free_gb: float = 50.0,
     fail_on_saturation: bool = True,
+    audio_col: str = "audio",
 ) -> dict:
     """Stream-extract Granite KD uint8 shards directly to .tmp files and atomically rename (low RAM & disk)."""
+    idx_path = data_dir / f"{name}.index.json"
+    items = json.loads(idx_path.read_text(encoding="utf-8"))
+    wanted_ids = {str(it["id"]) for it in items}
+    wave_iter = (
+        (cid, decode_wav_16k(blob))
+        for cid, blob in _iter_parquet_audio_by_id(parquet_paths, wanted_ids, audio_col=audio_col)
+    )
+    return extract_kd_from_wave_iter(
+        teacher,
+        wave_iter,
+        data_dir,
+        name,
+        pca_path,
+        min_free_gb=min_free_gb,
+        fail_on_saturation=fail_on_saturation,
+    )
+
+
+def extract_kd_from_wave_iter(
+    teacher: GraniteTeacher,
+    wave_iter,
+    data_dir: Path,
+    name: str,
+    pca_path: Path,
+    *,
+    min_free_gb: float = 50.0,
+    fail_on_saturation: bool = True,
+) -> dict:
+    """Stream-extract Granite KD uint8 shards from any (clip_id, wave_16k) iterator atomically."""
     check_free_disk_gb(data_dir, min_free_gb)
     idx_path = data_dir / f"{name}.index.json"
     items = json.loads(idx_path.read_text(encoding="utf-8"))
     pca = np.load(pca_path)
-    wanted_ids = {str(it["id"]) for it in items}
 
-    # Build lookup from Parquet audio bytes lazily (streaming per shard into tmp binary files per layer,
-    # keeping exact clip ordering matching `items` via in-memory map ONLY for clips in this shard if small,
-    # or writing in Parquet encounter order and reordering index offsets cleanly!).
-    # Writing in Parquet encounter order and mapping `id -> (toff, tn)` uses O(1) RAM regardless of shard size!
     tmp_files = {layer: data_dir / f"{name}.t{layer}.u8.tmp" for layer in teacher.layers}
     handles = {layer: tmp_files[layer].open("wb") for layer in teacher.layers}
     sat_totals = {layer: {"at_0": 0, "at_255": 0, "total": 0} for layer in teacher.layers}
@@ -299,10 +337,9 @@ def extract_kd_shard_from_granite(
     t0 = time.time()
 
     try:
-        for cid, blob in _iter_parquet_audio_by_id(parquet_paths, wanted_ids):
-            if cid in offsets_by_id:
+        for cid, wave in wave_iter:
+            if cid not in n_by_id or cid in offsets_by_id:
                 continue
-            wave = decode_wav_16k(blob)
             states = teacher.extract_wave(wave)
             max_tn = n_by_id[cid] // 8
             tn = min(max_tn, *(int(states[l].shape[0]) for l in teacher.layers))
@@ -384,6 +421,103 @@ def extract_kd_shard_from_granite(
         "layers": layer_report,
         "sha256": hashes,
     }
+
+
+def compact_kd_shard_after_filter(
+    data_dir: Path,
+    name: str,
+    kept_items: list[dict],
+    *,
+    layers: tuple[int, ...] = KD_LAYERS,
+) -> dict:
+    """Re-pack NAME.t{L}.u8 and NAME.index.json contiguously with crash-recoverable backup/commit."""
+    idx_path = data_dir / f"{name}.index.json"
+    layer_paths = {layer: data_dir / f"{name}.t{layer}.u8" for layer in layers}
+    pending_marker = data_dir / f"{name}.kd_compact.pending"
+
+    # Recover cleanly if a previous compaction crashed mid-commit while backups still exist.
+    if pending_marker.exists():
+        for layer, p in layer_paths.items():
+            bak = p.with_suffix(p.suffix + ".bak")
+            if bak.is_file():
+                os.replace(bak, p)
+        idx_bak = idx_path.with_suffix(idx_path.suffix + ".bak")
+        if idx_bak.is_file():
+            os.replace(idx_bak, idx_path)
+        pending_marker.unlink(missing_ok=True)
+
+    # P2 guard: if filtering emptied the shard, remove stale KD files cleanly instead of writing 0-byte mmap traps.
+    if not kept_items:
+        for p in layer_paths.values():
+            p.unlink(missing_ok=True)
+        atomic_write_text(idx_path, "[]")
+        return {"name": name, "clips": 0, "kd_compacted": True, "emptied": True, "total_rows": 0}
+
+    has_kd = all(p.is_file() and p.stat().st_size > 0 for p in layer_paths.values()) and all(
+        "toff" in it and "tn" in it for it in kept_items
+    )
+    if not has_kd:
+        atomic_write_text(idx_path, json.dumps(kept_items, ensure_ascii=False))
+        return {"name": name, "clips": len(kept_items), "kd_compacted": False, "emptied": False}
+
+    mmaps = {layer: np.memmap(p, dtype=np.uint8, mode="r").reshape(-1, KD_DIMS) for layer, p in layer_paths.items()}
+    tmp_files = {layer: data_dir / f"{name}.t{layer}.u8.compact.tmp" for layer in layers}
+    idx_tmp = data_dir / f"{name}.index.json.compact.tmp"
+    handles = {layer: tmp_files[layer].open("wb") for layer in layers}
+    new_items = []
+    new_off = 0
+    try:
+        for it in kept_items:
+            old_off, tn = int(it["toff"]), int(it["tn"])
+            for layer in layers:
+                handles[layer].write(mmaps[layer][old_off : old_off + tn].tobytes())
+            rec = dict(it)
+            rec["toff"] = new_off
+            rec["tn"] = tn
+            new_items.append(rec)
+            new_off += tn
+    except Exception:
+        for h in handles.values():
+            h.close()
+        for p in tmp_files.values():
+            p.unlink(missing_ok=True)
+        raise
+    finally:
+        for h in handles.values():
+            if not h.closed:
+                h.close()
+        mmaps.clear()
+
+    idx_tmp.write_text(json.dumps(new_items, ensure_ascii=False), encoding="utf-8")
+    # Stage recoverable backups before swapping live layer + index files as one generation.
+    baks = []
+    try:
+        pending_marker.write_text("in_progress\n", encoding="utf-8")
+        for layer, p in layer_paths.items():
+            bak = p.with_suffix(p.suffix + ".bak")
+            os.replace(p, bak)
+            baks.append((bak, p))
+        idx_bak = idx_path.with_suffix(idx_path.suffix + ".bak")
+        if idx_path.is_file():
+            os.replace(idx_path, idx_bak)
+            baks.append((idx_bak, idx_path))
+        for layer, p in layer_paths.items():
+            os.replace(tmp_files[layer], p)
+        os.replace(idx_tmp, idx_path)
+    except Exception:
+        for bak, orig in baks:
+            if bak.is_file():
+                os.replace(bak, orig)
+        for p in tmp_files.values():
+            p.unlink(missing_ok=True)
+        idx_tmp.unlink(missing_ok=True)
+        pending_marker.unlink(missing_ok=True)
+        raise
+    finally:
+        for bak, _ in baks:
+            bak.unlink(missing_ok=True)
+        pending_marker.unlink(missing_ok=True)
+    return {"name": name, "clips": len(new_items), "kd_compacted": True, "emptied": False, "total_rows": new_off}
 
 
 def sha256_file(path: Path) -> str:
@@ -634,6 +768,15 @@ def verify_kd_shard(
 
     saturation = {}
     for layer, p in layer_files.items():
+        if p.stat().st_size == 0:
+            saturation[str(layer)] = {
+                "rows": 0,
+                "at_0": 0,
+                "at_255": 0,
+                "saturation_rate": 0.0,
+                "within_threshold": True,
+            }
+            continue
         arr = np.memmap(p, dtype=np.uint8, mode="r").reshape(-1, KD_DIMS)
         at_0 = int((arr == 0).sum())
         at_255 = int((arr == 255).sum())

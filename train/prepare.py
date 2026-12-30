@@ -40,6 +40,18 @@ from tiny_eco.text_fr import CONTRACT_VERSION, normalise_fr
 _FR_DIACRITICS = frozenset("éèêëàâæçîïôœùûüÿ")
 
 
+def extract_row_id(row: dict) -> str:
+    """Shared deterministic row ID extraction across MLS, VoxPopuli, VibraVox, and custom Parquets."""
+    if row.get("id") is not None:
+        return str(row["id"])
+    if row.get("audio_id") is not None:
+        return str(row["audio_id"])
+    if row.get("sentence_id") is not None:
+        spk = row.get("speaker_id")
+        return f"{spk}_{row['sentence_id']}" if spk is not None else str(row["sentence_id"])
+    return ""
+
+
 def _find_corrupt_chapters(files, text_col="text", min_rows=5, min_accent_ratio=0.5):
     """Detect LibriVox/MLS chapters whose UTF-8 French diacritics were stripped (<50% accented rows)."""
     from collections import defaultdict
@@ -60,14 +72,16 @@ def _find_corrupt_chapters(files, text_col="text", min_rows=5, min_accent_ratio=
     return {k for k, (tot, acc) in stats.items() if tot >= min_rows and (acc / tot) < min_accent_ratio}
 
 
-def rows(files, default_split=None, force_split=None, corpus_name="default", text_col="text"):
+def rows(files, default_split=None, force_split=None, corpus_name="default", text_col="text", audio_col="audio"):
     for path in files:
         pf = pq.ParquetFile(path)
         names = set(pf.schema_arrow.names)
         if text_col not in names:
             raise ValueError(f"Column {text_col!r} not found in {path}; available: {sorted(names)}")
-        wanted = [text_col, "audio"]
-        for opt in ("id", "audio_id", "split", "corpus", "speaker_id", "chapter_id", "original_path", "begin_time", "end_time"):
+        if audio_col not in names:
+            raise ValueError(f"Audio column {audio_col!r} not found in {path}; available: {sorted(names)}")
+        wanted = [text_col, audio_col]
+        for opt in ("id", "audio_id", "sentence_id", "split", "corpus", "speaker_id", "chapter_id", "original_path", "begin_time", "end_time"):
             if opt in names and opt not in wanted:
                 wanted.append(opt)
         for batch in pf.iter_batches(batch_size=64, columns=wanted):
@@ -78,7 +92,7 @@ def rows(files, default_split=None, force_split=None, corpus_name="default", tex
                     if raw_split is not None and str(raw_split).strip():
                         existing = route_split(raw_split)
                         if existing != force_split:
-                            raise ValueError(f"Row {row.get('id') or row.get('audio_id')!r} has split={raw_split!r} conflicting with --force-split {force_split!r}")
+                            raise ValueError(f"Row {extract_row_id(row)!r} has split={raw_split!r} conflicting with --force-split {force_split!r}")
                     routed = force_split
                 else:
                     routed = route_split(raw_split, default_split=default_split)
@@ -86,12 +100,14 @@ def rows(files, default_split=None, force_split=None, corpus_name="default", tex
                 chap_id = str(row["chapter_id"]) if row.get("chapter_id") is not None else None
                 start_ms = int(round(row["begin_time"] * 1000)) if row.get("begin_time") is not None else None
                 end_ms = int(round(row["end_time"] * 1000)) if row.get("end_time") is not None else None
-                uid = row.get("id") if row.get("id") is not None else row.get("audio_id", "")
+                uid = extract_row_id(row)
+                audio_val = row[audio_col]
+                blob = audio_val["bytes"] if isinstance(audio_val, dict) else audio_val
                 yield (
-                    str(uid),
+                    uid,
                     row[text_col],
                     routed,
-                    row["audio"]["bytes"],
+                    blob,
                     row.get("corpus") or corpus_name,
                     str(row["speaker_id"]) if row.get("speaker_id") is not None else None,
                     str(rec_id) if rec_id is not None else None,
@@ -174,6 +190,14 @@ def work(job):
         g = gcd(sr, SAMPLE_RATE)
         wave = resample_poly(wave, SAMPLE_RATE // g, sr // g).astype(np.float32)
     mel = log_mel(wave).astype(np.float16)
+    if len(mel) < 8:
+        return {
+            **base_prov,
+            **meta,
+            "status": "REJECTED",
+            "reason": "audio_too_short_lt_80ms",
+            "mel": None,
+        }
     return {
         **base_prov,
         "target": target,
@@ -193,6 +217,7 @@ def main():
     ap.add_argument("--corpus", help="corpus label for reporting (default: --name)")
     ap.add_argument("--lang", choices=["en", "fr"], default="en")
     ap.add_argument("--text-col", default="text", help="Parquet text column name (e.g. 'text', 'transcript', 'raw_transcription')")
+    ap.add_argument("--audio-col", default="audio", help="Parquet audio column name (e.g. 'audio', 'audio.headset_microphone')")
     ap.add_argument("--allow-extended-latin", action="store_true", help="with --lang fr, permit documented proper-noun Latin extensions")
     ap.add_argument("--default-split", choices=["train"], default=None, help="explicit train-only declaration when input has no split column")
     ap.add_argument("--force-split", choices=["train", "dev", "test"], default=None, help="explicit split for pre-split Hugging Face Parquet files lacking a split column")
@@ -280,6 +305,7 @@ def main():
             force_split=args.force_split,
             corpus_name=corpus_default,
             text_col=args.text_col,
+            audio_col=args.audio_col,
         )
     )
 
