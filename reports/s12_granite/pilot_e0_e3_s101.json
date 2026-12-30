@@ -1,0 +1,189 @@
+{
+  "schema": "paired-e0-e3-v1",
+  "data": "feats/pilot",
+  "train": [
+    "mls9h_clean"
+  ],
+  "dev": [
+    "mlsdev-dev",
+    "fleursval-dev"
+  ],
+  "tokenizer": "feats/pilot/bpe256-36bc2a85.model",
+  "steps": 600,
+  "batch_frames": 36000,
+  "seed": 101,
+  "device": "mps",
+  "note": "E1/E3 use differentiated LR (1e-3, head 3x) required for pretrained Conformer transfer; E0/E2 use uniform LR (2e-3) for random init.",
+  "arms": {
+    "E0": {
+      "transfer_en": false,
+      "kd": false,
+      "lr": 0.0025,
+      "lr_mode": "uniform",
+      "elapsed_s": 235.8,
+      "final": {
+        "params_m": 9.79,
+        "steps": 600,
+        "train_minutes": 3.7,
+        "mlsdev-dev": 100.0,
+        "fleursval-dev": 100.0
+      },
+      "log": [
+        {
+          "step": 200,
+          "minutes": 1.1,
+          "loss": 5.518,
+          "mlsdev-dev": 99.96,
+          "fleursval-dev": 100.0
+        },
+        {
+          "step": 400,
+          "minutes": 2.3,
+          "loss": 5.012,
+          "mlsdev-dev": 100.0,
+          "fleursval-dev": 100.0
+        },
+        {
+          "step": 600,
+          "minutes": 3.6,
+          "loss": 4.901,
+          "mlsdev-dev": 100.0,
+          "fleursval-dev": 100.0
+        }
+      ]
+    },
+    "E1": {
+      "transfer_en": true,
+      "kd": false,
+      "lr": 0.001,
+      "lr_mode": "differentiated",
+      "elapsed_s": 257.9,
+      "final": {
+        "params_m": 9.79,
+        "steps": 600,
+        "train_minutes": 3.9,
+        "mlsdev-dev": 58.52,
+        "fleursval-dev": 73.33
+      },
+      "log": [
+        {
+          "step": 200,
+          "minutes": 1.1,
+          "loss": 3.275,
+          "mlsdev-dev": 72.02,
+          "fleursval-dev": 80.94
+        },
+        {
+          "step": 400,
+          "minutes": 2.3,
+          "loss": 2.098,
+          "mlsdev-dev": 61.72,
+          "fleursval-dev": 74.82
+        },
+        {
+          "step": 600,
+          "minutes": 3.6,
+          "loss": 1.861,
+          "mlsdev-dev": 58.52,
+          "fleursval-dev": 73.33
+        }
+      ]
+    },
+    "E2": {
+      "transfer_en": false,
+      "kd": true,
+      "lr": 0.0025,
+      "lr_mode": "uniform",
+      "elapsed_s": 234.9,
+      "final": {
+        "params_m": 9.79,
+        "steps": 600,
+        "train_minutes": 3.7,
+        "mlsdev-dev": 99.93,
+        "fleursval-dev": 100.0
+      },
+      "log": [
+        {
+          "step": 200,
+          "minutes": 1.1,
+          "loss": 5.477,
+          "mlsdev-dev": 100.0,
+          "fleursval-dev": 100.0
+        },
+        {
+          "step": 400,
+          "minutes": 2.3,
+          "loss": 4.924,
+          "mlsdev-dev": 99.92,
+          "fleursval-dev": 99.98
+        },
+        {
+          "step": 600,
+          "minutes": 3.5,
+          "loss": 4.832,
+          "mlsdev-dev": 99.93,
+          "fleursval-dev": 100.0
+        }
+      ]
+    },
+    "E3": {
+      "transfer_en": true,
+      "kd": true,
+      "lr": 0.001,
+      "lr_mode": "differentiated",
+      "elapsed_s": 238.6,
+      "final": {
+        "params_m": 9.79,
+        "steps": 600,
+        "train_minutes": 3.7,
+        "mlsdev-dev": 59.06,
+        "fleursval-dev": 73.43
+      },
+      "log": [
+        {
+          "step": 200,
+          "minutes": 1.1,
+          "loss": 3.297,
+          "mlsdev-dev": 72.53,
+          "fleursval-dev": 81.15
+        },
+        {
+          "step": 400,
+          "minutes": 2.3,
+          "loss": 2.117,
+          "mlsdev-dev": 62.08,
+          "fleursval-dev": 75.24
+        },
+        {
+          "step": 600,
+          "minutes": 3.6,
+          "loss": 1.884,
+          "mlsdev-dev": 59.06,
+          "fleursval-dev": 73.43
+        }
+      ]
+    }
+  },
+  "interaction": {
+    "mlsdev-dev": {
+      "E0": 100.0,
+      "E1": 58.52,
+      "E2": 99.93,
+      "E3": 59.06,
+      "transfer_gain_E1_minus_E0": -41.48,
+      "kd_gain_E2_minus_E0": -0.07,
+      "joint_gain_E3_minus_E0": -40.94,
+      "interaction_E3_m_E2_m_E1_p_E0": 0.61
+    },
+    "fleursval-dev": {
+      "E0": 100.0,
+      "E1": 73.33,
+      "E2": 100.0,
+      "E3": 73.43,
+      "transfer_gain_E1_minus_E0": -26.67,
+      "kd_gain_E2_minus_E0": 0.0,
+      "joint_gain_E3_minus_E0": -26.57,
+      "interaction_E3_m_E2_m_E1_p_E0": 0.1
+    }
+  }
+}

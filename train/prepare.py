@@ -18,7 +18,9 @@ import argparse
 import hashlib
 import io
 import json
+import shutil
 import sys
+import unicodedata
 from math import gcd
 from multiprocessing import Pool
 from pathlib import Path
@@ -30,10 +32,32 @@ from scipy.signal import resample_poly
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tiny_eco.features import SAMPLE_RATE, log_mel
+from tiny_eco.features import SAMPLE_RATE, log_mel, mel_to_u8
 from tiny_eco.partitions import route_split
 from tiny_eco.text import normalise_text
 from tiny_eco.text_fr import CONTRACT_VERSION, normalise_fr
+
+_FR_DIACRITICS = frozenset("éèêëàâæçîïôœùûüÿ")
+
+
+def _find_corrupt_chapters(files, text_col="text", min_rows=5, min_accent_ratio=0.5):
+    """Detect LibriVox/MLS chapters whose UTF-8 French diacritics were stripped (<50% accented rows)."""
+    from collections import defaultdict
+    stats = defaultdict(lambda: [0, 0])
+    for path in files:
+        pf = pq.ParquetFile(path)
+        names = set(pf.schema_arrow.names)
+        if text_col not in names or "chapter_id" not in names:
+            continue
+        cols = [text_col, "chapter_id"] + (["speaker_id"] if "speaker_id" in names else [])
+        for batch in pf.iter_batches(batch_size=256, columns=cols):
+            for row in batch.to_pylist():
+                key = (str(row.get("speaker_id", "")), str(row.get("chapter_id", "")))
+                txt = unicodedata.normalize("NFC", row.get(text_col) or "").lower()
+                stats[key][0] += 1
+                if any(ch in _FR_DIACRITICS for ch in txt):
+                    stats[key][1] += 1
+    return {k for k, (tot, acc) in stats.items() if tot >= min_rows and (acc / tot) < min_accent_ratio}
 
 
 def rows(files, default_split=None, force_split=None, corpus_name="default", text_col="text"):
@@ -43,7 +67,7 @@ def rows(files, default_split=None, force_split=None, corpus_name="default", tex
         if text_col not in names:
             raise ValueError(f"Column {text_col!r} not found in {path}; available: {sorted(names)}")
         wanted = [text_col, "audio"]
-        for opt in ("id", "split", "corpus", "speaker_id", "chapter_id", "original_path", "begin_time", "end_time"):
+        for opt in ("id", "audio_id", "split", "corpus", "speaker_id", "chapter_id", "original_path", "begin_time", "end_time"):
             if opt in names and opt not in wanted:
                 wanted.append(opt)
         for batch in pf.iter_batches(batch_size=64, columns=wanted):
@@ -54,28 +78,31 @@ def rows(files, default_split=None, force_split=None, corpus_name="default", tex
                     if raw_split is not None and str(raw_split).strip():
                         existing = route_split(raw_split)
                         if existing != force_split:
-                            raise ValueError(f"Row {row.get('id')!r} has split={raw_split!r} conflicting with --force-split {force_split!r}")
+                            raise ValueError(f"Row {row.get('id') or row.get('audio_id')!r} has split={raw_split!r} conflicting with --force-split {force_split!r}")
                     routed = force_split
                 else:
                     routed = route_split(raw_split, default_split=default_split)
                 rec_id = row.get("original_path") or row.get("chapter_id")
+                chap_id = str(row["chapter_id"]) if row.get("chapter_id") is not None else None
                 start_ms = int(round(row["begin_time"] * 1000)) if row.get("begin_time") is not None else None
                 end_ms = int(round(row["end_time"] * 1000)) if row.get("end_time") is not None else None
+                uid = row.get("id") if row.get("id") is not None else row.get("audio_id", "")
                 yield (
-                    str(row.get("id", "")),
+                    str(uid),
                     row[text_col],
                     routed,
                     row["audio"]["bytes"],
                     row.get("corpus") or corpus_name,
                     str(row["speaker_id"]) if row.get("speaker_id") is not None else None,
                     str(rec_id) if rec_id is not None else None,
+                    chap_id,
                     start_ms,
                     end_ms,
                 )
 
 
 def work(job):
-    uid, text, split, blob, corpus, speaker_id, source_recording_id, start_ms, end_ms, lang, allow_extended_latin = job
+    uid, text, split, blob, corpus, speaker_id, source_recording_id, chapter_id, start_ms, end_ms, lang, allow_extended_latin = job
     audio_sha256 = hashlib.sha256(blob).hexdigest()
     base_prov = {
         "id": uid,
@@ -83,6 +110,7 @@ def work(job):
         "split": split,
         "speaker_id": speaker_id,
         "source_recording_id": source_recording_id,
+        "chapter_id": chapter_id,
         "start_ms": start_ms,
         "end_ms": end_ms,
         "audio_sha256": audio_sha256,
@@ -169,6 +197,9 @@ def main():
     ap.add_argument("--default-split", choices=["train"], default=None, help="explicit train-only declaration when input has no split column")
     ap.add_argument("--force-split", choices=["train", "dev", "test"], default=None, help="explicit split for pre-split Hugging Face Parquet files lacking a split column")
     ap.add_argument("--provenance-out", help="optional separate JSONL file recording provenance and rejection reasons")
+    ap.add_argument("--compact", action="store_true", help="store log-mel as uint8 (.mel.u8, 50% smaller than float16)")
+    ap.add_argument("--filter-corrupt-chapters", action="store_true", help="reject MLS/LibriVox chapters with <50% accented rows (logged as chapter_diacritic_corruption)")
+    ap.add_argument("--min-free-gb", type=float, default=0.0, help="optional disk safety floor in GiB (0 disables check)")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--stats", action="store_true", help="write stats.json from the training rows only")
     args = ap.parse_args()
@@ -178,6 +209,11 @@ def main():
         files += sorted(p.rglob("*.parquet")) if p.is_dir() else [p]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    if args.min_free_gb > 0:
+        free_gb = shutil.disk_usage(out).free / (1024**3)
+        if free_gb < args.min_free_gb:
+            raise SystemExit(f"Disk safety guard triggered: {free_gb:.2f} GiB free < --min-free-gb {args.min_free_gb:.2f} GiB")
+    corrupt_chapters = _find_corrupt_chapters(files, text_col=args.text_col) if (args.lang == "fr" and args.filter_corrupt_chapters) else set()
     test_out = Path(args.test_out) if args.test_out else None
     if test_out is not None:
         if test_out.resolve() == out.resolve():
@@ -186,6 +222,8 @@ def main():
 
     dirs = {"train": out, "dev": out, "test": test_out}
     names = {"train": args.name, "dev": f"{args.name}-dev", "test": f"{args.name}-test"}
+    mel_ext = ".mel.u8" if args.compact else ".mel.f16"
+    other_ext = ".mel.f16" if args.compact else ".mel.u8"
     handles = {}
     index = {"train": [], "dev": [], "test": []}
     offset = {"train": 0, "dev": 0, "test": 0}
@@ -194,7 +232,13 @@ def main():
         if key == "test" and dirs["test"] is None:
             raise SystemExit("Encountered sealed test split rows without --test-out; pass an isolated --test-out directory.")
         if key not in handles:
-            handles[key] = open(dirs[key] / f"{names[key]}.mel.f16", "wb")
+            conflict = dirs[key] / f"{names[key]}{other_ext}"
+            if conflict.exists():
+                raise SystemExit(
+                    f"Ambiguous mel format for shard {names[key]!r}: {conflict.name} already exists "
+                    f"while writing {mel_ext}. Remove the old shard or choose a new --name."
+                )
+            handles[key] = open(dirs[key] / f"{names[key]}{mel_ext}", "wb")
         return handles[key]
 
     prov_handle = None
@@ -229,8 +273,8 @@ def main():
     corpus_default = args.corpus or args.name
 
     jobs = (
-        (uid, text, split, blob, corpus, spk, rec_id, s_ms, e_ms, args.lang, args.allow_extended_latin)
-        for uid, text, split, blob, corpus, spk, rec_id, s_ms, e_ms in rows(
+        (uid, text, split, blob, corpus, spk, rec_id, chap_id, s_ms, e_ms, args.lang, args.allow_extended_latin)
+        for uid, text, split, blob, corpus, spk, rec_id, chap_id, s_ms, e_ms in rows(
             files,
             default_split=args.default_split,
             force_split=args.force_split,
@@ -249,6 +293,9 @@ def main():
         by_split[key]["total"] += 1
         c_bucket = by_corpus.setdefault(corpus, {"total": 0, "accepted": 0, "rejected": 0})
         c_bucket["total"] += 1
+
+        if key == "train" and corrupt_chapters and (str(item.get("speaker_id") or ""), str(item.get("chapter_id") or "")) in corrupt_chapters:
+            item = {**item, "status": "REVIEW", "reason": "chapter_diacritic_corruption", "mel": None}
 
         if prov_handle is not None:
             prov_rec = {k: v for k, v in item.items() if k not in ("mel", "target")}
@@ -274,7 +321,8 @@ def main():
 
         by_split[key]["accepted"] += 1
         c_bucket["accepted"] += 1
-        get_handle(key).write(mel.tobytes())
+        stored = mel_to_u8(mel) if args.compact else mel
+        get_handle(key).write(stored.tobytes())
         if args.stats and key == "train":
             m = mel.astype(np.float64)
             total, total_sq, count = total + m.sum(0), total_sq + (m**2).sum(0), count + len(m)

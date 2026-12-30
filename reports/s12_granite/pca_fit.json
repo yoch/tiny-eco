@@ -1,0 +1,30 @@
+{
+  "out": "feats/pilot/teacher_pca.npz",
+  "sha256": "d5c08b1b6990c945099034403cfa387bccec5a9881c37b84bd713ae6172737ed",
+  "elapsed_s": 56.3,
+  "schema": "fr-kd-pca-v1",
+  "teacher_repo": "ibm-granite/granite-speech-5.0-470m-turboctc",
+  "teacher_revision": "b8e0718e5b6d70b2e079add8a07c7689c95b89f1",
+  "teacher_weights_sha256": "5b569c3744c42a9172ac976881539926b66176d03fbaaa3c51b5d2960067f6fc",
+  "device": "mps",
+  "dtype": "torch.float16",
+  "batch_size": 1,
+  "dims": 256,
+  "layers": [
+    8,
+    16
+  ],
+  "clips_used": 1086,
+  "hours_used": 4.502,
+  "frames_per_layer": {
+    "8": 202139,
+    "16": 202139
+  },
+  "explained_variance_ratio": {
+    "8": 0.784753,
+    "16": 0.823363
+  },
+  "seed": 42,
+  "scale_floor": 0.0001,
+  "index_sha256": "364428a7256d29bf517a7d13e9c9bfe10ce44f4ed16cb1184f8ff35f8c9abbe0"
+}

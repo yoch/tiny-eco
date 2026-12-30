@@ -1,0 +1,261 @@
+{
+  "ok": true,
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "hardwareConcurrency": 15,
+  "ready": {
+    "type": "ready",
+    "params": 9947502,
+    "bytes": 23516061,
+    "graph": "fp16",
+    "lang": "fr",
+    "profile": "standard",
+    "projectionStats": {
+      "file": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 26,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 1,
+        "probFallbackCalls": 751,
+        "fallbackReasons": {
+          "shortlist_overflow": 751,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      },
+      "live": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 0,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 0,
+        "probFallbackCalls": 0,
+        "fallbackReasons": {
+          "shortlist_overflow": 0,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    }
+  },
+  "loadMs": 714.7000000476837,
+  "fileResults": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "file": "fr_elisions_accents.wav",
+      "is_silence": false,
+      "text": "d'abord qu'elle une est les p passant que le vizir lui avait donné elle les mit sur le feu dans une castro avait de lui pour y firent lorsqu'elle les fut à ses une un côté elle est tourna de l'autre",
+      "seconds": 10,
+      "ms": 160.19999998807907,
+      "rtfx": 62.42197253897708,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 277,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 5272,
+        "probFallbackCalls": 2259,
+        "fallbackReasons": {
+          "shortlist_overflow": 2259,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "file": "fr_oe_liaison.wav",
+      "is_silence": false,
+      "text": "ma chère répondait sultane si le sultan mon maître mais la sujet demain je suis persuadée que vous trouverez la suite de l'histoire du pêcheur en quo plus mer vise que le commencement et incomparable plus lavé",
+      "seconds": 11.84,
+      "ms": 196,
+      "rtfx": 60.40816326530612,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 574,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 11717,
+        "probFallbackCalls": 3810,
+        "fallbackReasons": {
+          "shortlist_overflow": 3810,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "fleurs_val_domain",
+      "file": "fr_fleurs_val.wav",
+      "is_silence": false,
+      "text": "il y a de nombreuse apparut sion social et politiques quelque l'utilisation du système mari passage de l'absolument in courait public an le nationalisme mais la conviction que le pays apparent au peuple et non un seul un gens",
+      "seconds": 14.46,
+      "ms": 245.19999998807907,
+      "rtfx": 58.972267539571796,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 936,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 19807,
+        "probFallbackCalls": 5495,
+        "fallbackReasons": {
+          "shortlist_overflow": 5495,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "silence_3s",
+      "file": "silence_3s.wav",
+      "is_silence": true,
+      "text": "",
+      "seconds": 3,
+      "ms": 43.10000002384186,
+      "rtfx": 69.60556840697156,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 1012,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 19808,
+        "probFallbackCalls": 7794,
+        "fallbackReasons": {
+          "shortlist_overflow": 7794,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    }
+  ],
+  "liveResults": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "file": "fr_elisions_accents.wav",
+      "seconds": 10,
+      "totalMs": 747.6999999880791,
+      "text": "d'avoir qu'elle une les poissons que le vizir lui avait donné elle ai mit sur le feu dans une castro avait de lui pour y firent lorsqu'elle les fut à ses une un côté elle est tourna de l'autre",
+      "chunksCount": 10,
+      "passCount": 15,
+      "p95PassMs": 100.10000002384186,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 691,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 8330,
+        "probFallbackCalls": 8804,
+        "fallbackReasons": {
+          "shortlist_overflow": 8804,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "file": "fr_oe_liaison.wav",
+      "seconds": 11.84,
+      "totalMs": 907.1999999880791,
+      "text": "ma chère répondait sultane si le sultan mon maître mais la sujet demain je suis persuadée que vous trouverez la suite de l'histoire du pêcheur en quo plus mer vise que le commencement et incomparable plus lavé",
+      "chunksCount": 10,
+      "passCount": 17,
+      "p95PassMs": 97.40000003576279,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 1523,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 19458,
+        "probFallbackCalls": 17318,
+        "fallbackReasons": {
+          "shortlist_overflow": 17318,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    }
+  ],
+  "memory": {
+    "usedJSHeapSize": 7045233,
+    "totalJSHeapSize": 7974541
+  },
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.113",
+    "revision": "@d5259508ce2741a8a95a777bc5322901f84ffbf2",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.73"
+  },
+  "modelDir": "runs/s21_45h_final",
+  "localRequestsCount": 34,
+  "serverHitsCount": 34,
+  "hostResolverBlockedExternal": true,
+  "externalRequests": [],
+  "consoleErrors": []
+}

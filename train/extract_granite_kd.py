@@ -13,8 +13,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
+import shutil
+import sys
+import time
+from math import gcd
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +31,359 @@ QUANT_SCALE = 32.0
 QUANT_BIAS = 128.0
 DEFAULT_SCALE_FLOOR = 1e-4
 SATURATION_THRESHOLD = 0.005  # 0.5%
+GRANITE_REPO = "ibm-granite/granite-speech-5.0-470m-turboctc"
+GRANITE_REVISION = "b8e0718e5b6d70b2e079add8a07c7689c95b89f1"
+GRANITE_WEIGHTS_SHA256 = "5b569c3744c42a9172ac976881539926b66176d03fbaaa3c51b5d2960067f6fc"
+SAMPLE_RATE = 16000
+
+
+def check_free_disk_gb(path: Path, min_free_gb: float) -> float:
+    """Abort before writing if free disk space drops below `min_free_gb`."""
+    probe = path if path.exists() else path.parent
+    while not probe.exists() and probe != probe.parent:
+        probe = probe.parent
+    free_gb = shutil.disk_usage(probe).free / (1024**3)
+    if free_gb < min_free_gb:
+        raise SystemExit(f"Disk safety guard triggered: {free_gb:.2f} GiB free < --min-free-gb {min_free_gb:.2f} GiB")
+    return free_gb
+
+
+class OnlinePCA:
+    """Streaming exact float64 covariance accumulator for 256-D PCA with <20 MB RAM and zero disk dumps."""
+
+    def __init__(self, hidden_dim: int = 1024):
+        self.hidden_dim = hidden_dim
+        self.n = 0
+        self.sum_x = np.zeros(hidden_dim, dtype=np.float64)
+        self.sum_xx = np.zeros((hidden_dim, hidden_dim), dtype=np.float64)
+
+    def update(self, frames: np.ndarray) -> None:
+        x = np.asarray(frames, dtype=np.float64)
+        if x.ndim != 2 or x.shape[1] != self.hidden_dim:
+            raise ValueError(f"Expected (T, {self.hidden_dim}), got {x.shape}")
+        if x.shape[0] == 0:
+            return
+        self.n += int(x.shape[0])
+        self.sum_x += x.sum(axis=0)
+        self.sum_xx += x.T @ x
+
+    def finalize(self, *, dims: int = KD_DIMS, scale_floor: float = DEFAULT_SCALE_FLOOR) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+        if self.n < dims:
+            raise ValueError(f"Need at least {dims} frames for PCA, accumulated {self.n}")
+        mean = self.sum_x / self.n
+        cov = (self.sum_xx - self.n * np.outer(mean, mean)) / max(1, self.n - 1)
+        cov = 0.5 * (cov + cov.T)
+        eigvals, eigvecs = np.linalg.eigh(cov)
+        order = np.argsort(eigvals)[::-1]
+        pos_vals = np.maximum(eigvals[order], 0.0)
+        total_var = float(pos_vals.sum())
+        kept_var = float(pos_vals[:dims].sum())
+        explained_ratio = kept_var / total_var if total_var > 0 else 0.0
+
+        top_idx = order[:dims]
+        components = eigvecs[:, top_idx].T.copy()  # (dims, H)
+        for i in range(dims):
+            j = int(np.argmax(np.abs(components[i])))
+            if components[i, j] < 0:
+                components[i] = -components[i]
+        # Exact projected variance along each principal component is its eigenvalue (n-1)/n adjusted for population std
+        var_pop = np.maximum(eigvals[top_idx] * (max(1, self.n - 1) / self.n), 0.0)
+        scale = np.maximum(np.sqrt(var_pop), scale_floor)
+        return mean.astype(np.float32), components.astype(np.float32), scale.astype(np.float32), round(explained_ratio, 6)
+
+
+def decode_wav_16k(blob: bytes) -> np.ndarray:
+    import soundfile as sf
+    from scipy.signal import resample_poly
+
+    wave, sr = sf.read(io.BytesIO(blob), dtype="float32")
+    if wave.ndim > 1:
+        wave = wave.mean(axis=1)
+    if sr != SAMPLE_RATE:
+        g = gcd(sr, SAMPLE_RATE)
+        wave = resample_poly(wave, SAMPLE_RATE // g, sr // g).astype(np.float32)
+    return wave
+
+
+class GraniteTeacher:
+    """Real Granite 5.0 470M TurboCTC wrapper extracting verified 1-indexed block outputs via forward hooks.
+
+    Runs strictly in eval() without gradients at batch_size=1 (ZERO padding leakage).
+    """
+
+    def __init__(self, model_dir: Path, *, layers: tuple[int, ...] = KD_LAYERS, device: str = "auto", allow_unverified: bool = False):
+        import torch
+        from transformers import GraniteSpeech5ForCTC, GraniteSpeech5Processor
+
+        self.model_dir = Path(model_dir)
+        self.layers = tuple(layers)
+        weights_file = self.model_dir / "model.safetensors"
+        self.weights_sha256 = sha256_file(weights_file) if weights_file.is_file() else None
+        self.verified_pinned_teacher = self.weights_sha256 == GRANITE_WEIGHTS_SHA256
+        if not self.verified_pinned_teacher and not allow_unverified:
+            raise ValueError(
+                f"Local teacher weights SHA-256 ({self.weights_sha256}) does not match pinned Apache-2.0 "
+                f"{GRANITE_REPO}@{GRANITE_REVISION} ({GRANITE_WEIGHTS_SHA256}). "
+                "Refusing to claim unverified teacher provenance."
+            )
+        if device == "auto":
+            if torch.cuda.is_available():
+                self.device = torch.device("cuda")
+            elif torch.backends.mps.is_available():
+                self.device = torch.device("mps")
+            else:
+                self.device = torch.device("cpu")
+        else:
+            self.device = torch.device(device)
+        self.dtype = torch.float16 if self.device.type in ("mps", "cuda") else torch.float32
+        self.processor = GraniteSpeech5Processor.from_pretrained(str(self.model_dir))
+        self.model = GraniteSpeech5ForCTC.from_pretrained(str(self.model_dir), dtype=self.dtype).to(self.device).eval()
+        self.model.requires_grad_(False)
+        self.hidden_size = int(self.model.config.encoder_config.hidden_size)
+
+        # Register explicit forward hooks on 0-indexed encoder.layers[L - 1] (verified 0.0 diff vs hidden_states[L]).
+        self._captured: dict[int, np.ndarray] = {}
+        self._handles = []
+        enc_layers = self.model.encoder.layers
+        for layer_1idx in self.layers:
+            if not (1 <= layer_1idx <= len(enc_layers)):
+                raise ValueError(f"Requested Granite layer {layer_1idx} outside 1..{len(enc_layers)}")
+            def _make(l_idx: int):
+                def _hook(_mod, _inp, out):
+                    t = out[0] if isinstance(out, tuple) else out
+                    self._captured[l_idx] = t[0].detach().float().cpu().numpy()
+                return _hook
+            self._handles.append(enc_layers[layer_1idx - 1].register_forward_hook(_make(layer_1idx)))
+
+    def extract_wave(self, wave_16k: np.ndarray) -> dict[int, np.ndarray]:
+        import torch
+
+        self._captured.clear()
+        inputs = self.processor([wave_16k], sampling_rate=SAMPLE_RATE, return_tensors="pt")
+        with torch.no_grad():
+            self.model(
+                input_features=inputs["input_features"].to(device=self.device, dtype=self.dtype),
+                attention_mask=inputs["attention_mask"].to(device=self.device),
+                output_hidden_states=False,
+            )
+        return {layer: self._captured[layer] for layer in self.layers}
+
+    def close(self) -> None:
+        for h in self._handles:
+            h.remove()
+        self._handles.clear()
+
+
+def _iter_parquet_audio_by_id(parquet_paths: list[Path], wanted_ids: set[str]):
+    import pyarrow.parquet as pq
+
+    for p in parquet_paths:
+        files = sorted(p.rglob("*.parquet")) if p.is_dir() else [p]
+        for fp in files:
+            pf = pq.ParquetFile(fp)
+            names = set(pf.schema_arrow.names)
+            id_cols = [c for c in ("id", "audio_id") if c in names]
+            if not id_cols:
+                raise ValueError(f"No id or audio_id column in {fp}; columns={sorted(names)}")
+            cols = id_cols + ["audio"]
+            for batch in pf.iter_batches(batch_size=64, columns=cols):
+                for row in batch.to_pylist():
+                    # Match train/prepare.py exact per-row fallback: id if non-null else audio_id.
+                    raw_id = row.get("id") if row.get("id") is not None else row.get("audio_id", "")
+                    cid = str(raw_id)
+                    if cid in wanted_ids:
+                        yield cid, row["audio"]["bytes"]
+
+
+def fit_pca_from_granite(
+    teacher: GraniteTeacher,
+    parquet_paths: list[Path],
+    index_path: Path,
+    out_path: Path,
+    *,
+    max_hours: float = 20.0,
+    seed: int = 0,
+    scale_floor: float = DEFAULT_SCALE_FLOOR,
+    min_free_gb: float = 50.0,
+) -> dict:
+    """Fit 256-D French PCA directly from Granite 5.0 forward hooks (streaming, zero .npy dumps)."""
+    check_free_disk_gb(out_path, min_free_gb)
+    items = json.loads(index_path.read_text(encoding="utf-8"))
+    rng = np.random.default_rng(seed)
+    order = rng.permutation(len(items)).tolist()
+    chosen_ids: set[str] = set()
+    chosen_hours = 0.0
+    for idx in order:
+        it = items[idx]
+        dur_h = float(it["n"]) / 360000.0
+        if chosen_hours >= max_hours and chosen_ids:
+            break
+        chosen_ids.add(str(it["id"]))
+        chosen_hours += dur_h
+    n_by_id = {str(it["id"]): int(it["n"]) for it in items if str(it["id"]) in chosen_ids}
+
+    accs = {layer: OnlinePCA(teacher.hidden_size) for layer in teacher.layers}
+    clips_seen = 0
+    t0 = time.time()
+    for cid, blob in _iter_parquet_audio_by_id(parquet_paths, chosen_ids):
+        wave = decode_wav_16k(blob)
+        states = teacher.extract_wave(wave)
+        max_tn = n_by_id[cid] // 8
+        for layer in teacher.layers:
+            accs[layer].update(states[layer][:max_tn])
+        clips_seen += 1
+        if clips_seen % 250 == 0:
+            print(f"[pca] {clips_seen}/{len(chosen_ids)} clips ({time.time()-t0:.1f}s)", file=sys.stderr, flush=True)
+
+    if clips_seen != len(chosen_ids):
+        raise ValueError(f"PCA fit matched {clips_seen}/{len(chosen_ids)} clip IDs from {index_path}")
+
+    pca_by_layer = {}
+    explained = {}
+    for layer in teacher.layers:
+        mean, comp, scale, evr = accs[layer].finalize(dims=KD_DIMS, scale_floor=scale_floor)
+        pca_by_layer[layer] = (mean, comp, scale)
+        explained[str(layer)] = evr
+
+    meta = {
+        "schema": "fr-kd-pca-v1",
+        "teacher_repo": GRANITE_REPO if teacher.verified_pinned_teacher else "unverified-local",
+        "teacher_revision": GRANITE_REVISION if teacher.verified_pinned_teacher else "unverified",
+        "teacher_verified_pinned": teacher.verified_pinned_teacher,
+        "teacher_weights_sha256": teacher.weights_sha256,
+        "device": str(teacher.device),
+        "dtype": str(teacher.dtype),
+        "batch_size": 1,
+        "dims": KD_DIMS,
+        "layers": list(teacher.layers),
+        "clips_used": clips_seen,
+        "hours_used": round(chosen_hours, 3),
+        "frames_per_layer": {str(l): accs[l].n for l in teacher.layers},
+        "explained_variance_ratio": explained,
+        "seed": seed,
+        "scale_floor": scale_floor,
+        "index_sha256": sha256_file(index_path),
+    }
+    save_pca(out_path, pca_by_layer, metadata=meta)
+    return {"out": str(out_path), "sha256": sha256_file(out_path), "elapsed_s": round(time.time() - t0, 1), **meta}
+
+
+def extract_kd_shard_from_granite(
+    teacher: GraniteTeacher,
+    parquet_paths: list[Path],
+    data_dir: Path,
+    name: str,
+    pca_path: Path,
+    *,
+    min_free_gb: float = 50.0,
+    fail_on_saturation: bool = True,
+) -> dict:
+    """Stream-extract Granite KD uint8 shards directly to .tmp files and atomically rename (low RAM & disk)."""
+    check_free_disk_gb(data_dir, min_free_gb)
+    idx_path = data_dir / f"{name}.index.json"
+    items = json.loads(idx_path.read_text(encoding="utf-8"))
+    pca = np.load(pca_path)
+    wanted_ids = {str(it["id"]) for it in items}
+
+    # Build lookup from Parquet audio bytes lazily (streaming per shard into tmp binary files per layer,
+    # keeping exact clip ordering matching `items` via in-memory map ONLY for clips in this shard if small,
+    # or writing in Parquet encounter order and reordering index offsets cleanly!).
+    # Writing in Parquet encounter order and mapping `id -> (toff, tn)` uses O(1) RAM regardless of shard size!
+    tmp_files = {layer: data_dir / f"{name}.t{layer}.u8.tmp" for layer in teacher.layers}
+    handles = {layer: tmp_files[layer].open("wb") for layer in teacher.layers}
+    sat_totals = {layer: {"at_0": 0, "at_255": 0, "total": 0} for layer in teacher.layers}
+    n_by_id = {str(it["id"]): int(it["n"]) for it in items}
+    offsets_by_id: dict[str, tuple[int, int]] = {}
+    row_offset = 0
+    clips_seen = 0
+    t0 = time.time()
+
+    try:
+        for cid, blob in _iter_parquet_audio_by_id(parquet_paths, wanted_ids):
+            if cid in offsets_by_id:
+                continue
+            wave = decode_wav_16k(blob)
+            states = teacher.extract_wave(wave)
+            max_tn = n_by_id[cid] // 8
+            tn = min(max_tn, *(int(states[l].shape[0]) for l in teacher.layers))
+            if tn <= 0:
+                raise ValueError(f"Clip {cid!r} produced tn={tn} (n_mel={n_by_id[cid]})")
+            for layer in teacher.layers:
+                q, st = quantize_layer(
+                    states[layer][:tn],
+                    pca[f"mean{layer}"],
+                    pca[f"components{layer}"],
+                    pca[f"scale{layer}"],
+                )
+                handles[layer].write(q.tobytes())
+                sat_totals[layer]["at_0"] += st["at_0"]
+                sat_totals[layer]["at_255"] += st["at_255"]
+                sat_totals[layer]["total"] += int(q.size)
+            offsets_by_id[cid] = (row_offset, tn)
+            row_offset += tn
+            clips_seen += 1
+            if clips_seen % 250 == 0:
+                print(f"[kd:{name}] {clips_seen}/{len(items)} clips ({time.time()-t0:.1f}s)", file=sys.stderr, flush=True)
+    except Exception:
+        for h in handles.values():
+            h.close()
+        for p in tmp_files.values():
+            p.unlink(missing_ok=True)
+        raise
+    finally:
+        for h in handles.values():
+            if not h.closed:
+                h.close()
+
+    if len(offsets_by_id) != len(items):
+        for p in tmp_files.values():
+            p.unlink(missing_ok=True)
+        raise ValueError(f"KD extraction matched {len(offsets_by_id)}/{len(items)} clips for {name}")
+
+    layer_report = {}
+    for layer in teacher.layers:
+        st = sat_totals[layer]
+        rate = (st["at_0"] + st["at_255"]) / max(1, st["total"])
+        layer_report[str(layer)] = {
+            "rows": row_offset,
+            "bytes": tmp_files[layer].stat().st_size,
+            "at_0": st["at_0"],
+            "at_255": st["at_255"],
+            "saturation_rate": round(rate, 6),
+            "exceeds_threshold": rate > SATURATION_THRESHOLD,
+        }
+        if fail_on_saturation and rate > SATURATION_THRESHOLD:
+            for p in tmp_files.values():
+                p.unlink(missing_ok=True)
+            raise ValueError(f"Layer {layer} saturation {rate:.4%} exceeds {SATURATION_THRESHOLD:.2%} threshold")
+
+    updated_index = []
+    for it in items:
+        cid = str(it["id"])
+        toff, tn = offsets_by_id[cid]
+        rec = dict(it)
+        rec["toff"] = toff
+        rec["tn"] = tn
+        updated_index.append(rec)
+
+    hashes = {}
+    for layer in teacher.layers:
+        final_p = data_dir / f"{name}.t{layer}.u8"
+        os.replace(tmp_files[layer], final_p)
+        hashes[final_p.name] = sha256_file(final_p)
+    atomic_write_text(idx_path, json.dumps(updated_index, ensure_ascii=False))
+    hashes[idx_path.name] = sha256_file(idx_path)
+
+    return {
+        "name": name,
+        "clips": len(updated_index),
+        "total_teacher_rows": row_offset,
+        "elapsed_s": round(time.time() - t0, 1),
+        "teacher_weights_sha256": teacher.weights_sha256,
+        "pca_sha256": sha256_file(pca_path),
+        "layers": layer_report,
+        "sha256": hashes,
+    }
 
 
 def sha256_file(path: Path) -> str:
@@ -315,11 +673,30 @@ def main():
     p_fit.add_argument("--seed", type=int, default=0)
     p_fit.add_argument("--scale-floor", type=float, default=DEFAULT_SCALE_FLOOR)
 
-    p_tr = sub.add_parser("transform", help="Project & quantize Granite teacher states (requires mounted teacher or .npz states)")
+    p_tr = sub.add_parser("transform", help="Project & quantize Granite teacher states (from pre-extracted .npz states)")
     p_tr.add_argument("--data", required=True, type=Path)
     p_tr.add_argument("--name", required=True)
     p_tr.add_argument("--pca", required=True, type=Path)
     p_tr.add_argument("--states-npz", required=True, type=Path, help="NPZ holding layer8_i / layer16_i arrays per clip")
+
+    p_gfit = sub.add_parser("granite-fit", help="Stream-fit French 256-D PCA directly from Granite 5.0 470M TurboCTC")
+    p_gfit.add_argument("--teacher", required=True, type=Path, help="Local Granite 5.0 directory")
+    p_gfit.add_argument("--parquet", nargs="+", required=True, type=Path)
+    p_gfit.add_argument("--index", required=True, type=Path)
+    p_gfit.add_argument("--out", required=True, type=Path)
+    p_gfit.add_argument("--max-hours", type=float, default=20.0)
+    p_gfit.add_argument("--seed", type=int, default=0)
+    p_gfit.add_argument("--device", default="auto")
+    p_gfit.add_argument("--min-free-gb", type=float, default=50.0)
+
+    p_gext = sub.add_parser("granite-extract", help="Stream-extract Granite KD t8/t16 uint8 shards from Parquet audio")
+    p_gext.add_argument("--teacher", required=True, type=Path, help="Local Granite 5.0 directory")
+    p_gext.add_argument("--parquet", nargs="+", required=True, type=Path)
+    p_gext.add_argument("--data", required=True, type=Path)
+    p_gext.add_argument("--name", required=True)
+    p_gext.add_argument("--pca", required=True, type=Path)
+    p_gext.add_argument("--device", default="auto")
+    p_gext.add_argument("--min-free-gb", type=float, default=50.0)
 
     args = ap.parse_args()
     if args.mode == "verify":
@@ -342,6 +719,27 @@ def main():
         }
         rep = write_kd_shard(args.data, args.name, items, hidden, args.pca)
         print(json.dumps(rep, ensure_ascii=False, indent=2))
+    elif args.mode == "granite-fit":
+        teacher = GraniteTeacher(args.teacher, device=args.device)
+        try:
+            rep = fit_pca_from_granite(
+                teacher, args.parquet, args.index, args.out,
+                max_hours=args.max_hours, seed=args.seed, min_free_gb=args.min_free_gb,
+            )
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+        finally:
+            teacher.close()
+    elif args.mode == "granite-extract":
+        teacher = GraniteTeacher(args.teacher, device=args.device)
+        try:
+            rep = extract_kd_shard_from_granite(
+                teacher, args.parquet, args.data, args.name, args.pca,
+                min_free_gb=args.min_free_gb,
+            )
+            ver = verify_kd_shard(args.data, args.name, require_full_coverage=True)
+            print(json.dumps({"extract": rep, "verify": ver}, ensure_ascii=False, indent=2))
+        finally:
+            teacher.close()
 
 
 if __name__ == "__main__":

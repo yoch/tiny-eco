@@ -9,9 +9,9 @@ S06,P0,S01+S02,Étude tokenizer,quantiles réels MLS 9h -> MLS dev + FLEURS val 
 S07,P0,S03+S06,Lexique et C0,table réelle KenLM vérifiée (20k marches 0 écart >1u; 0 mismatch JS),FAIT_PILOTE_9H
 S08,P1,S07,C32,table C32 + C0-reduced réelles KenLM vérifiées (10k marches 0 écart; 0 mismatch JS),FAIT_PILOTE_9H
 S11,P0,S02,Transfert,audit réel tiny-eco.pt (536/536 clés 99.58% V=256 / 99.37% V=384),FAIT
-S12,P0,S02,Granite PCA,masques couverture et saturation (contrat validé; Granite non téléchargé),PARTIEL_SANS_ENSEIGNANT
+S12,P0,S02,Granite PCA,PCA 256-D FR réelle (78.5%/82.3% var) + KD 9h+44.5h (sat 0.069%/0.075% <= 0.5%) + verify 100%,FAIT
 S13,P0,S04+S07+S11+S12,Pilote 5–10 h,Overfit 0% + reprise + 9h (52.28% MLS dev) + export FP32/FP16 + Node/Chrome 159 hors ligne verts,FAIT
-S21,P0,S13,E0 à E3,coûts et courbes appariées,A_FAIRE
+S21,P0,S13,E0 à E3,9h E0-E3 + 44.5h multi-domaines streaming (E3 KD Granite bat E1 sur 3/3 dev: 47.05/59.52/38.01% WER) + paquet 23.52 Mo vert,EN_COURS_45H_E1_VS_E3
 S22,P1,S21+S05+S08,Ablations et Oracle,rapport de sélection,A_FAIRE
 S31,P1,S22,1000 h et minage,audit qualité et coût,A_FAIRE
 S32,P2,S31,4000 h ou plus,décision justifiée,A_FAIRE

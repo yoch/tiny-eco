@@ -1,0 +1,14 @@
+{
+  "clips": 50,
+  "mel_mae": 0.03571,
+  "mel_max_err": 0.07812,
+  "u8_clipped_low_rate": 4e-06,
+  "u8_clipped_high_rate": 0.0,
+  "exact_text_match": 25,
+  "fp16_mel_wer_pct": 60.356,
+  "u8_mel_wer_pct": 60.316,
+  "wer_delta_pp": -0.04,
+  "fp16_mel_cer_pct": 26.293,
+  "u8_mel_cer_pct": 26.227,
+  "storage_saving_ratio": 0.5
+}

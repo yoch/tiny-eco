@@ -480,7 +480,12 @@ def main():
     )
     opt = torch.optim.AdamW(adam_groups, lr=args.lr, betas=(0.9, 0.98))
     # The teacher heads get an optimizer of their own, so a run without them can be continued with them.
-    kd_opt = torch.optim.AdamW(kd_heads.parameters(), lr=args.lr, betas=(0.9, 0.98), weight_decay=0.0) if args.kd else None
+    # Under differentiated LR transfer, give fresh random kd_heads the same 3.0x multiplier as the fresh CTC head.
+    kd_mult = 3.0 if args.lr_mode == "differentiated" else 1.0
+    kd_opt = (
+        torch.optim.AdamW([{"params": list(kd_heads.parameters()), "lr": args.lr * kd_mult, "lr_mult": kd_mult, "weight_decay": 0.0}], lr=args.lr, betas=(0.9, 0.98))
+        if args.kd else None
+    )
     if matrix_named:
         from tiny_eco.transfer import layerwise_lr_multiplier
         muon_buckets: dict[float, list[torch.nn.Parameter]] = {}
@@ -538,6 +543,8 @@ def main():
         if kd_heads is not None and "kd_heads" in state:
             kd_heads.load_state_dict(state["kd_heads"])
             kd_opt.load_state_dict(state["kd_opt"])
+            for g in kd_opt.param_groups:
+                g["lr_mult"] = kd_mult
         if args.steps and args.steps != total_steps:
             # A new length for the rest of the run: the schedule is stretched or shortened to end there.
             print(f"run length changed from {total_steps} to {args.steps} steps", flush=True)

@@ -1,0 +1,152 @@
+{
+  "schema": "paired-e0-e3-v1",
+  "data": "feats/s2_fr",
+  "train": [
+    "mls_fr_s00",
+    "voxpopuli_fr_s00:2"
+  ],
+  "dev": [
+    "mlsdev-dev",
+    "fleursval-dev",
+    "voxpopuli_dev_00-dev"
+  ],
+  "tokenizer": "feats/s2_fr/bpe256-36bc2a85.model",
+  "steps": 1500,
+  "batch_frames": 40000,
+  "seed": 101,
+  "device": "mps",
+  "note": "E1/E3 use differentiated LR (1e-3, head 3x) required for pretrained Conformer transfer; E0/E2 use uniform LR (2e-3) for random init.",
+  "arms": {
+    "E1": {
+      "transfer_en": true,
+      "kd": false,
+      "lr": 0.001,
+      "lr_mode": "differentiated",
+      "elapsed_s": 738.3,
+      "final": {
+        "params_m": 9.79,
+        "steps": 1500,
+        "train_minutes": 11.9,
+        "mlsdev-dev": 48.55,
+        "fleursval-dev": 61.29,
+        "voxpopuli_dev_00-dev": 39.52
+      },
+      "log": [
+        {
+          "step": 300,
+          "minutes": 2.0,
+          "loss": 2.47,
+          "mlsdev-dev": 68.86,
+          "fleursval-dev": 78.66,
+          "voxpopuli_dev_00-dev": 64.3
+        },
+        {
+          "step": 600,
+          "minutes": 4.6,
+          "loss": 1.765,
+          "mlsdev-dev": 56.98,
+          "fleursval-dev": 68.59,
+          "voxpopuli_dev_00-dev": 49.52
+        },
+        {
+          "step": 900,
+          "minutes": 6.9,
+          "loss": 1.547,
+          "mlsdev-dev": 51.65,
+          "fleursval-dev": 63.34,
+          "voxpopuli_dev_00-dev": 43.65
+        },
+        {
+          "step": 1200,
+          "minutes": 9.2,
+          "loss": 1.41,
+          "mlsdev-dev": 49.5,
+          "fleursval-dev": 61.64,
+          "voxpopuli_dev_00-dev": 40.53
+        },
+        {
+          "step": 1500,
+          "minutes": 11.7,
+          "loss": 1.454,
+          "mlsdev-dev": 48.55,
+          "fleursval-dev": 61.29,
+          "voxpopuli_dev_00-dev": 39.52
+        }
+      ]
+    },
+    "E3": {
+      "transfer_en": true,
+      "kd": true,
+      "lr": 0.001,
+      "lr_mode": "differentiated",
+      "elapsed_s": 717.9,
+      "final": {
+        "params_m": 9.79,
+        "steps": 1500,
+        "train_minutes": 11.6,
+        "mlsdev-dev": 47.05,
+        "fleursval-dev": 59.52,
+        "voxpopuli_dev_00-dev": 38.01
+      },
+      "log": [
+        {
+          "step": 300,
+          "minutes": 1.9,
+          "loss": 2.425,
+          "mlsdev-dev": 67.87,
+          "fleursval-dev": 78.36,
+          "voxpopuli_dev_00-dev": 62.9
+        },
+        {
+          "step": 600,
+          "minutes": 4.3,
+          "loss": 1.725,
+          "mlsdev-dev": 55.77,
+          "fleursval-dev": 68.19,
+          "voxpopuli_dev_00-dev": 48.4
+        },
+        {
+          "step": 900,
+          "minutes": 6.6,
+          "loss": 1.507,
+          "mlsdev-dev": 50.35,
+          "fleursval-dev": 61.85,
+          "voxpopuli_dev_00-dev": 42.22
+        },
+        {
+          "step": 1200,
+          "minutes": 8.9,
+          "loss": 1.373,
+          "mlsdev-dev": 48.08,
+          "fleursval-dev": 60.15,
+          "voxpopuli_dev_00-dev": 39.1
+        },
+        {
+          "step": 1500,
+          "minutes": 11.3,
+          "loss": 1.417,
+          "mlsdev-dev": 47.05,
+          "fleursval-dev": 59.52,
+          "voxpopuli_dev_00-dev": 38.01
+        }
+      ]
+    }
+  },
+  "interaction": {
+    "mlsdev-dev": {
+      "E1": 48.55,
+      "E3": 47.05,
+      "kd_on_transfer_gain_E3_minus_E1": -1.5
+    },
+    "fleursval-dev": {
+      "E1": 61.29,
+      "E3": 59.52,
+      "kd_on_transfer_gain_E3_minus_E1": -1.77
+    },
+    "voxpopuli_dev_00-dev": {
+      "E1": 39.52,
+      "E3": 38.01,
+      "kd_on_transfer_gain_E3_minus_E1": -1.51
+    }
+  }
+}

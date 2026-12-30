@@ -1,0 +1,57 @@
+{
+  "extract": {
+    "name": "mls9h_clean",
+    "clips": 2153,
+    "total_teacher_rows": 401743,
+    "elapsed_s": 100.2,
+    "teacher_weights_sha256": "5b569c3744c42a9172ac976881539926b66176d03fbaaa3c51b5d2960067f6fc",
+    "pca_sha256": "d5c08b1b6990c945099034403cfa387bccec5a9881c37b84bd713ae6172737ed",
+    "layers": {
+      "8": {
+        "rows": 401743,
+        "bytes": 102846208,
+        "at_0": 34699,
+        "at_255": 36191,
+        "saturation_rate": 0.000689,
+        "exceeds_threshold": false
+      },
+      "16": {
+        "rows": 401743,
+        "bytes": 102846208,
+        "at_0": 34171,
+        "at_255": 42783,
+        "saturation_rate": 0.000748,
+        "exceeds_threshold": false
+      }
+    },
+    "sha256": {
+      "mls9h_clean.t8.u8": "a7bb88f601c322c034ffb54afbdcdc4a732c488777a65168cbaeaef61d5b0b8e",
+      "mls9h_clean.t16.u8": "ab3b0b635819bb90a98f9a802f4be558ec38f4b89c66092c4600b937953021bd",
+      "mls9h_clean.index.json": "1794c9db54b2dc9b5223ad97a3816f310f4b6edb03d8729e77608e68742cec49"
+    }
+  },
+  "verify": {
+    "ok": true,
+    "name": "mls9h_clean",
+    "clips": 2153,
+    "covered_clips": 2153,
+    "coverage_ratio": 1.0,
+    "total_rows": 401743,
+    "saturation": {
+      "8": {
+        "rows": 401743,
+        "at_0": 34699,
+        "at_255": 36191,
+        "saturation_rate": 0.000689,
+        "within_threshold": true
+      },
+      "16": {
+        "rows": 401743,
+        "at_0": 34171,
+        "at_255": 42783,
+        "saturation_rate": 0.000748,
+        "within_threshold": true
+      }
+    }
+  }
+}

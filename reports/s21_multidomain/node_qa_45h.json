@@ -1,0 +1,211 @@
+{
+  "ok": true,
+  "environment": {
+    "node": "v26.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "threads": 1
+  },
+  "bundle_sizes": {
+    "assets": {
+      "model.json": 6147,
+      "fp16_onnx": 20019381,
+      "fp32_onnx": 39591732,
+      "head.bin": 557568,
+      "words.tsv.gz": 86592,
+      "context.bin": 2807428,
+      "context_ids.u16le": 45092,
+      "tokenizer": 3474
+    },
+    "simd_wasm_bytes": 1446,
+    "ort_web_engine_bytes": 14927315,
+    "standard_fp16_model_assets_bytes": 23523654,
+    "under_35mb_target": true,
+    "total_with_ort_engine_bytes": 38450969
+  },
+  "core_bundle_sizes": null,
+  "load_ms": {
+    "fp16_cold": 657.6,
+    "fp32_cold": 478.8
+  },
+  "projection_stats": {
+    "simd_enabled": {
+      "file": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 1514,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 30350,
+        "probFallbackCalls": 10810,
+        "fallbackReasons": {
+          "shortlist_overflow": 10810,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      },
+      "live": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 2270,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 27498,
+        "probFallbackCalls": 27765,
+        "fallbackReasons": {
+          "shortlist_overflow": 27765,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    "simd_disabled": {
+      "file": {
+        "mode": "scalar-js",
+        "abi": null,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": null,
+        "fallbackReason": "simd_disabled",
+        "projectSimdCalls": 0,
+        "projectScalarCalls": 910,
+        "probSimdCalls": 0,
+        "probFallbackCalls": 24550,
+        "fallbackReasons": {
+          "shortlist_overflow": 0,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 24550
+        }
+      },
+      "live": {
+        "mode": "scalar-js",
+        "abi": null,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": null,
+        "fallbackReason": "simd_disabled",
+        "projectSimdCalls": 0,
+        "projectScalarCalls": 1035,
+        "probSimdCalls": 0,
+        "probFallbackCalls": 25792,
+        "fallbackReasons": {
+          "shortlist_overflow": 0,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 25792
+        }
+      }
+    }
+  },
+  "file_checks": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "duration_s": 10,
+      "ref_raw": "d'abord qu'elle eut nettoyé les poissons que le vizir lui avait donnés elle les mit sur le feu dans une casserole avec de l'huile pour les frire lorsqu'elle les crut assez cuits d'un côté elle les tourna de l'autre",
+      "fp16_text": "d'abord qu'elle une est les p passant que le vizir lui avait donné elle les mit sur le feu dans une castro avait de lui pour y firent lorsqu'elle les fut à ses une un côté elle est tourna de l'autre",
+      "fp32_text": "d'abord qu'elle une est les p passant que le vizir lui avait donné elle les mit sur le feu dans une castro avait de lui pour y firent lorsqu'elle les fut à ses une un côté elle est tourna de l'autre",
+      "fp16_equals_fp32": true,
+      "no_context_text": "d'abord qu'elle une étrier les poussant que le vizir lui avait donné elle les mit sur le feu dans une castro avait de lui pour y firent lorsqu'elle les fut à ses une un côté elle est tourna de l'autre",
+      "no_simd_text": "d'abord qu'elle une est les p passant que le vizir lui avait donné elle les mit sur le feu dans une castro avait de lui pour y firent lorsqu'elle les fut à ses une un côté elle est tourna de l'autre",
+      "simd_equals_scalar": true,
+      "core_text": "d'avbor qu'elle uneétri les p passant que le vizir lui avait donné elle les mit sur le feu dans une casrole avait de lui pour y frir lorsqu'elle é fut à sesp une un côté elle est tourna de l'autre",
+      "fp16_ms": 173.4,
+      "fp16_rtfx": 57.68,
+      "fp32_ms": 160.3,
+      "fp32_rtfx": 62.37
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "duration_s": 11.84,
+      "ref_raw": "ma chère soeur répondit la sultane si le sultan mon maître me laisse vivre jusqu'à demain je suis persuadée que vous trouverez la suite de l'histoire du pêcheur encore plus merveilleuse que le commencement et incomparablement plus agréable",
+      "fp16_text": "ma chère répondait sultane si le sultan mon maître mais la sujet demain je suis persuadée que vous trouverez la suite de l'histoire du pêcheur en quo plus mer vise que le commencement et incomparable plus lavé",
+      "fp32_text": "ma chère répondait sultane si le sultan mon maître mais la sujet demain je suis persuadée que vous trouverez la suite de l'histoire du pêcheur en quo plus mer vise que le commencement et incomparable plus lavé",
+      "fp16_equals_fp32": true,
+      "no_context_text": "ma chère répondit sultane si le sultan au maître mais la sujet demain je suis persuadée que vous trouverez la suite de l'histoire du pêcheur en quand plus mer vise que le commencement et incomparable plus à ville",
+      "no_simd_text": "ma chère répondait sultane si le sultan mon maître mais la sujet demain je suis persuadée que vous trouverez la suite de l'histoire du pêcheur en quo plus mer vise que le commencement et incomparable plus lavé",
+      "simd_equals_scalar": true,
+      "core_text": "ma charère répondz sultane si le sulan au maître mais la sugieque demain je suis persuadée que vous trouverrez la suite de l'histoi du pêcheur en qu'o plus meur vieuse que le commencement et incompérablement plus av vérable",
+      "fp16_ms": 241.8,
+      "fp16_rtfx": 48.96,
+      "fp32_ms": 242.4,
+      "fp32_rtfx": 48.85
+    },
+    {
+      "name": "fleurs_val_domain",
+      "duration_s": 14.46,
+      "ref_raw": "Il y a de nombreuses répercussions sociales et politiques telles que l'utilisation du système métrique, le passage de l'absolutisme au républicanisme, le nationalisme et la conviction que le pays appartient au peuple et non à un seul dirigeant.",
+      "fp16_text": "il y a de nombreuse apparut sion social et politiques quelque l'utilisation du système mari passage de l'absolument in courait public an le nationalisme mais la conviction que le pays apparent au peuple et non un seul un gens",
+      "fp32_text": "il y a de nombreuse apparut sion social et politiques quelque l'utilisation du système mari passage de l'absolument in courait public an le nationalisme mais la conviction que le pays apparent au peuple et non un seul un gens",
+      "fp16_equals_fp32": true,
+      "no_context_text": "il y a de nombreuse apparut sion social et politiques l'utilisation du système mari passage de l'absolument cour est public an le nationalisme mais la conviction que le pays apparent au peuple et non un seul un gens",
+      "no_simd_text": "il y a de nombreuse apparut sion social et politiques quelque l'utilisation du système mari passage de l'absolument in courait public an le nationalisme mais la conviction que le pays apparent au peuple et non un seul un gens",
+      "simd_equals_scalar": true,
+      "core_text": "il y a de nombreus apperution social et politiqueses l'utilisation du système maérique passage de l'obsolutismement cor ré publicanisme le nationalme mais la conviction que le pays appartant au peuple et non un seu ingent",
+      "fp16_ms": 302.2,
+      "fp16_rtfx": 47.85,
+      "fp32_ms": 304,
+      "fp32_rtfx": 47.57
+    }
+  ],
+  "silence_check": {
+    "fp16": "",
+    "core": "",
+    "passed": true
+  },
+  "invalid_sr_check": {
+    "rejected": true,
+    "message": "if (format.channels !== 1 || format.rate !== 16000) throw new Error(`Audio must be 16 kHz mono; this file is ${format.rate} Hz with ${format.channels} channel(s). Try: ffmpeg -i in -ac 1 -ar 16000 out.wav`);"
+  },
+  "nbest_check": {
+    "segments": 1,
+    "fileTop1": "d'abord qu'elle une est les p passant que le vizir lui avait donné elle les mit sur le feu dans une castro avait de lui pour y firent lorsqu'elle les fut à ses une un côté elle est tourna de l'autre",
+    "diagnosticTop1": "d'abord qu'elle une est les p passant que le vizir lui avait donné elle les mit sur le feu dans une castro avait de lui pour y firent lorsqu'elle les fut à ses une un côté elle est tourna de l'autre",
+    "effectiveK": 8,
+    "cli_effectiveK": 4
+  },
+  "live_checks": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "duration_s": 10,
+      "live_ms": 1664.6,
+      "live_text": "d'avoir qu'elle une les poissons que le vizir lui avait donné elle ai mit sur le feu dans une castro avait de lui pour y firent lorsqu'elle les fut à ses une un côté elle est tourna de l'autre",
+      "non_empty": true,
+      "simd_equals_scalar": true
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "duration_s": 11.84,
+      "live_ms": 2003.9,
+      "live_text": "ma chère répondait sultane si le sultan mon maître mais la sujet demain je suis persuadée que vous trouverez la suite de l'histoire du pêcheur en quo plus mer vise que le commencement et incomparable plus lavé",
+      "non_empty": true,
+      "simd_equals_scalar": null
+    }
+  ],
+  "cli_checks": {
+    "file_matches_api": true,
+    "live_non_empty": true
+  },
+  "memory_rss_mb": 657.7
+}
