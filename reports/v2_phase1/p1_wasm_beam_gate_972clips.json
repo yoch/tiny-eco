@@ -1,0 +1,171 @@
+{
+  "schema": "tiny-eco-fr-p1-wasm-beam-gate-v1",
+  "model": "runs/s2_200h_final",
+  "graph": "fp16",
+  "total_clips": 972,
+  "exact_top1_matches": 972,
+  "exact_top1_parity_pct": 100,
+  "beam_exact_matches": 972,
+  "overall_decode_speedup": 3.28,
+  "overall_beam_speedup": 3.64,
+  "overall_js_total_rtfx": 78.14,
+  "overall_wasm_total_rtfx": 98.25,
+  "live_mode_exact_match": true,
+  "nbest_top1_match": true,
+  "nbest_count_match": true,
+  "go_gate_pass": true,
+  "wasm_beam_memory_mib": 42.69,
+  "wasm_beam_stats": {
+    "mode": "wasm-beam-f32x4",
+    "abi": 1,
+    "wasmCalls": 1963,
+    "fallbackCalls": 0,
+    "initHeapBytes": 23135648,
+    "ctx_cache_hits": 6578281,
+    "ctx_cache_misses": 108363
+  },
+  "memory": {
+    "baseline": {
+      "rss_mib": 28.41,
+      "heap_used_mib": 11.38,
+      "external_mib": 4.71,
+      "array_buffers_mib": 2.61
+    },
+    "after_ort_load": {
+      "rss_mib": 210.61,
+      "heap_used_mib": 10.28,
+      "external_mib": 51.71,
+      "array_buffers_mib": 49.56
+    },
+    "after_wasm_reader_load": {
+      "rss_mib": 284.43,
+      "heap_used_mib": 23.58,
+      "external_mib": 47.98,
+      "array_buffers_mib": 44.37
+    },
+    "end": {
+      "rss_mib": 536.01,
+      "heap_used_mib": 98.21,
+      "external_mib": 73.09,
+      "array_buffers_mib": 69.3
+    },
+    "peak_rss_mib": 536.01,
+    "incremental_rss_mib": 507.6
+  },
+  "duration_profiles": {
+    "5s": {
+      "audio_s": 5.12,
+      "steps": 128,
+      "encoder_ms": 64.21,
+      "js_decode_ms": 15.39,
+      "wasm_decode_ms": 4.01,
+      "decode_speedup": 3.84,
+      "js_total_rtfx": 64.32,
+      "wasm_total_rtfx": 75.05,
+      "text_exact_match": true
+    },
+    "15s": {
+      "audio_s": 15.56,
+      "steps": 389,
+      "encoder_ms": 146.46,
+      "js_decode_ms": 55.21,
+      "wasm_decode_ms": 14.23,
+      "decode_speedup": 3.88,
+      "js_total_rtfx": 77.15,
+      "wasm_total_rtfx": 96.83,
+      "text_exact_match": true
+    },
+    "30s": {
+      "audio_s": 30.4,
+      "steps": 760,
+      "encoder_ms": 314.3,
+      "js_decode_ms": 101.47,
+      "wasm_decode_ms": 26.68,
+      "decode_speedup": 3.8,
+      "js_total_rtfx": 73.12,
+      "wasm_total_rtfx": 89.16,
+      "text_exact_match": true
+    }
+  },
+  "by_split": {
+    "fleursval-dev": {
+      "clips": 200,
+      "exact_matches": 200,
+      "beam_exact_matches": 200,
+      "audio_s": 1982.84,
+      "encoder_rtfx": 113.13,
+      "js_decode_ms": 8271.4,
+      "wasm_decode_ms": 2950.9,
+      "decode_speedup": 2.8,
+      "beam_speedup": 3.91,
+      "js_total_rtfx": 76.86,
+      "wasm_total_rtfx": 96.83
+    },
+    "mlsdev-dev": {
+      "clips": 200,
+      "exact_matches": 200,
+      "beam_exact_matches": 200,
+      "audio_s": 3030.5,
+      "encoder_rtfx": 108.38,
+      "js_decode_ms": 10759.1,
+      "wasm_decode_ms": 3227.6,
+      "decode_speedup": 3.33,
+      "beam_speedup": 3.59,
+      "js_total_rtfx": 78.27,
+      "wasm_total_rtfx": 97.17
+    },
+    "voxpopuli_dev_00-dev": {
+      "clips": 200,
+      "exact_matches": 200,
+      "beam_exact_matches": 200,
+      "audio_s": 1973.37,
+      "encoder_rtfx": 108.98,
+      "js_decode_ms": 7177.8,
+      "wasm_decode_ms": 2040.1,
+      "decode_speedup": 3.52,
+      "beam_speedup": 3.52,
+      "js_total_rtfx": 78.04,
+      "wasm_total_rtfx": 97.94
+    },
+    "cv_fr_dev-dev": {
+      "clips": 200,
+      "exact_matches": 200,
+      "beam_exact_matches": 200,
+      "audio_s": 900.9,
+      "encoder_rtfx": 115.58,
+      "js_decode_ms": 3397.4,
+      "wasm_decode_ms": 926.8,
+      "decode_speedup": 3.67,
+      "beam_speedup": 3.51,
+      "js_total_rtfx": 80.49,
+      "wasm_total_rtfx": 103.29
+    },
+    "vibravox_noisy_dev_00-dev": {
+      "clips": 66,
+      "exact_matches": 66,
+      "beam_exact_matches": 66,
+      "audio_s": 312.19,
+      "encoder_rtfx": 115.45,
+      "js_decode_ms": 1220.1,
+      "wasm_decode_ms": 326,
+      "decode_speedup": 3.74,
+      "beam_speedup": 3.7,
+      "js_total_rtfx": 79.55,
+      "wasm_total_rtfx": 103.03
+    },
+    "vibravox_clean_dev_00-dev": {
+      "clips": 106,
+      "exact_matches": 106,
+      "beam_exact_matches": 106,
+      "audio_s": 494,
+      "encoder_rtfx": 112.23,
+      "js_decode_ms": 1932.5,
+      "wasm_decode_ms": 516.8,
+      "decode_speedup": 3.74,
+      "beam_speedup": 3.63,
+      "js_total_rtfx": 77.99,
+      "wasm_total_rtfx": 100.44
+    }
+  },
+  "mismatches": []
+}

@@ -1,0 +1,171 @@
+{
+  "schema": "tiny-eco-fr-s2-frozen-manifest-v1",
+  "created_at": "2026-12-30T12:34:14.212Z",
+  "model_dir": "runs/s2_200h_final",
+  "lang": "fr",
+  "profile": "standard",
+  "vocab": 256,
+  "head": {
+    "file": "head.bin",
+    "bytes": 557568,
+    "parameters": 139392,
+    "k": 2,
+    "groups": 32,
+    "no_sound_score": 0.75,
+    "row_size": 160,
+    "tensors": [
+      {
+        "name": "enc.weight",
+        "shape": [
+          192,
+          160
+        ],
+        "offset": 0
+      },
+      {
+        "name": "enc.bias",
+        "shape": [
+          192
+        ],
+        "offset": 30720
+      },
+      {
+        "name": "out.weight",
+        "shape": [
+          256,
+          192
+        ],
+        "offset": 30912
+      },
+      {
+        "name": "out.bias",
+        "shape": [
+          256
+        ],
+        "offset": 80064
+      },
+      {
+        "name": "flag.weight",
+        "shape": [
+          2,
+          192
+        ],
+        "offset": 80320
+      },
+      {
+        "name": "emb.weight",
+        "shape": [
+          256,
+          128
+        ],
+        "offset": 80704
+      },
+      {
+        "name": "ctx.weight",
+        "shape": [
+          128,
+          4,
+          2
+        ],
+        "offset": 113472
+      },
+      {
+        "name": "ctx.bias",
+        "shape": [
+          128
+        ],
+        "offset": 114496
+      },
+      {
+        "name": "dec.weight",
+        "shape": [
+          192,
+          128
+        ],
+        "offset": 114624
+      },
+      {
+        "name": "dec.bias",
+        "shape": [
+          192
+        ],
+        "offset": 139200
+      }
+    ]
+  },
+  "words_settings": {
+    "file": "words.tsv.gz",
+    "bytes": 577520,
+    "sha256": "60e7bfa4ecedabffe177b70ae0819d3c0582311b8d52f3016ff5aa44fdbf194f",
+    "words": 131637,
+    "alpha": 0.4,
+    "beta": 0,
+    "beam": 16,
+    "prune": 12,
+    "token_min": 0.001,
+    "max_tokens": 8,
+    "skip_blank": 0.995,
+    "margin": 2
+  },
+  "context_settings": {
+    "file": "context.bin",
+    "bytes": 9999960,
+    "sha256": "bea0f639c08879f2cc94b6137a494aa1ab67309c8ab0512b6dd15e48b93d3620",
+    "weight": 0.2,
+    "word_cost": -0.5,
+    "unlisted": -5,
+    "partial": -5,
+    "width": 16,
+    "prune": 12
+  },
+  "assets": {
+    "model.json": {
+      "bytes": 6633,
+      "sha256": "d246e7075b2637b76de49af6dcb6d84b337ee00ea79bc8487b93d0d33d137bed"
+    },
+    "tiny-eco.onnx": {
+      "bytes": 39591732,
+      "sha256": "ba4dc61d96d38ab3791b337e5ded751a74e18355e348b96def608b5529214399"
+    },
+    "tiny-eco.fp16.onnx": {
+      "bytes": 20019381,
+      "sha256": "9948d6468adbc7832a60bd8dcd9e5c596d3176d99ef5b95ae5291903c226a0b1"
+    },
+    "tiny-eco.int8.onnx": {
+      "bytes": 14700084,
+      "sha256": "93541546d39f3c31e501cce6464736a631cfdb999a317358a476c2986ee79c2c"
+    },
+    "head.bin": {
+      "bytes": 557568,
+      "sha256": "511c4bb6a7b01bc33156e56711aa6013401731a21fdee0f22cc40d5832c8ca46"
+    },
+    "words.tsv.gz": {
+      "bytes": 577520,
+      "sha256": "60e7bfa4ecedabffe177b70ae0819d3c0582311b8d52f3016ff5aa44fdbf194f"
+    },
+    "context.bin": {
+      "bytes": 9999960,
+      "sha256": "bea0f639c08879f2cc94b6137a494aa1ab67309c8ab0512b6dd15e48b93d3620"
+    },
+    "context_ids.u16le": {
+      "bytes": 263274,
+      "sha256": "a118afa68fc38472497eee2f2ab283c56247bac2bd28f38db4347fb9856b7476"
+    },
+    "bpe256-8e290e8c.model": {
+      "bytes": 3342,
+      "sha256": "8e290e8c7436bc41e50eb8de1bf2420947af9ef319ab15b994d3fbf3a1735b89"
+    }
+  },
+  "fp16_standard_assets_bytes": 31427678,
+  "int8_standard_assets_bytes": 26108381,
+  "baseline_s2_6domains_972clips": {
+    "greedy_ctc": 29.328,
+    "head2_greedy": 30.651,
+    "head2_beam_w3_nolm": 28.678,
+    "head2_beam_w16_nolm": 28.591,
+    "head2_wordlist_w3": 24.035,
+    "head2_wordlist_w16": 23.955,
+    "head2_c0_beam_only": 21.627,
+    "head2_c0": 21.066
+  }
+}

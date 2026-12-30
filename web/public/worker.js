@@ -22,8 +22,9 @@ import { FilePrefixHead } from "./js/file_prefix.mjs";
 import { LivePrefixReader } from "./js/live_prefix.mjs";
 import { LiveCaptions } from "./js/live.js";
 import { exactProjection, attachScalarFallbackStats, wasmFilenameForVocab } from "./js/head_projection.mjs";
+import { attachWasmBeam } from "./js/beam_decoder.mjs";
 import { WordContext } from "./js/word_context.mjs";
-import { CliticDisplayStream } from "./js/text_fr.mjs";
+import { acousticToLexical, CliticDisplayStream } from "./js/text_fr.mjs";
 import { Punctuator, LiveWriter, readPieces } from "./tittle/tittle.js";
 
 ort.env.wasm.wasmPaths = new URL("./vendor/ort/", import.meta.url).href;
@@ -122,6 +123,14 @@ async function load() {
           const compiled = await WebAssembly.compile(wasmBytes);
           exactProjection(fileHead.prefix, compiled);
           exactProjection(liveHead, compiled);
+          if (context && fetched.context) {
+            const beamResp = await fetch(new URL("./js/beam_decoder.wasm", import.meta.url));
+            if (beamResp.ok) {
+              const beamMod = await WebAssembly.compile(await beamResp.arrayBuffer());
+              const sharedBeam = attachWasmBeam(fileHead.prefix, beamMod, fetched.context.buffer, { useHead: true, acousticToLexical, dictationHead: fileHead });
+              attachWasmBeam(liveHead, beamMod, fetched.context.buffer, { useHead: true, acousticToLexical, sharedBeam });
+            }
+          }
         } catch (err) {
           if (err instanceof WebAssembly.CompileError) {
             attachScalarFallbackStats(fileHead.prefix, "simd_unavailable");

@@ -17,6 +17,258 @@ import unicodedata
 from dataclasses import asdict, dataclass
 
 CONTRACT_VERSION = "fr-v1"
+CONTRACT_VERSION_NUM = "fr-v1+num"
+
+_FR_UNITS = (
+    "", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf",
+    "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize",
+    "dix-sept", "dix-huit", "dix-neuf",
+)
+_FR_TENS = {2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante"}
+_FR_MONTHS = (
+    "", "janvier", "février", "mars", "avril", "mai", "juin",
+    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+)
+_ROMAN_CENTURY = {
+    "i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8,
+    "ix": 9, "x": 10, "xi": 11, "xii": 12, "xiii": 13, "xiv": 14, "xv": 15,
+    "xvi": 16, "xvii": 17, "xviii": 18, "xix": 19, "xx": 20, "xxi": 21,
+}
+
+
+def _fr_below_100(n: int, *, final: bool = True) -> str:
+    if n < 20:
+        return _FR_UNITS[n]
+    t, u = divmod(n, 10)
+    if t < 7:
+        if u == 0:
+            return _FR_TENS[t]
+        if u == 1:
+            return f"{_FR_TENS[t]} et un"
+        return f"{_FR_TENS[t]}-{_FR_UNITS[u]}"
+    if t == 7:
+        if u == 1:
+            return "soixante et onze"
+        return f"soixante-{_FR_UNITS[10 + u]}"
+    if n == 80:
+        return "quatre-vingts" if final else "quatre-vingt"
+    return f"quatre-vingt-{_FR_UNITS[n - 80]}"
+
+
+def _fr_below_1000(n: int, *, final: bool = True) -> str:
+    h, rem = divmod(n, 100)
+    if h == 0:
+        return _fr_below_100(rem, final=final)
+    head = "cent" if h == 1 else f"{_FR_UNITS[h]} cent" + ("s" if (rem == 0 and final) else "")
+    if rem == 0:
+        return head
+    return f"{head} {_fr_below_100(rem, final=final)}"
+
+
+def int_to_fr(n: int) -> str:
+    """Convert non-negative integer (< 10^12) to standard French words."""
+    if n < 0 or n >= 10**12:
+        raise ValueError(f"int_to_fr out of range: {n}")
+    if n == 0:
+        return "zéro"
+    parts: list[str] = []
+    billions, rem = divmod(n, 10**9)
+    if billions:
+        parts.append(f"{_fr_below_1000(billions, final=True)} milliard{'s' if billions > 1 else ''}")
+    millions, rem = divmod(rem, 10**6)
+    if millions:
+        parts.append(f"{_fr_below_1000(millions, final=True)} million{'s' if millions > 1 else ''}")
+    thousands, rem = divmod(rem, 10**3)
+    if thousands:
+        parts.append("mille" if thousands == 1 else f"{_fr_below_1000(thousands, final=False)} mille")
+    if rem:
+        parts.append(_fr_below_1000(rem, final=True))
+    return " ".join(parts)
+
+
+def ordinal_to_fr(n: int, *, feminine: bool = False) -> str:
+    """Convert positive integer (< 10^9) to standard French ordinal word."""
+    if n < 1 or n >= 10**9:
+        raise ValueError(f"ordinal_to_fr out of range: {n}")
+    if n == 1:
+        return "première" if feminine else "premier"
+    base = int_to_fr(n)
+    if base.endswith("s"):
+        base = base[:-1]
+    if base.endswith("e"):
+        base = base[:-1]
+    elif base.endswith("cinq"):
+        base = base + "u"
+    elif base.endswith("neuf"):
+        base = base[:-1] + "v"
+    return base + "ième"
+
+
+def _verbalise_digits_str(int_part: str, frac_part: str | None = None, *, neg: bool = False) -> str | None:
+    if len(int_part) > 12:
+        return None
+    val = int(int_part)
+    if len(int_part) > 1 and int_part[0] == "0":
+        # Leading zero code (e.g. "06" -> "zéro six")
+        zeros = 0
+        while zeros < len(int_part) and int_part[zeros] == "0":
+            zeros += 1
+        rest = int_part[zeros:]
+        if not rest:
+            int_words = " ".join(["zéro"] * zeros)
+        else:
+            int_words = " ".join(["zéro"] * zeros) + " " + int_to_fr(int(rest))
+    else:
+        int_words = int_to_fr(val)
+    if frac_part is not None:
+        if len(frac_part) > 9:
+            return None
+        zeros = 0
+        while zeros < len(frac_part) and frac_part[zeros] == "0":
+            zeros += 1
+        rest = frac_part[zeros:]
+        if not rest:
+            frac_words = " ".join(["zéro"] * zeros)
+        elif zeros > 0:
+            frac_words = " ".join(["zéro"] * zeros) + " " + int_to_fr(int(rest))
+        else:
+            frac_words = int_to_fr(int(rest))
+        body = f"{int_words} virgule {frac_words}"
+    else:
+        body = int_words
+    return f"moins {body}" if neg else body
+
+
+_GROUPED_THOUSANDS_RE = re.compile(r"(?<!\d)(\d{1,3}(?:[\u00a0\u202f ]\d{3})+)(?!\d)")
+_ROMAN_CENTURY_RE = re.compile(
+    r"\b(xxi|xx|xix|xviii|xvii|xvi|xv|xiv|xiii|xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i)(?:ème|eme|e)\s+(siècles?)\b"
+)
+_DATE_RE = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
+_TIME_RE = re.compile(r"\b(\d{1,2})\s*h(?:\s*(\d{2}))?(?=$|[\s.,;:!?)\]»\"'])")
+_PREFIX_CURR_RE = re.compile(r"(€|\$|£)\s*(\d+(?:[,.]\d+)?)")
+_SUFFIX_UNIT_RE = re.compile(
+    r"(^|[\s(\[«\"'])(-)?(\d+)(?:([,.])(\d+))?\s*(%|€|\$|£|°c|°|km/h|km|cm|mm|kg|m)(?=$|[\s.,;:!?)\]»\"'])"
+)
+_ORDINAL_RE = re.compile(r"\b(\d+)(er|ère|re|ème|eme|e)\b")
+_RANGE_RE = re.compile(r"\b(\d+)-(\d+)\b")
+_NUMBER_RE = re.compile(r"(^|[\s(\[«\"'])(-)?(\d+)(?:([,.])(\d+))?(?=$|[\s.,;:!?)\]»\"'/-])")
+
+
+def verbalise_fr_numbers(text: str) -> tuple[str, bool]:
+    """Deterministically verbalise French numbers, dates, times, ordinals, percentages, currencies and units.
+
+    Expects lowercase NFC text (after apostrophe/hyphen harmonisation). Returns (new_text, changed).
+    """
+    orig = text
+    s = _GROUPED_THOUSANDS_RE.sub(lambda m: re.sub(r"[\u00a0\u202f ]", "", m.group(1)), text)
+
+    def _repl_century(m: re.Match) -> str:
+        n = _ROMAN_CENTURY[m.group(1)]
+        return f"{ordinal_to_fr(n)} {m.group(2)}"
+
+    s = _ROMAN_CENTURY_RE.sub(_repl_century, s)
+
+    def _repl_date(m: re.Match) -> str:
+        d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if not (1 <= d <= 31 and 1 <= mo <= 12):
+            return m.group(0)
+        day_w = "premier" if d == 1 else int_to_fr(d)
+        return f"{day_w} {_FR_MONTHS[mo]} {int_to_fr(y)}"
+
+    s = _DATE_RE.sub(_repl_date, s)
+
+    def _repl_time(m: re.Match) -> str:
+        h = int(m.group(1))
+        mi = int(m.group(2)) if m.group(2) is not None else None
+        if h > 23 or (mi is not None and mi > 59):
+            return m.group(0)
+        h_w = "une heure" if h == 1 else ("zéro heure" if h == 0 else f"{int_to_fr(h)} heures")
+        if mi is None or mi == 0:
+            return h_w
+        return f"{h_w} {int_to_fr(mi)}"
+
+    s = _TIME_RE.sub(_repl_time, s)
+
+    curr_names = {"€": ("euro", "euros"), "$": ("dollar", "dollars"), "£": ("livre", "livres")}
+
+    def _unit_word(unit: str, plural: bool) -> str:
+        if unit in curr_names:
+            return curr_names[unit][1 if plural else 0]
+        mapping = {
+            "%": ("pour cent", "pour cent"),
+            "°c": ("degré celsius", "degrés celsius"),
+            "°": ("degré", "degrés"),
+            "km/h": ("kilomètre heure", "kilomètres heure"),
+            "km": ("kilomètre", "kilomètres"),
+            "cm": ("centimètre", "centimètres"),
+            "mm": ("millimètre", "millimètres"),
+            "kg": ("kilogramme", "kilogrammes"),
+            "m": ("mètre", "mètres"),
+        }
+        sg, pl = mapping[unit]
+        return pl if plural else sg
+
+    def _repl_prefix_curr(m: re.Match) -> str:
+        sym, num = m.group(1), m.group(2)
+        if "," in num or "." in num:
+            ip, fp = re.split(r"[,.]", num, maxsplit=1)
+        else:
+            ip, fp = num, None
+        words = _verbalise_digits_str(ip, fp, neg=False)
+        if words is None:
+            return m.group(0)
+        plural = int(ip) > 1 or (fp is not None and int(ip) >= 2)
+        return f"{words} {_unit_word(sym, plural)}"
+
+    s = _PREFIX_CURR_RE.sub(_repl_prefix_curr, s)
+
+    def _repl_suffix_unit(m: re.Match) -> str:
+        pre, neg_s, ip, _sep, fp, unit = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5), m.group(6)
+        words = _verbalise_digits_str(ip, fp, neg=bool(neg_s))
+        if words is None:
+            return m.group(0)
+        plural = int(ip) > 1 or (fp is not None and int(ip) >= 2)
+        return f"{pre}{words} {_unit_word(unit, plural)}"
+
+    s = _SUFFIX_UNIT_RE.sub(_repl_suffix_unit, s)
+
+    def _repl_ordinal(m: re.Match) -> str:
+        n_s, suf = m.group(1), m.group(2)
+        if len(n_s) > 9:
+            return m.group(0)
+        n = int(n_s)
+        if n < 1:
+            return m.group(0)
+        if suf in ("er", "re", "ère") and n != 1:
+            return m.group(0)
+        return ordinal_to_fr(n, feminine=(suf in ("re", "ère")))
+
+    s = _ORDINAL_RE.sub(_repl_ordinal, s)
+
+    def _repl_range(m: re.Match) -> str:
+        w1 = _verbalise_digits_str(m.group(1), None, neg=False)
+        w2 = _verbalise_digits_str(m.group(2), None, neg=False)
+        if w1 is None or w2 is None:
+            return m.group(0)
+        return f"{w1} {w2}"
+
+    s = _RANGE_RE.sub(_repl_range, s)
+
+    def _repl_number(m: re.Match) -> str:
+        pre, neg_s, ip, _sep, fp = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)
+        words = _verbalise_digits_str(ip, fp, neg=bool(neg_s))
+        if words is None:
+            return m.group(0)
+        return f"{pre}{words}"
+
+    # Run twice to catch adjacent numbers separated by single delimiter (e.g. "1914-1918")
+    for _ in range(2):
+        s2 = _NUMBER_RE.sub(_repl_number, s)
+        if s2 == s:
+            break
+        s = s2
+
+    return s, (s != orig)
 
 FR_CORE_LETTERS = frozenset("abcdefghijklmnopqrstuvwxyzàâæçéèêëîïôœùûüÿ")
 FR_EXTENDED_LATIN = frozenset("áíóúýñãõäöåøìò")
@@ -108,11 +360,17 @@ def acoustic_to_lexical(acoustic: str) -> str:
     return " ".join(out)
 
 
-def normalise_fr(raw: str, *, allow_extended_latin: bool = False) -> NormalisedFrench:
-    """Normalise a French string according to contract fr-v1."""
+def normalise_fr(
+    raw: str,
+    *,
+    allow_extended_latin: bool = False,
+    verbalize_numbers: bool = False,
+) -> NormalisedFrench:
+    """Normalise a French string according to contract fr-v1 (or fr-v1+num when verbalize_numbers=True)."""
     if not isinstance(raw, str):
         raise TypeError(f"Expected str, got {type(raw).__name__}")
 
+    contract = CONTRACT_VERSION_NUM if verbalize_numbers else CONTRACT_VERSION
     transforms: list[str] = []
     s = unicodedata.normalize("NFC", raw)
     if s != raw:
@@ -139,6 +397,11 @@ def normalise_fr(raw: str, *, allow_extended_latin: bool = False) -> NormalisedF
     if hyphen_changed:
         transforms.append("tiret")
 
+    if verbalize_numbers:
+        s, num_changed = verbalise_fr_numbers(s)
+        if num_changed:
+            transforms.append("nombres")
+
     allowed_letters = FR_CORE_LETTERS | FR_EXTENDED_LATIN if allow_extended_latin else FR_CORE_LETTERS
 
     # First pass: inspect every character without silently dropping unknown items.
@@ -147,9 +410,9 @@ def normalise_fr(raw: str, *, allow_extended_latin: bool = False) -> NormalisedF
     for ch in s:
         cat = unicodedata.category(ch)
         if ch.isdigit() or cat.startswith("N"):
-            return NormalisedFrench(CONTRACT_VERSION, raw, "REVIEW", None, None, None, tuple(transforms), "digits")
+            return NormalisedFrench(contract, raw, "REVIEW", None, None, None, tuple(transforms), "digits")
         if ch in SPOKEN_SYMBOLS or cat in ("Sc", "Sm"):
-            return NormalisedFrench(CONTRACT_VERSION, raw, "REVIEW", None, None, None, tuple(transforms), "spoken_symbol")
+            return NormalisedFrench(contract, raw, "REVIEW", None, None, None, tuple(transforms), "spoken_symbol")
         if ch in allowed_letters or ch in ("'", "-"):
             buf.append(ch)
         elif ch.isspace():
@@ -158,9 +421,9 @@ def normalise_fr(raw: str, *, allow_extended_latin: bool = False) -> NormalisedF
             buf.append(" ")
             punct_removed = True
         elif ch.isalpha() or cat.startswith("L"):
-            return NormalisedFrench(CONTRACT_VERSION, raw, "REVIEW", None, None, None, tuple(transforms), "unknown_letter")
+            return NormalisedFrench(contract, raw, "REVIEW", None, None, None, tuple(transforms), "unknown_letter")
         else:
-            return NormalisedFrench(CONTRACT_VERSION, raw, "REVIEW", None, None, None, tuple(transforms), "unknown_symbol")
+            return NormalisedFrench(contract, raw, "REVIEW", None, None, None, tuple(transforms), "unknown_symbol")
 
     cleaned = "".join(buf)
     if _MULTI_HYPHEN_RE.search(cleaned):
@@ -190,7 +453,7 @@ def normalise_fr(raw: str, *, allow_extended_latin: bool = False) -> NormalisedF
         transforms.append("ponctuation")
 
     if not tokens:
-        return NormalisedFrench(CONTRACT_VERSION, raw, "EMPTY", None, None, None, tuple(transforms), "empty")
+        return NormalisedFrench(contract, raw, "EMPTY", None, None, None, tuple(transforms), "empty")
 
     orth = unicodedata.normalize("NFC", " ".join(tokens))
 
@@ -212,7 +475,7 @@ def normalise_fr(raw: str, *, allow_extended_latin: bool = False) -> NormalisedF
     lexical = acoustic_to_lexical(acoustic)
 
     return NormalisedFrench(
-        normalizer=CONTRACT_VERSION,
+        normalizer=contract,
         raw=raw,
         status="OK",
         orth=orth,

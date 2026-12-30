@@ -118,7 +118,7 @@ def rows(files, default_split=None, force_split=None, corpus_name="default", tex
 
 
 def work(job):
-    uid, text, split, blob, corpus, speaker_id, source_recording_id, chapter_id, start_ms, end_ms, lang, allow_extended_latin = job
+    uid, text, split, blob, corpus, speaker_id, source_recording_id, chapter_id, start_ms, end_ms, lang, allow_extended_latin, verbalize_numbers = job
     audio_sha256 = hashlib.sha256(blob).hexdigest()
     base_prov = {
         "id": uid,
@@ -132,13 +132,13 @@ def work(job):
         "audio_sha256": audio_sha256,
     }
     if lang == "fr":
-        res = normalise_fr(text or "", allow_extended_latin=allow_extended_latin)
+        res = normalise_fr(text or "", allow_extended_latin=allow_extended_latin, verbalize_numbers=verbalize_numbers)
         if res.status != "OK":
             return {
                 **base_prov,
                 "status": res.status,
                 "reason": res.reason or "unknown_rejection",
-                "normalizer": CONTRACT_VERSION,
+                "normalizer": res.normalizer,
                 "raw": text,
                 "orth": None,
                 "acoustic": None,
@@ -150,7 +150,7 @@ def work(job):
         meta = {
             "status": "OK",
             "reason": None,
-            "normalizer": CONTRACT_VERSION,
+            "normalizer": res.normalizer,
             "raw": text,
             "orth": res.orth,
             "acoustic": res.acoustic,
@@ -219,6 +219,7 @@ def main():
     ap.add_argument("--text-col", default="text", help="Parquet text column name (e.g. 'text', 'transcript', 'raw_transcription')")
     ap.add_argument("--audio-col", default="audio", help="Parquet audio column name (e.g. 'audio', 'audio.headset_microphone')")
     ap.add_argument("--allow-extended-latin", action="store_true", help="with --lang fr, permit documented proper-noun Latin extensions")
+    ap.add_argument("--verbalize-numbers", action="store_true", help="with --lang fr, deterministically verbalise numbers/dates/times/currencies/ordinals (fr-v1+num)")
     ap.add_argument("--default-split", choices=["train"], default=None, help="explicit train-only declaration when input has no split column")
     ap.add_argument("--force-split", choices=["train", "dev", "test"], default=None, help="explicit split for pre-split Hugging Face Parquet files lacking a split column")
     ap.add_argument("--provenance-out", help="optional separate JSONL file recording provenance and rejection reasons")
@@ -298,7 +299,7 @@ def main():
     corpus_default = args.corpus or args.name
 
     jobs = (
-        (uid, text, split, blob, corpus, spk, rec_id, chap_id, s_ms, e_ms, args.lang, args.allow_extended_latin)
+        (uid, text, split, blob, corpus, spk, rec_id, chap_id, s_ms, e_ms, args.lang, args.allow_extended_latin, args.verbalize_numbers)
         for uid, text, split, blob, corpus, spk, rec_id, chap_id, s_ms, e_ms in rows(
             files,
             default_split=args.default_split,

@@ -1,0 +1,173 @@
+{
+  "schema": "tiny-eco-fr-p1-decode-profile-v1",
+  "model": "runs/s2_200h_final",
+  "graph": "fp16",
+  "node": "v26.15.0",
+  "memory": {
+    "baseline": {
+      "rss_mib": 90.52,
+      "heap_used_mib": 5.49,
+      "external_mib": 13.37,
+      "array_buffers_mib": 11.01
+    },
+    "after_ort_load": {
+      "rss_mib": 200.89,
+      "heap_used_mib": 9.21,
+      "external_mib": 49.97,
+      "array_buffers_mib": 47.55
+    },
+    "after_reader_load": {
+      "rss_mib": 262.32,
+      "heap_used_mib": 21.33,
+      "external_mib": 50.34,
+      "array_buffers_mib": 46.47
+    },
+    "after_decode_5_15_30s": {
+      "rss_mib": 1157.3,
+      "heap_used_mib": 58.52,
+      "external_mib": 753.17,
+      "array_buffers_mib": 749.21
+    },
+    "incremental_rss_mib": 1066.78,
+    "trie_memory_mib": 14,
+    "context_bin_mib": 9.54
+  },
+  "profiles": {
+    "5s": {
+      "audio_s": 5.12,
+      "steps": 128,
+      "ids": [
+        "common_voice_fr_17302706"
+      ],
+      "encoder_ms": 45.32,
+      "decode_ms": 15.33,
+      "encoder_rtfx": 112.98,
+      "decode_rtfx": 334.03,
+      "total_rtfx": 84.43,
+      "decode_share_pct": 25.3,
+      "breakdown": {
+        "project_ms": 0.47,
+        "shortlist_ms": 0.34,
+        "context_ms": 0.18,
+        "probabilities_ms": 7.21,
+        "contextRank_ms": 1.9,
+        "finishWord_ms": 0.15,
+        "other_js_beam_and_wordlist_ms": 5.09
+      },
+      "projection_stats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 2048,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 31088,
+        "probFallbackCalls": 13408,
+        "fallbackReasons": {
+          "shortlist_overflow": 81538,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      },
+      "head_cache_entries": 159,
+      "text_preview": "enfin on ne sait toujours pas si le chef de file pai ou non"
+    },
+    "15s": {
+      "audio_s": 15.56,
+      "steps": 389,
+      "ids": [
+        "1591_1028_000001"
+      ],
+      "encoder_ms": 144.94,
+      "decode_ms": 60.97,
+      "encoder_rtfx": 107.35,
+      "decode_rtfx": 255.2,
+      "total_rtfx": 75.57,
+      "decode_share_pct": 29.6,
+      "breakdown": {
+        "project_ms": 1.44,
+        "shortlist_ms": 1.02,
+        "context_ms": 0.68,
+        "probabilities_ms": 23.57,
+        "contextRank_ms": 7.3,
+        "finishWord_ms": 0.56,
+        "other_js_beam_and_wordlist_ms": 26.4
+      },
+      "projection_stats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 7883,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 153683,
+        "probFallbackCalls": 44788,
+        "fallbackReasons": {
+          "shortlist_overflow": 81538,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      },
+      "head_cache_entries": 721,
+      "text_preview": "après cet acquitté de sa commission il retourna à le sultan son maître qui le chargea de donner au pêcher quatre cent pi"
+    },
+    "30s": {
+      "audio_s": 30.4,
+      "steps": 760,
+      "ids": [
+        "1591_1028_000001",
+        "1591_1028_000002"
+      ],
+      "encoder_ms": 325.89,
+      "decode_ms": 113.11,
+      "encoder_rtfx": 93.28,
+      "decode_rtfx": 268.76,
+      "total_rtfx": 69.25,
+      "decode_share_pct": 25.8,
+      "breakdown": {
+        "project_ms": 2.76,
+        "shortlist_ms": 2.21,
+        "context_ms": 1.38,
+        "probabilities_ms": 43.12,
+        "contextRank_ms": 13.57,
+        "finishWord_ms": 1.04,
+        "other_js_beam_and_wordlist_ms": 49.02
+      },
+      "projection_stats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 19283,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 424478,
+        "probFallbackCalls": 81538,
+        "fallbackReasons": {
+          "shortlist_overflow": 81538,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      },
+      "head_cache_entries": 1109,
+      "text_preview": "après cet acquitté de sa commission il retourna à le sultan son maître qui le chargea de donner au pêcher quatre cent pi"
+    }
+  }
+}

@@ -103,6 +103,62 @@ build_one 256 16
 build_one 384 16
 cp "$OUT_DIR/head_projection_256.wasm" "$OUT_DIR/head_projection.wasm"
 
+# Build full WASM SIMD128 prefix-beam + trie + WordContext + Head decoder
+BEAM_SRC="$ROOT/js/beam_decoder.c"
+BEAM_OUT="$OUT_DIR/beam_decoder.wasm"
+if [ -f "$BEAM_SRC" ]; then
+  BEAM_EXPORTS=(
+    abi_version
+    wasm_alloc
+    wasm_heap_bytes
+    init_head
+    set_penalty
+    init_pieces
+    init_wordlist
+    init_context
+    ensure_io_capacity
+    logits_ptr
+    rows_ptr
+    e_ptr
+    picks_ptr
+    d_in_ptr
+    all_z_ptr
+    score_all_vocab
+    out_toks_ptr
+    out_toks_len
+    nbest_count
+    nbest_tok_off_ptr
+    nbest_tok_len_ptr
+    nbest_score_ptr
+    nbest_log_ac_ptr
+    nbest_ctx_rank_ptr
+    nbest_units_ptr
+    nbest_words_ptr
+    nbest_off_ptr
+    ctx_cache_hits
+    ctx_cache_misses
+    decode_context
+  )
+  BEAM_LD_ARGS=()
+  for fn in "${BEAM_EXPORTS[@]}"; do
+    BEAM_LD_ARGS+=("--export=$fn")
+  done
+  "$CLANG" \
+    --target=wasm32 \
+    -msimd128 \
+    -O3 \
+    -ffp-contract=off \
+    -fno-fast-math \
+    -c "$BEAM_SRC" -o "$TMP_DIR/beam_decoder.o"
+  "$WASM_LD" \
+    --no-entry \
+    --export-memory \
+    --strip-all \
+    "${BEAM_LD_ARGS[@]}" \
+    "$TMP_DIR/beam_decoder.o" -o "$BEAM_OUT"
+  echo "Built $BEAM_OUT ($(wc -c < "$BEAM_OUT" | tr -d ' ') bytes)"
+fi
+
 CLANG_VER="$("$CLANG" --version | head -n 1)"
 LD_VER="$("$WASM_LD" --version | head -n 1)"
 

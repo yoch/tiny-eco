@@ -1,0 +1,215 @@
+{
+  "ok": true,
+  "environment": {
+    "node": "v26.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "threads": 1
+  },
+  "bundle_sizes": {
+    "assets": {
+      "model.json": 6633,
+      "fp16_onnx": 20019381,
+      "fp32_onnx": 39591732,
+      "head.bin": 557568,
+      "words.tsv.gz": 577520,
+      "context.bin": 9999960,
+      "context_ids.u16le": 263274,
+      "tokenizer": 3342
+    },
+    "simd_wasm_bytes": 1446,
+    "ort_web_engine_bytes": 14927315,
+    "standard_fp16_model_assets_bytes": 31425782,
+    "under_35mb_target": true,
+    "total_with_ort_engine_bytes": 46353097
+  },
+  "core_bundle_sizes": null,
+  "load_ms": {
+    "fp16_cold": 816.4,
+    "fp32_cold": 578.6
+  },
+  "projection_stats": {
+    "simd_enabled": {
+      "file": {
+        "mode": "wasm-beam-f32x4",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 1514,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 1514,
+        "probFallbackCalls": 0,
+        "fallbackReasons": {
+          "shortlist_overflow": 0,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        },
+        "wasmBeamCalls": 7,
+        "wasmBeamHeapBytes": 34082208
+      },
+      "live": {
+        "mode": "wasm-beam-f32x4",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 2211,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 2168,
+        "probFallbackCalls": 0,
+        "fallbackReasons": {
+          "shortlist_overflow": 0,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        },
+        "wasmBeamCalls": 63,
+        "wasmBeamHeapBytes": 34082208
+      }
+    },
+    "simd_disabled": {
+      "file": {
+        "mode": "scalar-js",
+        "abi": null,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": null,
+        "fallbackReason": "simd_disabled",
+        "projectSimdCalls": 0,
+        "projectScalarCalls": 910,
+        "probSimdCalls": 0,
+        "probFallbackCalls": 24281,
+        "fallbackReasons": {
+          "shortlist_overflow": 0,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 24281
+        }
+      },
+      "live": {
+        "mode": "scalar-js",
+        "abi": null,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": null,
+        "fallbackReason": "simd_disabled",
+        "projectSimdCalls": 0,
+        "projectScalarCalls": 1020,
+        "probSimdCalls": 0,
+        "probFallbackCalls": 25082,
+        "fallbackReasons": {
+          "shortlist_overflow": 0,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 25082
+        }
+      }
+    }
+  },
+  "file_checks": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "duration_s": 10,
+      "ref_raw": "d'abord qu'elle eut nettoyé les poissons que le vizir lui avait donnés elle les mit sur le feu dans une casserole avec de l'huile pour les frire lorsqu'elle les crut assez cuits d'un côté elle les tourna de l'autre",
+      "fp16_text": "d'abord qu'elle eut étrillé les poissons que le vizir lui avait donné elle é mit sur le feu dans une casserole avait de lui il pour y fir lorsqu'elle les fut assez puis d'un côté elle les tourna de l'autre",
+      "fp32_text": "d'abord qu'elle eut étrillé les poissons que le vizir lui avait donné elle é mit sur le feu dans une casserole avait de lui il pour y fir lorsqu'elle les fut assez puis d'un côté elle les tourna de l'autre",
+      "fp16_equals_fp32": true,
+      "no_context_text": "d'abord qu'elle une étrier les poissons que le vizir lui avait donné elle é mit sur le fu dans une casserole avait de lui il pour y fir lorsqu'elle les fut assez puis d'un côté elle les tourna de l'autre",
+      "no_simd_text": "d'abord qu'elle eut étrillé les poissons que le vizir lui avait donné elle é mit sur le feu dans une casserole avait de lui il pour y fir lorsqu'elle les fut assez puis d'un côté elle les tourna de l'autre",
+      "simd_equals_scalar": true,
+      "core_text": "d'abord qu'elleû étrilait les poissant que le vizir lui avait donné elle é mit sur le fu dans une casole avait de lui pour y frir lorsqu'elle les fû àsezpuis d'un côté elle les tourna de l'autre",
+      "fp16_ms": 137.6,
+      "fp16_rtfx": 72.67,
+      "fp32_ms": 122.8,
+      "fp32_rtfx": 81.45
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "duration_s": 11.84,
+      "ref_raw": "ma chère soeur répondit la sultane si le sultan mon maître me laisse vivre jusqu'à demain je suis persuadée que vous trouverez la suite de l'histoire du pêcheur encore plus merveilleuse que le commencement et incomparablement plus agréable",
+      "fp16_text": "ma cher saire répondit sultane si le sultan mon maître me la se vir pour jusque demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur encore plus mê vieux que le commencement est incomparablement plus ville",
+      "fp32_text": "ma cher saire répondit sultane si le sultan mon maître me la se vir pour jusque demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur encore plus mê vieux que le commencement est incomparablement plus ville",
+      "fp16_equals_fp32": true,
+      "no_context_text": "ma cher sur répondit sultane si le sultan mon maître me la se vir pour jusque demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur en quoi plus mê vieux que le commencement est incomparablement plus a viable",
+      "no_simd_text": "ma cher saire répondit sultane si le sultan mon maître me la se vir pour jusque demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur encore plus mê vieux que le commencement est incomparablement plus ville",
+      "simd_equals_scalar": true,
+      "core_text": "a chers sère répondit sultane si le sultanon maître me la se vir pourque demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur en quore plus mê villeus que le commencement et incomparablement plus avéable",
+      "fp16_ms": 187.5,
+      "fp16_rtfx": 63.14,
+      "fp32_ms": 185.8,
+      "fp32_rtfx": 63.71
+    },
+    {
+      "name": "fleurs_val_domain",
+      "duration_s": 14.46,
+      "ref_raw": "Il y a de nombreuses répercussions sociales et politiques telles que l'utilisation du système métrique, le passage de l'absolutisme au républicanisme, le nationalisme et la conviction que le pays appartient au peuple et non à un seul dirigeant.",
+      "fp16_text": "il y a de nombreuses répercussions sociales politiques tel que l'utilisation du système métrique au passage de l'absolutisme au républicanisme le nationalisme et la conviction que le pays appartient au au peuple et non à un seul din gen",
+      "fp32_text": "il y a de nombreuses répercussions sociales politiques tel que l'utilisation du système métrique au passage de l'absolutisme au républicanisme le nationalisme et la conviction que le pays appartient au au peuple et non à un seul din gen",
+      "fp16_equals_fp32": true,
+      "no_context_text": "il y a de nombreuses répercussions sociales politiques tel que l'utilisation du système métrique au passage de l'absolutisme au ré publicis le nationalisme et la conviction que le pays appartient au au peuple et non à un seu din gen",
+      "no_simd_text": "il y a de nombreuses répercussions sociales politiques tel que l'utilisation du système métrique au passage de l'absolutisme au républicanisme le nationalisme et la conviction que le pays appartient au au peuple et non à un seul din gen",
+      "simd_equals_scalar": true,
+      "core_text": "il y a de nombreuses répercussions socialés politiques tel que l'utilisation du système métrique au passage de l'absoluisme au ré publicanisme une nationalisme et la conviction que le pays appartient au au peuple et non à un seu din gan",
+      "fp16_ms": 166.5,
+      "fp16_rtfx": 86.86,
+      "fp32_ms": 171.7,
+      "fp32_rtfx": 84.23
+    }
+  ],
+  "silence_check": {
+    "fp16": "",
+    "core": "",
+    "passed": true
+  },
+  "invalid_sr_check": {
+    "rejected": true,
+    "message": "if (format.channels !== 1 || format.rate !== 16000) throw new Error(`Audio must be 16 kHz mono; this file is ${format.rate} Hz with ${format.channels} channel(s). Try: ffmpeg -i in -ac 1 -ar 16000 out.wav`);"
+  },
+  "nbest_check": {
+    "segments": 1,
+    "fileTop1": "d'abord qu'elle eut étrillé les poissons que le vizir lui avait donné elle é mit sur le feu dans une casserole avait de lui il pour y fir lorsqu'elle les fut assez puis d'un côté elle les tourna de l'autre",
+    "diagnosticTop1": "d'abord qu'elle eut étrillé les poissons que le vizir lui avait donné elle é mit sur le feu dans une casserole avait de lui il pour y fir lorsqu'elle les fut assez puis d'un côté elle les tourna de l'autre",
+    "effectiveK": 8,
+    "cli_effectiveK": 4
+  },
+  "live_checks": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "duration_s": 10,
+      "live_ms": 1582.5,
+      "live_text": "d'abord qu'elle eût trier les poissons que le vizir lui avait donné elle est mit sur le feu dans une casserole avait de lui pour y fir lorsqu'elle les fut assez puis d'un côté elle les tourna de l'autre",
+      "non_empty": true,
+      "simd_equals_scalar": true
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "duration_s": 11.84,
+      "live_ms": 1749.2,
+      "live_text": "la char ser répondit sultane si le sultan mon maître me la se vivre jusque demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur encore plus mê ville que le commencement est incomparablement plus ville",
+      "non_empty": true,
+      "simd_equals_scalar": null
+    }
+  ],
+  "cli_checks": {
+    "file_matches_api": true,
+    "live_non_empty": true
+  },
+  "memory_rss_mb": 665.4
+}

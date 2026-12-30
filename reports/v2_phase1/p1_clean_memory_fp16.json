@@ -1,0 +1,66 @@
+{
+  "schema": "tiny-eco-fr-p1-clean-memory-v1",
+  "model": "runs/s2_200h_final",
+  "graph": "fp16",
+  "load_ms": 787.9,
+  "baseline": {
+    "rss_mib": 26.63,
+    "heap_used_mib": 6.48,
+    "external_mib": 7.8,
+    "array_buffers_mib": 5.44
+  },
+  "after_load": {
+    "rss_mib": 295.69,
+    "heap_used_mib": 9.84,
+    "external_mib": 99.75,
+    "array_buffers_mib": 97.25
+  },
+  "after_close": {
+    "rss_mib": 358.04,
+    "heap_used_mib": 15.72,
+    "external_mib": 105.28,
+    "array_buffers_mib": 102.78
+  },
+  "peak_rss_mib": 357.88,
+  "incremental_rss_load_mib": 269.06,
+  "incremental_rss_peak_mib": 331.25,
+  "wasm_beam_file_heap_mib": 42.69,
+  "runs": {
+    "5s": {
+      "audio_s": 5,
+      "total_ms": 111.81,
+      "rtfx": 44.72,
+      "mem": {
+        "rss_mib": 346.82,
+        "heap_used_mib": 12.5,
+        "external_mib": 100.38,
+        "array_buffers_mib": 97.88
+      },
+      "text_len": 112
+    },
+    "15s": {
+      "audio_s": 15,
+      "total_ms": 188.28,
+      "rtfx": 79.67,
+      "mem": {
+        "rss_mib": 353.05,
+        "heap_used_mib": 12.65,
+        "external_mib": 101.99,
+        "array_buffers_mib": 99.5
+      },
+      "text_len": 236
+    },
+    "30s": {
+      "audio_s": 30,
+      "total_ms": 418.05,
+      "rtfx": 71.76,
+      "mem": {
+        "rss_mib": 357.88,
+        "heap_used_mib": 15.65,
+        "external_mib": 105.28,
+        "array_buffers_mib": 102.78
+      },
+      "text_len": 428
+    }
+  }
+}

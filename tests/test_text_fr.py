@@ -6,9 +6,12 @@ import unittest
 from tiny_eco.text import normalise_text
 from tiny_eco.text_fr import (
     CONTRACT_VERSION,
+    CONTRACT_VERSION_NUM,
     acoustic_to_lexical,
+    int_to_fr,
     normalise_batch_fr,
     normalise_fr,
+    ordinal_to_fr,
 )
 
 FIXTURES = pathlib.Path(__file__).resolve().parent / "fixtures" / "cas-fr.jsonl"
@@ -178,6 +181,88 @@ class TestFrenchNormalisation(unittest.TestCase):
                 self.assertEqual(py_r.lexical, js_r["lexical"])
                 self.assertEqual(py_r.reason, js_r["reason"])
                 self.assertEqual(py_r.normalizer, js_r["normalizer"])
+
+
+    def test_french_number_verbalizer_rules_and_python_js_parity(self):
+        cases = [
+            ("En 2026", "en deux mille vingt-six", "en deux mille vingt six"),
+            ("En 1984", "en mille neuf cent quatre-vingt-quatre", "en mille neuf cent quatre vingt quatre"),
+            ("0, 1, 16, 17, 21, 71, 80, 81, 91",
+             "zéro un seize dix-sept vingt et un soixante et onze quatre-vingts quatre-vingt-un quatre-vingt-onze",
+             "zéro un seize dix sept vingt et un soixante et onze quatre vingts quatre vingt un quatre vingt onze"),
+            ("100, 200, 201, 1000, 2000, 80 000, 200 000",
+             "cent deux cents deux cent un mille deux mille quatre-vingt mille deux cent mille",
+             "cent deux cents deux cent un mille deux mille quatre vingt mille deux cent mille"),
+            ("1 000 000 et 200 000 000 et 2 000 000 000",
+             "un million et deux cents millions et deux milliards",
+             "un million et deux cents millions et deux milliards"),
+            ("Il a payé 12,50 € et 1 € ou €50.",
+             "il a payé douze virgule cinquante euros et un euro ou cinquante euros",
+             "il a payé douze virgule cinquante euros et un euro ou cinquante euros"),
+            ("Une hausse de 3,5 % à 15%.",
+             "une hausse de trois virgule cinq pour cent à quinze pour cent",
+             "une hausse de trois virgule cinq pour cent à quinze pour cent"),
+            ("Il fait -5 °C dehors et 0,05 m.",
+             "il fait moins cinq degrés celsius dehors et zéro virgule zéro cinq mètre",
+             "il fait moins cinq degrés celsius dehors et zéro virgule zéro cinq mètre"),
+            ("Rendez-vous à 14 h 30 ou 1h.",
+             "rendez-vous à quatorze heures trente ou une heure",
+             "rendez vous à quatorze heures trente ou une heure"),
+            ("Le 14/07/1789 et le 01/05/2026.",
+             "le quatorze juillet mille sept cent quatre-vingt-neuf et le premier mai deux mille vingt-six",
+             "le quatorze juillet mille sept cent quatre vingt neuf et le premier mai deux mille vingt six"),
+            ("Le 1er, la 1re, le 2e, le 5e, le 9e et le 80e.",
+             "le premier la première le deuxième le cinquième le neuvième et le quatre-vingtième",
+             "le premier la première le deuxième le cinquième le neuvième et le quatre vingtième"),
+            ("Au XIXe siècle et au XXIe siècle.",
+             "au dix-neuvième siècle et au vingt et unième siècle",
+             "au dix neuvième siècle et au vingt et unième siècle"),
+            ("De 1914-1918 à 100 km/h.",
+             "de mille neuf cent quatorze mille neuf cent dix-huit à cent kilomètres heure",
+             "de mille neuf cent quatorze mille neuf cent dix huit à cent kilomètres heure"),
+            ("Code 06.", "code zéro six", "code zéro six"),
+        ]
+        # Verify default fr-v1 still rejects digits!
+        self.assertEqual(normalise_fr("En 2026").status, "REVIEW")
+        self.assertEqual(normalise_fr("En 2026").reason, "digits")
+        # Verify unknown symbols still fail safely even with verbalize_numbers=True
+        self.assertEqual(normalise_fr("2026 + x @ y", verbalize_numbers=True).status, "REVIEW")
+
+        inputs = [c[0] for c in cases] + ["2026 + x @ y", "100 % et 100000000000000"]
+        script = (
+            "import { normaliseFr } from './js/text_fr.mjs';"
+            "const inputs = JSON.parse(process.argv[1]);"
+            "console.log(JSON.stringify(inputs.map(s => normaliseFr(s, { verbalizeNumbers: true }))));"
+        )
+        root = pathlib.Path(__file__).resolve().parent.parent
+        proc = subprocess.run(
+            ["node", "--input-type=module", "-e", script, json.dumps(inputs, ensure_ascii=False)],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        js_rows = json.loads(proc.stdout)
+        for idx, (raw, exp_orth, exp_lex) in enumerate(cases):
+            py_r = normalise_fr(raw, verbalize_numbers=True)
+            js_r = js_rows[idx]
+            with self.subTest(raw=raw):
+                self.assertEqual(py_r.normalizer, CONTRACT_VERSION_NUM)
+                self.assertEqual(py_r.status, "OK")
+                self.assertEqual(py_r.orth, exp_orth)
+                self.assertEqual(py_r.lexical, exp_lex)
+                self.assertEqual(py_r.status, js_r["status"])
+                self.assertEqual(py_r.orth, js_r["orth"])
+                self.assertEqual(py_r.acoustic, js_r["acoustic"])
+                self.assertEqual(py_r.lexical, js_r["lexical"])
+                self.assertEqual(py_r.normalizer, js_r["normalizer"])
+        for idx in range(len(cases), len(inputs)):
+            py_r = normalise_fr(inputs[idx], verbalize_numbers=True)
+            js_r = js_rows[idx]
+            self.assertEqual(py_r.status, js_r["status"])
+            self.assertEqual(py_r.reason, js_r["reason"])
+        self.assertEqual(int_to_fr(999999), "neuf cent quatre-vingt-dix-neuf mille neuf cent quatre-vingt-dix-neuf")
+        self.assertEqual(ordinal_to_fr(100), "centième")
 
 
 if __name__ == "__main__":

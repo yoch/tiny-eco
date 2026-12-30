@@ -28,6 +28,7 @@ import { FilePrefixHead } from "./file_prefix.mjs";
 import { LivePrefixReader } from "./live_prefix.mjs";
 import { LiveCaptions } from "./live.js";
 import { exactProjection, attachScalarFallbackStats, wasmFilenameForVocab } from "./head_projection.mjs";
+import { attachWasmBeam } from "./beam_decoder.mjs";
 import { WordContext } from "./word_context.mjs";
 import { acousticToLexical, CliticDisplayStream } from "./text_fr.mjs";
 
@@ -70,7 +71,7 @@ function loadSimdForReader(reader, card, { simd }) {
 export async function open(
   folder,
   ort,
-  { context = true, graph = "fp16", threads = 1, simd = true, profile = "standard" } = {}
+  { context = true, graph = "fp16", threads = 1, simd = true, wasmBeam = true, profile = "standard" } = {}
 ) {
   const asset = (name) => fs.readFileSync(path.join(folder, name));
   const card = JSON.parse(asset("model.json"));
@@ -131,6 +132,19 @@ export async function open(
     }
     loadSimdForReader(fileHead.prefix, card, { simd });
     loadSimdForReader(liveHead, card, { simd });
+    if (simd && wasmBeam && wordContext && table) {
+      const beamUrl = new URL("./beam_decoder.wasm", import.meta.url);
+      if (fs.existsSync(beamUrl)) {
+        try {
+          const beamMod = new WebAssembly.Module(fs.readFileSync(beamUrl));
+          const ctxBuf = whole(table);
+          const sharedBeam = attachWasmBeam(fileHead.prefix, beamMod, ctxBuf, { useHead: true, acousticToLexical, dictationHead: fileHead });
+          attachWasmBeam(liveHead, beamMod, ctxBuf, { useHead: true, acousticToLexical, sharedBeam });
+        } catch (e) {
+          if (!(e instanceof WebAssembly.CompileError)) throw e;
+        }
+      }
+    }
   }
 
   ort.env.wasm.numThreads = threads;
