@@ -25,6 +25,7 @@ import torch.nn.functional as F
 from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from tiny_eco.model import from_args  # noqa: E402
 from tiny_eco.reference import load, parameters  # noqa: E402
 
 ORDER = ["enc.weight", "enc.bias", "out.weight", "out.bias", "flag.weight", "emb.weight", "ctx.weight", "ctx.bias", "dec.weight", "dec.bias"]
@@ -130,11 +131,15 @@ class Graph(nn.Module):
         self.m, self.attention = reference.encoder, reference.attention
         self.register_buffer("mean", reference.mean)
         self.register_buffer("std", reference.std)
-        if self.m.cond is not None or list(self.m.order) != list(range(len(self.m.blocks))):
+        self.is_v2 = hasattr(self.m, "forward_export")
+        if not self.is_v2 and (self.m.cond is not None or list(self.m.order) != list(range(len(self.m.blocks)))):
             raise SystemExit("export covers the released architecture only (no self-conditioning, no shared layers)")
 
     def forward(self, mel):
         m = self.m
+        if self.is_v2:
+            logits, rows = m.forward_export((mel - self.mean) / self.std)
+            return logits, self.attention(rows)
         x = m.sub((mel - self.mean) / self.std)
         skip = None
         for i, block in enumerate(m.blocks):
@@ -150,6 +155,53 @@ class Graph(nn.Module):
         return m.head(x), self.attention(x)
 
 
+class CtcOnlyGraph(nn.Module):
+    """Pure-CTC encoder export graph (Phase 2+ default: no LocalHeadAttention, no head.bin, no IPA head)."""
+
+    def __init__(self, encoder, mean, std):
+        super().__init__()
+        self.m = encoder
+        self.register_buffer("mean", mean)
+        self.register_buffer("std", std)
+        self.is_v2 = hasattr(self.m, "forward_export")
+        if not self.is_v2 and (self.m.cond is not None or list(self.m.order) != list(range(len(self.m.blocks)))):
+            raise SystemExit("export covers the released architecture only (no self-conditioning, no shared layers)")
+
+    def forward(self, mel):
+        m = self.m
+        x = (mel - self.mean) / self.std
+        if self.is_v2:
+            logits, _ = m.forward_export(x)
+            return logits
+        x = m.sub(x)
+        skip = None
+        for i, block in enumerate(m.blocks):
+            if m.squeeze and i == m.squeeze[0]:
+                skip = x
+                if not m.full_rate_middle:
+                    x = F.avg_pool1d(torch.cat((x, x[:, -1:]), 1).transpose(1, 2), 2, 2).transpose(1, 2)
+            if m.squeeze and i == m.squeeze[1]:
+                if not m.full_rate_middle:
+                    x = torch.stack((x, x), 2).flatten(1, 2)[:, : skip.shape[1]]
+                x = x + skip
+            x = block(x, None, None)
+        return m.head(x)
+
+
+def _load_ctc_only(folder: Path, ckpt_name: str = "last.pt"):
+    ckpt = torch.load(folder / ckpt_name, map_location="cpu", weights_only=False)
+    enc_args = ckpt["args"]
+    encoder = from_args(enc_args, dropout=0.0)
+    encoder.load_state_dict(ckpt["model"])
+    encoder.eval()
+    stats = json.loads((folder / "stats.json").read_text(encoding="utf-8"))
+    mean = torch.tensor(stats["mean"], dtype=torch.float32)
+    std = torch.tensor(stats["std"], dtype=torch.float32)
+    # Exclude training-only ipa_head from exported parameter count
+    exp_params = sum(p.numel() for n, p in encoder.named_parameters() if not n.startswith("ipa_head."))
+    return encoder, mean, std, enc_args, exp_params
+
+
 def _sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -158,14 +210,25 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def _resolve_tokenizer(folder: Path, explicit: Path | None) -> Path:
+def _resolve_tokenizer(folder: Path, explicit: Path | None, ctc_only: bool = False, ckpt_name: str = "last.pt") -> Path:
     if explicit is not None:
         return explicit
-    saved = torch.load(folder / "tiny-eco.pt", map_location="cpu", weights_only=True)
-    tok = saved.get("config", {}).get("tokenizer")
-    if tok and (folder / tok).is_file():
-        return folder / tok
-    vocab = saved.get("config", {}).get("encoder", {}).get("vocab", 256)
+    if ctc_only:
+        ckpt = torch.load(folder / ckpt_name, map_location="cpu", weights_only=False)
+        enc_args = ckpt.get("args", {})
+        tok_f = enc_args.get("tokenizer_file")
+        if tok_f and (folder / tok_f).is_file():
+            return folder / tok_f
+        tok_p = enc_args.get("tokenizer")
+        if tok_p and Path(tok_p).is_file():
+            return Path(tok_p)
+        vocab = enc_args.get("vocab", 256)
+    else:
+        saved = torch.load(folder / "tiny-eco.pt", map_location="cpu", weights_only=True)
+        tok = saved.get("config", {}).get("tokenizer")
+        if tok and (folder / tok).is_file():
+            return folder / tok
+        vocab = saved.get("config", {}).get("encoder", {}).get("vocab", 256)
     for cand in (folder / f"bpe{vocab}.model", folder / "bpe256.model"):
         if cand.is_file():
             return cand
@@ -201,6 +264,8 @@ def main():
     ap.add_argument("--fp16-min-numel", type=int, default=128, help="minimum FP32 initializer size converted to FP16 storage")
     ap.add_argument("--fp16-tol", type=float, default=0.2, help="maximum allowed abs diff between FP16 storage and FP32 ONNX outputs")
     ap.add_argument("--int8", action="store_true", help="also export verified dynamic INT8 MatMul ONNX graph (tiny-eco.int8.onnx)")
+    ap.add_argument("--ctc-only", action="store_true", help="export encoder-only pure-CTC graph from last.pt (v2 default, no head.bin)")
+    ap.add_argument("--ckpt", default="last.pt", help="checkpoint filename for --ctc-only (default: last.pt)")
     args = ap.parse_args()
     import onnxruntime as ort
     import sentencepiece as spm
@@ -210,8 +275,14 @@ def main():
     if args.profile == "standard" and not args.reader_from and not args.words:
         raise SystemExit("Standard export requires --reader-from DIR or autonomous --words WORDS.tsv.gz (or use --profile core)")
 
-    model, head = load(args.folder)
-    sp_path = _resolve_tokenizer(args.folder, args.tokenizer)
+    if args.ctc_only:
+        encoder, mean, std, enc_args, exp_params = _load_ctc_only(args.folder, args.ckpt)
+        model, head = None, None
+        sp_path = _resolve_tokenizer(args.folder, args.tokenizer, ctc_only=True, ckpt_name=args.ckpt)
+    else:
+        model, head = load(args.folder)
+        enc_args, exp_params = None, parameters(model, head)
+        sp_path = _resolve_tokenizer(args.folder, args.tokenizer)
     sp = spm.SentencePieceProcessor(model_file=str(sp_path))
     pieces = [sp.id_to_piece(i) for i in range(sp.get_piece_size())]
     vocab = len(pieces)
@@ -222,10 +293,25 @@ def main():
         if like["pieces"] != pieces:
             raise SystemExit("the word pieces differ from those of --reader-from: its word list and table do not fit this model")
 
-    graph, path = Graph(model).eval(), args.folder / "tiny-eco.onnx"
-    torch.onnx.export(graph, (torch.randn(1, 203, 80),), str(path), input_names=["mel"], output_names=["logits", "rows"],
-                      dynamic_axes={"mel": {0: "batch", 1: "frames"}, "logits": {0: "batch", 1: "steps"}, "rows": {0: "batch", 1: "steps"}},
-                      opset_version=17, dynamo=False)
+    path = args.folder / "tiny-eco.onnx"
+    if args.ctc_only:
+        graph = CtcOnlyGraph(encoder, mean, std).eval()
+        out_names = ["logits"]
+        dyn_axes = {"mel": {0: "batch", 1: "frames"}, "logits": {0: "batch", 1: "steps"}}
+    else:
+        graph = Graph(model).eval()
+        out_names = ["logits", "rows"]
+        dyn_axes = {"mel": {0: "batch", 1: "frames"}, "logits": {0: "batch", 1: "steps"}, "rows": {0: "batch", 1: "steps"}}
+    torch.onnx.export(graph, (torch.randn(1, 203, 80),), str(path), input_names=["mel"], output_names=out_names,
+                      dynamic_axes=dyn_axes, opset_version=17, dynamo=False)
+    import onnx as _onnx
+    _exported = _onnx.load(str(path))
+    _leaked_ipa = [
+        nm for nm in ([i.name for i in _exported.graph.initializer] + [n.name for n in _exported.graph.node])
+        if "ipa_head" in nm
+    ]
+    if _leaked_ipa:
+        raise SystemExit(f"Export leaked training-only ipa_head tensors/nodes: {_leaked_ipa[:5]}")
     session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
     test_lengths = (1, 7, 8, 9, 16, 17, 50, 123, 801, 1000, 1608, 2999)
     rng, worst = np.random.default_rng(0), 0.0
@@ -233,8 +319,11 @@ def main():
     for frames in test_lengths:
         mel = (rng.standard_normal((1, frames, 80)) * 4 - 6).astype(np.float32)
         with torch.no_grad():
-            want = model(torch.from_numpy(mel))
-        got = session.run(["logits", "rows"], {"mel": mel})
+            if args.ctc_only:
+                want = (encoder((torch.from_numpy(mel) - mean) / std),)
+            else:
+                want = model(torch.from_numpy(mel))
+        got = session.run(out_names, {"mel": mel})
         for a, b in zip(want, got):
             if tuple(a.shape) != b.shape:
                 raise SystemExit(f"the graph gives another shape at {frames} frames")
@@ -254,7 +343,7 @@ def main():
         mean_fp16_fp32 = 0.0
         worst_fp16_pt = 0.0
         for frames, mel, want_np, got_fp32 in reference_cases:
-            got_fp16 = session_fp16.run(["logits", "rows"], {"mel": mel})
+            got_fp16 = session_fp16.run(out_names, {"mel": mel})
             for a_pt, a_fp32, b_fp16 in zip(want_np, got_fp32, got_fp16):
                 if a_fp32.shape != b_fp16.shape:
                     raise SystemExit(f"the FP16 graph gives another shape at {frames} frames")
@@ -278,7 +367,7 @@ def main():
         worst_i8_fp32 = 0.0
         mean_i8_fp32 = 0.0
         for frames, mel, _want_np, got_fp32 in reference_cases:
-            got_i8 = session_int8.run(["logits", "rows"], {"mel": mel})
+            got_i8 = session_int8.run(out_names, {"mel": mel})
             for a_fp32, b_i8 in zip(got_fp32, got_i8):
                 if a_fp32.shape != b_i8.shape:
                     raise SystemExit(f"the INT8 graph gives another shape at {frames} frames")
@@ -290,17 +379,19 @@ def main():
         int8_meta["max_abs_diff_vs_fp32"] = round(worst_i8_fp32, 6)
         int8_meta["mean_abs_diff_vs_fp32"] = round(mean_i8_fp32, 6)
 
-    state = {k: v.detach().float().numpy() for k, v in head.state_dict().items()}
-    tensors, blob = [], b""
-    for key in ORDER:
-        a = np.ascontiguousarray(state[key], dtype="<f4")
-        tensors.append(dict(name=key, shape=list(a.shape), offset=len(blob) // 4))
-        blob += a.tobytes()
-    (args.folder / "head.bin").write_bytes(blob)
-
-    attention = model.attention
     frame_ms = like["frame_ms"] if like else args.frame_ms
-    no_sound_score = like["head"]["no_sound_score"] if like else 0.75
+    files_map = dict(fp32=path.name)
+    sizes_map = dict(fp32=path.stat().st_size)
+    sha256_map = dict(fp32=_sha256_file(path), tokenizer=_sha256_file(sp_path))
+    if not args.ctc_only:
+        state = {k: v.detach().float().numpy() for k, v in head.state_dict().items()}
+        tensors, blob = [], b""
+        for key in ORDER:
+            a = np.ascontiguousarray(state[key], dtype="<f4")
+            tensors.append(dict(name=key, shape=list(a.shape), offset=len(blob) // 4))
+            blob += a.tobytes()
+        (args.folder / "head.bin").write_bytes(blob)
+        sha256_map["head"] = _sha256_file(args.folder / "head.bin")
 
     # Attach SIMD module metadata matching vocab (256 or 384) if compiled manifest exists.
     simd_meta = None
@@ -309,9 +400,6 @@ def main():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         simd_meta = manifest.get("modules", {}).get(str(vocab))
 
-    files_map = dict(fp32=path.name)
-    sizes_map = dict(fp32=path.stat().st_size)
-    sha256_map = dict(fp32=_sha256_file(path), head=_sha256_file(args.folder / "head.bin"), tokenizer=_sha256_file(sp_path))
     if weight_storage is not None:
         files_map["fp16"] = fp16_path.name
         sizes_map["fp16"] = weight_storage["bytes"]
@@ -323,10 +411,10 @@ def main():
 
     card = dict(
         name=args.folder.name,
-        version="0",
+        version="2" if args.ctc_only else "0",
         lang=args.lang,
         profile=args.profile,
-        params=parameters(model, head),
+        params=exp_params,
         sample_rate=16000,
         frame_ms=frame_ms,
         files=files_map,
@@ -337,8 +425,14 @@ def main():
         blank=0,
         unknown=sp.unk_id(),
         pieces=pieces,
-        outputs=["logits", "rows"],
-        head=dict(
+        outputs=out_names,
+    )
+    if args.ctc_only:
+        card["arch"] = enc_args.get("arch", "classic")
+    else:
+        attention = model.attention
+        no_sound_score = like["head"]["no_sound_score"] if like else 0.75
+        card["head"] = dict(
             file="head.bin",
             bytes=len(blob),
             parameters=sum(p.numel() for p in head.parameters()),
@@ -347,15 +441,14 @@ def main():
             no_sound_score=no_sound_score,
             row_size=state["enc.weight"].shape[1],
             tensors=tensors,
-        ),
-        attention=dict(
+        )
+        card["attention"] = dict(
             parameters=sum(p.numel() for p in attention.parameters()),
             heads=attention.heads,
             width=attention.width,
             offsets=list(attention.offsets),
             output="rows",
-        ),
-    )
+        )
     if weight_storage is not None:
         card["weight_storage"] = weight_storage
     if int8_meta is not None:
@@ -367,6 +460,10 @@ def main():
         for key in READER:
             if key in like:
                 card[key] = like[key]
+        if "context_ids" in like:
+            card["context_ids"] = like["context_ids"]
+            if args.reader_from.resolve() != args.folder.resolve():
+                shutil.copyfile(args.reader_from / like["context_ids"]["file"], args.folder / like["context_ids"]["file"])
         for key in ("words", "context"):
             if key in like and args.reader_from.resolve() != args.folder.resolve():
                 shutil.copyfile(args.reader_from / like[key]["file"], args.folder / like[key]["file"])

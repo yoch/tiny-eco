@@ -55,7 +55,7 @@ class Muon(torch.optim.Optimizer):
 
 def is_matrix(name, p):
     """Weights that act as plain matrices: linear layers and 1x1 convolutions, except the output layers."""
-    if name.startswith(("head.", "cond.")):
+    if name.startswith(("head.", "cond.", "ipa_head.")):
         return False
     return p.ndim == 2 or (p.ndim == 3 and p.shape[-1] == 1)
 

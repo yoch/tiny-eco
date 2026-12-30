@@ -2,13 +2,13 @@
 
 ## 1. Horodatage, branche, état local et backlog
 
-- **Horodatage** : 2026-12-30T15:30+02:00
+- **Horodatage** : 2026-12-30T21:45+02:00
 - **Branche locale** : `fr/sprint-0` (issue de la référence amont figée `9d499f0dcae6baa8b4cc1daad56de899dbe7735f`)
 - **Étude des sources FR** : [DATA_SOURCES_FR.md](DATA_SOURCES_FR.md) et registre [configs/data_sources_fr.json](../configs/data_sources_fr.json)
 - **Plan d’action v2 validé (Codex + Carbon + Claude Code Opus xhigh)** : [ACTION_PLAN_V2.md](ACTION_PLAN_V2.md)
 - **État du backlog (`docs/suivi.csv`)** :
-  - **FAIT** : `S00`→`S22`, **`V2P1` (décodeur WASM SIMD128 `beam_decoder.wasm` 17 Ko, parité `972/972`, accélération `3,28×` décodeur / `98,3×` RTFx, verbaliseur FR `fr-v1+num` Py/JS)**, **`V2P2` (pile linguistique FR gelée : CTC sans tête + lexique 131k + C0 10 Mo + Bi-GRU homophones INT8 `421 Ko` → `19,90 %` macro `−1,40 pp` `p=0,0`, `O@8` micro récupéré `33,04 %`, homophones `−0,94 pp` ; `C0 5 Mo` et `k=4` écartés par les portes Go)**.
-  - **EN COURS (`V2P3`)** : validation `MVQ-KD` (`RVQ-16`, `1,44 Mo/h`, `520 h` déjà encodées `cos=0,923`) par comparatif `2 × 20k` pas `PCA-u8` vs `MVQ` + constitution des `80 h` YODAS-Granary filtrées `CER ≤ 5 %` pour le corpus commun `600 h`.
+  - **FAIT** : `S00`→`S22`, `V2P1` (`655a60f`), `V2P2` (`64062ae`), **`V2P3` (validation `GO_MVQ_KD` `1,44 Mo/h` / `−7,0 %` temps / **`15,70 %` macro full-stack dès 200 h**, `11,9 Go` anciens `.u8` purgés, `460,03 h` YODAS-Granary FR `CER ≤ 5 %` auditées et stockées sur Drive `esther`, audit Codex P0/P1/P2 intégralement corrigé, `59/59` tests Py + `22/22` tests JS + `npm run check` verts)**.
+  - **EN COURS (`V2P4`)** : `U5` (`13,27 M`, INT8 `14,28 Mo`, **`118,6–134,8×` RTFx**) et `Cisaille` (`13,36 M`, INT8 `14,48 Mo`, `88,7–102,8×`) qualifiés bout-en-bout (`export.py --ctc-only --fp16 --int8`, diff `2e-6`, `0` fuite `ipa_head`). Archives Phase 4 pré-filtrées `0` fuite prêtes (`runs/s2_fr_clean_mvq.tar` `7,21 Go` + `runs/s3_cv_fr_clean_mvq.tar` `9,81 Go`) pour entraînement `600 h` sur Colab L4 `bf16`.
 
 ## 2. Versions, matériel et discipline disque
 
@@ -47,4 +47,8 @@
 ## 5. Coûts, test scellé et prochaine action
 - **Coût réel engagé** : `0 €`.
 - **Test scellé** : `feats/sealed_test_fr/cv_fr_test-test` strictement isolé et jamais monté/évalué.
-- **Prochaine action immédiate (`v2 Phase 1`)** : manifeste S2 figé, verbaliseur de nombres FR (+ série dev avec nombres), portage WASM du faisceau/trie/C0/`f32x4` (`≥ 2×` vitesse décodeur, `100 %` parité top-1 sur 972 clips) et mesure du pic mémoire incrémental Node/Chrome.
+- **Prochaine action immédiate (`v2 Phase 4` sur Colab L4 `esther`)** :
+  1. Finaliser l’upload sur `Mon Drive/tiny-eco-fr/` (`esther`) des 2 archives pré-filtrées `0` fuite (`runs/s2_fr_clean_mvq.tar` `7,21 Go` + `runs/s3_cv_fr_clean_mvq.tar` `9,81 Go`) puis supprimer ces 2 `.tar` locaux (`→ 203 GiB` libres sur Mac).
+  2. Réserver une session L4 `esther`, déballer sur `/content/feats/v2_600h` (avec `yodas_fr_s00..s03` déjà sur Drive), passer le stress test `bf16` 20 steps sur `U5` & `Cisaille`, et lancer le duel Phase 4 (`d=160` vs `U5` vs `Cisaille`, `20k × 2` graines → `60k` + ablation IPA `40 ms`).
+  3. Signer le commit Phase 3 (`git commit -S`) une fois la clé SSH disponible.
+  4. **Engagement Drive `esther`** : tout est confiné dans `Mon Drive/tiny-eco-fr/` (actuellement `~14,05 Go` : `460 h` YODAS + bundle code) et inscrit dans [DISK_INVENTORY.json](DISK_INVENTORY.json) (`REMOTE_DRIVE_DELETE_AT_PROJECT_END`) pour suppression intégrale en fin de projet.

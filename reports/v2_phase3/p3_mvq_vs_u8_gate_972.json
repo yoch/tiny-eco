@@ -1,0 +1,88 @@
+{
+  "schema": "tiny-eco-fr-p3-mvq-gate-v1",
+  "clips": 972,
+  "u8_run": "runs/v2_p3_kd_u8_20k",
+  "mvq_run": "runs/v2_p3_kd_mvq_20k",
+  "train_minutes": {
+    "u8": 131.1,
+    "mvq": 121.9,
+    "overhead_pct": -7.02
+  },
+  "mvq_mb_per_hour": 1.44,
+  "greedy_bootstrap_u8_to_mvq": {
+    "macro": {
+      "wer_a_pct": 22.396,
+      "wer_b_pct": 22.061,
+      "delta_pp": -0.335,
+      "ci95_low_pp": -0.881,
+      "ci95_high_pp": 0.184,
+      "two_sided_p": 0.221
+    },
+    "micro": {
+      "wer_a_pct": 23.256,
+      "wer_b_pct": 23.116,
+      "delta_pp": -0.14,
+      "ci95_low_pp": -0.569,
+      "ci95_high_pp": 0.262,
+      "two_sided_p": 0.524
+    },
+    "by_split": {
+      "cv_fr_dev-dev": {
+        "wer_a_pct": 26.41,
+        "wer_b_pct": 25.418,
+        "delta_pp": -0.992,
+        "ci95_low_pp": -2.628,
+        "ci95_high_pp": 0.6,
+        "two_sided_p": 0.223
+      },
+      "fleursval-dev": {
+        "wer_a_pct": 29.597,
+        "wer_b_pct": 29.445,
+        "delta_pp": -0.152,
+        "ci95_low_pp": -1.2,
+        "ci95_high_pp": 0.796,
+        "two_sided_p": 0.785
+      },
+      "mlsdev-dev": {
+        "wer_a_pct": 23.362,
+        "wer_b_pct": 23.614,
+        "delta_pp": 0.252,
+        "ci95_low_pp": -0.422,
+        "ci95_high_pp": 0.943,
+        "two_sided_p": 0.498
+      },
+      "vibravox_clean_dev_00-dev": {
+        "wer_a_pct": 17.917,
+        "wer_b_pct": 17.917,
+        "delta_pp": 0.0,
+        "ci95_low_pp": -1.674,
+        "ci95_high_pp": 1.659,
+        "two_sided_p": 1.024
+      },
+      "vibravox_noisy_dev_00-dev": {
+        "wer_a_pct": 18.741,
+        "wer_b_pct": 18.169,
+        "delta_pp": -0.572,
+        "ci95_low_pp": -2.355,
+        "ci95_high_pp": 1.268,
+        "two_sided_p": 0.587
+      },
+      "voxpopuli_dev_00-dev": {
+        "wer_a_pct": 18.35,
+        "wer_b_pct": 17.803,
+        "delta_pp": -0.546,
+        "ci95_low_pp": -1.268,
+        "ci95_high_pp": 0.149,
+        "two_sided_p": 0.114
+      }
+    }
+  },
+  "phase3_mvq_gates": {
+    "disk_le_1_6_mb_h": true,
+    "train_overhead_le_10pct": true,
+    "macro_ci95_high_le_0_30pp": true,
+    "max_domain_loss_le_0_50pp": true,
+    "max_domain_loss_pp": 0.252,
+    "verdict": "GO_MVQ_KD"
+  }
+}

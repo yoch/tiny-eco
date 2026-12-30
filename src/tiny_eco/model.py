@@ -243,6 +243,13 @@ class TinyEco(nn.Module):
 
 def from_args(a, dropout=0.0):
     """Builds the model a checkpoint was trained with, from the arguments stored inside it."""
+    arch = a.get("arch", "classic")
+    if arch in ("u5", "cisaille"):
+        from tiny_eco.model_v2 import build_v2_encoder
+        return build_v2_encoder(
+            arch, vocab=a["vocab"], dropout=dropout, branch_scale=a.get("branch_scale", 0.1),
+            causal=a.get("streaming", False), ipa_vocab=a.get("ipa_vocab", 0),
+        )
     return TinyEco(
         a["vocab"], a["d"], a["layers"], a["factor"], k=a.get("kernel", 9), squeeze=a["squeeze"], inter=a["inter"],
         dropout=dropout, causal=a.get("streaming", False), share=a.get("share"), ff_mult=a.get("ff_mult", 4.0),

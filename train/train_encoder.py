@@ -47,9 +47,10 @@ TEACHER_DIMS = 256
 
 
 class Split:
-    def __init__(self, data_dir, name, teacher_layers=(), *, mask_teacher_padding=False):
+    def __init__(self, data_dir, name, teacher_layers=(), *, mask_teacher_padding=False, kd_format="u8", mvq_stages=16):
         self.index = json.loads((data_dir / f"{name}.index.json").read_text())
         self.mask_teacher_padding = mask_teacher_padding
+        self.kd_format = kd_format
         # Features are stored as float16, or for the very large sets as one byte per value.
         self.compact = not (data_dir / f"{name}.mel.f16").exists()
         if self.compact:
@@ -58,9 +59,12 @@ class Split:
             self.mel = np.memmap(data_dir / f"{name}.mel.f16", dtype=np.float16, mode="r").reshape(-1, N_MELS)
         # Teacher targets are optional: a set built without them simply takes no part in distillation.
         self.teach = None
-        paths = [data_dir / f"{name}.t{layer}.u8" for layer in teacher_layers]
-        if paths and all(p.exists() for p in paths):
-            self.teach = [np.memmap(p, dtype=np.uint8, mode="r").reshape(-1, TEACHER_DIMS) for p in paths]
+        if teacher_layers:
+            ext = "mvq" if kd_format == "mvq" else "u8"
+            width = mvq_stages if kd_format == "mvq" else TEACHER_DIMS
+            paths = [data_dir / f"{name}.t{layer}.{ext}" for layer in teacher_layers]
+            if all(p.exists() for p in paths):
+                self.teach = [np.memmap(p, dtype=np.uint8, mode="r").reshape(-1, width) for p in paths]
 
     def rows(self, it):
         part = self.mel[it["off"] : it["off"] + it["n"]]
@@ -90,12 +94,15 @@ class Mix:
     """Several prepared sets used as one. A spec is NAME or NAME:W. W is how often each clip of that set is
     used per pass: 3 repeats it three times, 0.3 uses a fresh random 30% of it on every pass."""
 
-    def __init__(self, data_dir, specs, teacher_layers=(), *, mask_teacher_padding=False):
+    def __init__(self, data_dir, specs, teacher_layers=(), *, mask_teacher_padding=False, kd_format="u8", mvq_stages=16):
         self.parts, self.index, self.weights, self.tagged = [], [], [], []
         self.layers = len(teacher_layers)
+        self.kd_format = kd_format
+        self.teach_width = mvq_stages if kd_format == "mvq" else TEACHER_DIMS
+        self.teach_pad = 0 if kd_format == "mvq" else 128
         for spec in specs:
             name, _, weight = spec.partition(":")
-            part = Split(data_dir, name, teacher_layers, mask_teacher_padding=mask_teacher_padding)
+            part = Split(data_dir, name, teacher_layers, mask_teacher_padding=mask_teacher_padding, kd_format=kd_format, mvq_stages=mvq_stages)
             items = [dict(it, src=len(self.parts)) for it in part.index]
             self.tagged.append(items)
             self.weights.append(float(weight or 1))
@@ -120,10 +127,10 @@ class Mix:
         return torch.from_numpy(x), torch.tensor([it["n"] for it in items])
 
     def teacher_batch(self, items):
-        """Teacher targets for a batch: (B, frames, layers * dims) uint8 and the frame counts (0 = none)."""
+        """Teacher targets for a batch: (B, frames, layers * teach_width) uint8 and the frame counts (0 = none)."""
         rows = [self.parts[it["src"]].teacher_rows(it) for it in items]
         longest = max((len(r[0]) for r in rows if r is not None), default=1)
-        t = np.full((len(items), longest, self.layers * TEACHER_DIMS), 128, np.uint8)
+        t = np.full((len(items), longest, self.layers * self.teach_width), self.teach_pad, np.uint8)
         tn = np.zeros(len(items), np.int64)
         for i, r in enumerate(rows):
             if r is not None:
@@ -278,6 +285,8 @@ def main():
     ap.add_argument("--show-dev-examples", type=int, default=0, help="debug only: number of dev examples to log (default 0: no reference text in logs)")
     ap.add_argument("--tokenizer", help="explicit SentencePiece .model path (BPE or Unigram)")
     ap.add_argument("--minutes", type=float, required=True, help="training time budget")
+    ap.add_argument("--arch", choices=["classic", "u5", "cisaille"], default="classic", help="encoder architecture")
+    ap.add_argument("--ipa-weight", type=float, default=0.0, help="training-only auxiliary French IPA CTC weight (0 = off, 0 bytes at export)")
     ap.add_argument("--d", type=int, default=160)
     ap.add_argument("--layers", type=int, default=16)
     ap.add_argument("--factor", type=int, default=8)
@@ -297,6 +306,8 @@ def main():
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--ema", type=float, default=0.9995)
     ap.add_argument("--kd", type=float, default=0.0, help="weight of the teacher feature loss (0 = off)")
+    ap.add_argument("--kd-format", choices=["u8", "mvq"], default="u8", help="KD storage format: PCA-u8 or 16x-compressed RVQ-16 mvq")
+    ap.add_argument("--mvq-codebooks", type=str, default=None, help="Path to mvq_codebooks.npz (default: <data>/mvq_codebooks.npz)")
     ap.add_argument("--kd-layers", type=int, nargs="+", default=[8, 16], help="teacher layers stored with the data")
     ap.add_argument("--kd-taps", type=int, nargs="+", default=[7, 11], help="our layers whose outputs copy them")
     ap.add_argument("--mask-teacher-padding", action="store_true",
@@ -334,6 +345,12 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="auto", choices=["auto", "cuda", "mps", "cpu"], help="compute device")
     args = ap.parse_args()
+    if args.arch in ("u5", "cisaille"):
+        if args.factor != 4:
+            print(f"[v2] enforcing --factor 4 for {args.arch} (was {args.factor})", flush=True)
+            args.factor = 4
+        if args.kd and len(args.kd_layers) != 2:
+            raise SystemExit(f"{args.arch} requires exactly 2 --kd-layers (got {args.kd_layers})")
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -364,7 +381,16 @@ def main():
         target_sp_name = Path(start_from["pieces"]).name
         shutil.copyfile(start_from["pieces"], data / target_sp_name)
         (data / "stats.json").write_text(json.dumps({"mean": start_from["mean"].tolist(), "std": start_from["std"].tolist()}))
-    train = Mix(data, args.train, args.kd_layers if args.kd else (), mask_teacher_padding=args.mask_teacher_padding)
+    mvq_stages = 16
+    cb_path = args.mvq_codebooks or (data / "mvq_codebooks.npz")
+    if args.kd and args.kd_format == "mvq":
+        if not cb_path.is_file():
+            raise SystemExit(f"MVQ codebooks not found: {cb_path}")
+        mvq_stages = int(np.load(cb_path)["stages"])
+    train = Mix(
+        data, args.train, args.kd_layers if args.kd else (),
+        mask_teacher_padding=args.mask_teacher_padding, kd_format=args.kd_format, mvq_stages=mvq_stages,
+    )
     if args.tokenizer:
         sp_path = Path(args.tokenizer)
         if not sp_path.is_file():
@@ -438,35 +464,59 @@ def main():
     mean = torch.tensor(stats["mean"], device=device, dtype=torch.float32)
     std = torch.tensor(stats["std"], device=device, dtype=torch.float32)
 
-    model = TinyEco(
-        args.vocab, args.d, args.layers, args.factor, k=args.kernel, squeeze=args.squeeze, inter=args.inter,
-        dropout=args.dropout, branch_scale=args.branch_scale, causal=args.streaming,
-        share=args.share, ff_mult=args.ff_mult, selfcond=args.selfcond,
-        full_rate_middle=args.full_rate_middle,
-    ).to(device)
+    ipa_vocab = 0
+    if args.ipa_weight > 0:
+        from tiny_eco.ipa_fr import IPA_VOCAB_SIZE, text_to_ipa_ids
+        ipa_vocab = IPA_VOCAB_SIZE
+    args.ipa_vocab = ipa_vocab
+    if args.arch in ("u5", "cisaille"):
+        from tiny_eco.model_v2 import build_v2_encoder
+        model = build_v2_encoder(
+            args.arch, vocab=args.vocab, dropout=args.dropout, branch_scale=args.branch_scale,
+            causal=args.streaming, ipa_vocab=ipa_vocab,
+        ).to(device)
+    else:
+        model = TinyEco(
+            args.vocab, args.d, args.layers, args.factor, k=args.kernel, squeeze=args.squeeze, inter=args.inter,
+            dropout=args.dropout, branch_scale=args.branch_scale, causal=args.streaming,
+            share=args.share, ff_mult=args.ff_mult, selfcond=args.selfcond,
+            full_rate_middle=args.full_rate_middle,
+        ).to(device)
     ema = copy.deepcopy(model).eval()
     for p in ema.parameters():
         p.requires_grad_(False)
     params = sum(p.numel() for p in model.parameters())
     print(f"parameters {params / 1e6:.2f}M  device {device}  train hours {sum(i['n'] for i in train.index) / 360000:.1f}", flush=True)
 
-    kd_heads, kd_weight = None, None
+    kd_heads, kd_weight, mvq_dec = None, None, None
+    pool_for_teacher = False
     if args.kd:
-        # The teacher has 80 ms frames. Our layers have them in the squeezed middle of a 40 ms model, and
-        # outside the squeezed middle of an 80 ms model.
-        inside = [bool(args.squeeze and args.squeeze[0] <= t < args.squeeze[1]) for t in args.kd_taps]
-        pool_for_teacher = args.full_rate_middle and args.factor == 4
-        factors = [args.factor * (2 if reduced and not args.full_rate_middle else 1) for reduced in inside]
-        if not pool_for_teacher and any(factor != 8 for factor in factors):
-            raise ValueError("the copied layers must align with the teacher's 80 ms frames")
+        if args.arch == "classic":
+            # The teacher has 80 ms frames. Our layers have them in the squeezed middle of a 40 ms model, and
+            # outside the squeezed middle of an 80 ms model.
+            inside = [bool(args.squeeze and args.squeeze[0] <= t < args.squeeze[1]) for t in args.kd_taps]
+            pool_for_teacher = args.full_rate_middle and args.factor == 4
+            factors = [args.factor * (2 if reduced and not args.full_rate_middle else 1) for reduced in inside]
+            if not pool_for_teacher and any(factor != 8 for factor in factors):
+                raise ValueError("the copied layers must align with the teacher's 80 ms frames")
+            tap_dims = [args.d for _ in args.kd_taps]
+        else:
+            # U5 and Cisaille expose two native 80 ms taps directly.
+            tap_dims = list(model.tap_dims)
         with_teacher = sum(it["n"] for it in train.index if train.parts[it["src"]].teach is not None and "tn" in it)
-        print(f"teacher targets for {100 * with_teacher / sum(it['n'] for it in train.index):.1f}% of the training audio", flush=True)
-        kd_heads = torch.nn.ModuleList(torch.nn.Linear(args.d, TEACHER_DIMS) for _ in args.kd_taps).to(device)
-        pca = np.load(data / "teacher_pca.npz")
-        # Weight each stored direction by how much the teacher varies along it, so distances mean what they
-        # meant in the teacher's own space.
-        scales = [torch.from_numpy(pca[f"scale{layer}"]).float() for layer in args.kd_layers]
-        kd_weight = torch.stack([sc / sc.pow(2).mean().sqrt() for sc in scales]).to(device)
+        print(f"teacher targets ({args.kd_format}) for {100 * with_teacher / sum(it['n'] for it in train.index):.1f}% of the training audio", flush=True)
+        kd_heads = torch.nn.ModuleList(torch.nn.Linear(td, TEACHER_DIMS) for td in tap_dims).to(device)
+        if args.kd_format == "mvq":
+            from tiny_eco.mvq_kd import MVQDecoder
+            mvq_dec = MVQDecoder(cb_path, layers=tuple(args.kd_layers)).to(device)
+            # MVQ codebooks are already stored in kd_weight-scaled space!
+            kd_weight = torch.ones((len(args.kd_layers), TEACHER_DIMS), device=device, dtype=torch.float32)
+        else:
+            pca = np.load(data / "teacher_pca.npz")
+            # Weight each stored direction by how much the teacher varies along it, so distances mean what they
+            # meant in the teacher's own space.
+            scales = [torch.from_numpy(pca[f"scale{layer}"]).float() for layer in args.kd_layers]
+            kd_weight = torch.stack([sc / sc.pow(2).mean().sqrt() for sc in scales]).to(device)
     named = list(model.named_parameters())
     matrix_named = [(n, p) for n, p in named if args.muon and is_matrix(n, p)]
     matrices = [p for _, p in matrix_named]
@@ -560,6 +610,8 @@ def main():
         print(f"joined clips on every {JOIN_SETTINGS['period']}. update: {JOIN_SETTINGS}", flush=True)
     probe_start, probe_step = None, step + 50
     short_sum, short_count = 0.0, 0
+    nonfinite_streak = 0
+    nonfinite_total = 0
 
     while True:
         step += 1
@@ -595,7 +647,10 @@ def main():
         model.train()
         rate = 1.0
         if args.kd:
-            target = (teach[0].to(device).float() - 128) / 32
+            if mvq_dec is not None:
+                target = mvq_dec.decode_all(teach[0].to(device))
+            else:
+                target = (teach[0].to(device).float() - 128) / 32
             teach_ok = torch.arange(target.shape[1], device=device)[None, :] < teach[1].to(device)[:, None]
             if join_ok is not None:  # between joined clips there are frames the teacher never saw
                 teach_ok = teach_ok & join_ok.to(device)
@@ -623,21 +678,45 @@ def main():
                 [spec_augment(base, n, freq_masks=args.freq_masks, time_masks=args.time_masks, time_ratio=args.time_ratio) for _ in range(views)]
             )
             chunk = random.choice(args.chunks) if args.streaming and random.random() < 0.5 else None
+            ipa_logits = None
             if args.kd:
-                logits, inter, tapped = model(feats, n.repeat(views), chunk=chunk, taps=args.kd_taps)
+                res = model(feats, n.repeat(views), chunk=chunk, taps=args.kd_taps)
+                if len(res) == 4:
+                    logits, inter, tapped, ipa_logits = res
+                else:
+                    logits, inter, tapped = res
                 if pool_for_teacher:
                     # Project the full-rate hidden states onto the existing 80 ms teacher time grid.
                     valid = torch.arange(tapped[0].size(1), device=device)[None, :] < model.output_lengths(n)[:, None]
                     tapped = [pair_mean(t, valid) for t in tapped]
                 guesses = [head(t).float() for head, t in zip(kd_heads, tapped)]
             else:
-                logits, inter = model(feats, n.repeat(views), chunk=chunk)
+                res = model(feats, n.repeat(views), chunk=chunk)
+                if len(res) == 3:
+                    logits, inter, ipa_logits = res
+                else:
+                    logits, inter = res
         out_len = model.output_lengths(n).cpu()
         all_out, all_targets, all_target_len = out_len.repeat(views), targets.repeat(views), target_len.repeat(views)
         loss = ctc(logits, all_out, all_targets, all_target_len)
         if inter:
             inter_loss = sum(ctc(z, all_out, all_targets, all_target_len) for z in inter) / len(inter)
             loss = (1 - args.inter_weight) * loss + args.inter_weight * inter_loss
+        if ipa_logits is not None and args.ipa_weight > 0:
+            ipa_seqs = [text_to_ipa_ids(sp.decode(seq)) for seq in tokens]
+            # Exact CTC minimum frame requirement: len(seq) + adjacent identical symbol transitions
+            ipa_min_frames = torch.tensor(
+                [len(s) + sum(1 for a, b in zip(s, s[1:]) if a == b) for s in ipa_seqs], dtype=torch.long
+            )
+            ipa_out_len = out_len
+            ok_mask_1 = (ipa_min_frames > 0) & (ipa_min_frames <= ipa_out_len)
+            if ok_mask_1.any():
+                kept_seqs = [s for s, ok in zip(ipa_seqs, ok_mask_1.tolist()) if ok]
+                ok_mask = ok_mask_1.repeat(views)
+                ipa_tgts = torch.tensor([x for s in kept_seqs for x in s] * views, device=device, dtype=torch.long)
+                ipa_tlen = torch.tensor([len(s) for s in kept_seqs] * views, dtype=torch.long)
+                ipa_loss = ctc(ipa_logits[ok_mask.to(device)], ipa_out_len.repeat(views)[ok_mask], ipa_tgts, ipa_tlen)
+                loss = loss + args.ipa_weight * ipa_loss
         if args.kd:
             if rate != 1.0:
                 frames = max(1, int(round(target.shape[1] / rate)))
@@ -671,8 +750,26 @@ def main():
         opt.zero_grad(set_to_none=True)
         if kd_opt:
             kd_opt.zero_grad(set_to_none=True)
+        if not torch.isfinite(loss):
+            nonfinite_streak += 1
+            nonfinite_total += 1
+            print(f"[warn] step {step}: non-finite loss ({loss.item()}); skipping update (streak={nonfinite_streak})", flush=True)
+            if nonfinite_streak >= 10:
+                raise SystemExit(f"Aborting: {nonfinite_streak} consecutive non-finite loss steps at step {step}")
+            continue
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip)
+        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip)
+        if not torch.isfinite(grad_norm):
+            opt.zero_grad(set_to_none=True)
+            if kd_opt:
+                kd_opt.zero_grad(set_to_none=True)
+            nonfinite_streak += 1
+            nonfinite_total += 1
+            print(f"[warn] step {step}: non-finite grad_norm ({grad_norm.item()}); skipping update (streak={nonfinite_streak})", flush=True)
+            if nonfinite_streak >= 10:
+                raise SystemExit(f"Aborting: {nonfinite_streak} consecutive non-finite grad steps at step {step}")
+            continue
+        nonfinite_streak = 0
         opt.step()
         if kd_opt:
             kd_opt.step()
@@ -727,7 +824,7 @@ def main():
             final[f"{name}@{args.eval_chunk * 80}ms"] = round(wer_s, 2)
         for ref, hyp in shown:
             print(f"[{name}] ref: {ref}\n[{name}] hyp: {hyp}", flush=True)
-    (out / "results.json").write_text(json.dumps({"final": final, "log": log, "args": vars(args)}, indent=1))
+    (out / "results.json").write_text(json.dumps({"final": final, "log": log, "args": vars(args), "nonfinite_skipped": nonfinite_total}, indent=1, default=str))
     print("FINAL", json.dumps(final), flush=True)
 
 

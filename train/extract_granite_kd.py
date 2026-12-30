@@ -135,7 +135,12 @@ class GraniteTeacher:
                 self.device = torch.device("cpu")
         else:
             self.device = torch.device(device)
-        self.dtype = torch.float16 if self.device.type in ("mps", "cuda") else torch.float32
+        if self.device.type == "cuda":
+            self.dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        elif self.device.type == "mps":
+            self.dtype = torch.float16
+        else:
+            self.dtype = torch.float32
         self.processor = GraniteSpeech5Processor.from_pretrained(str(self.model_dir))
         self.model = GraniteSpeech5ForCTC.from_pretrained(str(self.model_dir), dtype=self.dtype).to(self.device).eval()
         self.model.requires_grad_(False)

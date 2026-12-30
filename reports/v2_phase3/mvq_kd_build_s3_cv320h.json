@@ -1,0 +1,345 @@
+{
+  "schema": "tiny-eco-fr-mvq-kd-v1",
+  "data_dir": "feats/s3_cv_fr",
+  "codebooks": "feats/s2_fr/mvq_codebooks.npz",
+  "codebooks_bytes": 4197868,
+  "stages": 16,
+  "layers": [
+    8,
+    16
+  ],
+  "shards_encoded": 16,
+  "total_frames_80ms": 14300027,
+  "approx_hours": 317.78,
+  "total_u8_mb": 7321.61,
+  "total_mvq_mb": 457.6,
+  "compression_ratio": 16.0,
+  "mvq_mb_per_hour": 1.44,
+  "gate_le_1_6_mb_per_hour": true,
+  "fit_stats": {
+    "loaded_existing": "feats/s2_fr/mvq_codebooks.npz"
+  },
+  "elapsed_s": 116.9,
+  "shards": {
+    "cv_fr_s04": {
+      "t8": {
+        "frames": 892364,
+        "u8_bytes": 228445184,
+        "mvq_bytes": 14277824,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3701,
+        "weighted_cos": 0.8799,
+        "elapsed_s": 3.66
+      },
+      "t16": {
+        "frames": 892364,
+        "u8_bytes": 228445184,
+        "mvq_bytes": 14277824,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2923,
+        "weighted_cos": 0.9178,
+        "elapsed_s": 3.52
+      }
+    },
+    "cv_fr_s05": {
+      "t8": {
+        "frames": 893665,
+        "u8_bytes": 228778240,
+        "mvq_bytes": 14298640,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3488,
+        "weighted_cos": 0.8908,
+        "elapsed_s": 3.55
+      },
+      "t16": {
+        "frames": 893665,
+        "u8_bytes": 228778240,
+        "mvq_bytes": 14298640,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2816,
+        "weighted_cos": 0.9214,
+        "elapsed_s": 3.65
+      }
+    },
+    "cv_fr_s06": {
+      "t8": {
+        "frames": 894242,
+        "u8_bytes": 228925952,
+        "mvq_bytes": 14307872,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3452,
+        "weighted_cos": 0.8946,
+        "elapsed_s": 3.6
+      },
+      "t16": {
+        "frames": 894242,
+        "u8_bytes": 228925952,
+        "mvq_bytes": 14307872,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2782,
+        "weighted_cos": 0.924,
+        "elapsed_s": 3.66
+      }
+    },
+    "cv_fr_s07": {
+      "t8": {
+        "frames": 894195,
+        "u8_bytes": 228913920,
+        "mvq_bytes": 14307120,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3442,
+        "weighted_cos": 0.8947,
+        "elapsed_s": 3.68
+      },
+      "t16": {
+        "frames": 894195,
+        "u8_bytes": 228913920,
+        "mvq_bytes": 14307120,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.278,
+        "weighted_cos": 0.9238,
+        "elapsed_s": 3.57
+      }
+    },
+    "cv_fr_s08": {
+      "t8": {
+        "frames": 894263,
+        "u8_bytes": 228931328,
+        "mvq_bytes": 14308208,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3438,
+        "weighted_cos": 0.8942,
+        "elapsed_s": 3.89
+      },
+      "t16": {
+        "frames": 894263,
+        "u8_bytes": 228931328,
+        "mvq_bytes": 14308208,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2779,
+        "weighted_cos": 0.9235,
+        "elapsed_s": 3.6
+      }
+    },
+    "cv_fr_s09": {
+      "t8": {
+        "frames": 894259,
+        "u8_bytes": 228930304,
+        "mvq_bytes": 14308144,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3442,
+        "weighted_cos": 0.8939,
+        "elapsed_s": 3.67
+      },
+      "t16": {
+        "frames": 894259,
+        "u8_bytes": 228930304,
+        "mvq_bytes": 14308144,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.279,
+        "weighted_cos": 0.9229,
+        "elapsed_s": 3.57
+      }
+    },
+    "cv_fr_s10": {
+      "t8": {
+        "frames": 894070,
+        "u8_bytes": 228881920,
+        "mvq_bytes": 14305120,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3475,
+        "weighted_cos": 0.8932,
+        "elapsed_s": 3.59
+      },
+      "t16": {
+        "frames": 894070,
+        "u8_bytes": 228881920,
+        "mvq_bytes": 14305120,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2813,
+        "weighted_cos": 0.9222,
+        "elapsed_s": 3.56
+      }
+    },
+    "cv_fr_s11": {
+      "t8": {
+        "frames": 893880,
+        "u8_bytes": 228833280,
+        "mvq_bytes": 14302080,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3486,
+        "weighted_cos": 0.8922,
+        "elapsed_s": 3.85
+      },
+      "t16": {
+        "frames": 893880,
+        "u8_bytes": 228833280,
+        "mvq_bytes": 14302080,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2815,
+        "weighted_cos": 0.9222,
+        "elapsed_s": 3.55
+      }
+    },
+    "cv_fr_s12": {
+      "t8": {
+        "frames": 893815,
+        "u8_bytes": 228816640,
+        "mvq_bytes": 14301040,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3468,
+        "weighted_cos": 0.8936,
+        "elapsed_s": 3.64
+      },
+      "t16": {
+        "frames": 893815,
+        "u8_bytes": 228816640,
+        "mvq_bytes": 14301040,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2807,
+        "weighted_cos": 0.9225,
+        "elapsed_s": 3.84
+      }
+    },
+    "cv_fr_s13": {
+      "t8": {
+        "frames": 893846,
+        "u8_bytes": 228824576,
+        "mvq_bytes": 14301536,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3485,
+        "weighted_cos": 0.8934,
+        "elapsed_s": 3.64
+      },
+      "t16": {
+        "frames": 893846,
+        "u8_bytes": 228824576,
+        "mvq_bytes": 14301536,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2816,
+        "weighted_cos": 0.9225,
+        "elapsed_s": 3.76
+      }
+    },
+    "cv_fr_s14": {
+      "t8": {
+        "frames": 894157,
+        "u8_bytes": 228904192,
+        "mvq_bytes": 14306512,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3424,
+        "weighted_cos": 0.8967,
+        "elapsed_s": 3.83
+      },
+      "t16": {
+        "frames": 894157,
+        "u8_bytes": 228904192,
+        "mvq_bytes": 14306512,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2761,
+        "weighted_cos": 0.9252,
+        "elapsed_s": 3.66
+      }
+    },
+    "cv_fr_s15": {
+      "t8": {
+        "frames": 893692,
+        "u8_bytes": 228785152,
+        "mvq_bytes": 14299072,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3505,
+        "weighted_cos": 0.8907,
+        "elapsed_s": 3.57
+      },
+      "t16": {
+        "frames": 893692,
+        "u8_bytes": 228785152,
+        "mvq_bytes": 14299072,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2853,
+        "weighted_cos": 0.92,
+        "elapsed_s": 3.55
+      }
+    },
+    "cv_fr_s16": {
+      "t8": {
+        "frames": 893698,
+        "u8_bytes": 228786688,
+        "mvq_bytes": 14299168,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.35,
+        "weighted_cos": 0.8909,
+        "elapsed_s": 3.64
+      },
+      "t16": {
+        "frames": 893698,
+        "u8_bytes": 228786688,
+        "mvq_bytes": 14299168,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2846,
+        "weighted_cos": 0.9201,
+        "elapsed_s": 3.66
+      }
+    },
+    "cv_fr_s17": {
+      "t8": {
+        "frames": 893539,
+        "u8_bytes": 228745984,
+        "mvq_bytes": 14296624,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3521,
+        "weighted_cos": 0.8912,
+        "elapsed_s": 3.7
+      },
+      "t16": {
+        "frames": 893539,
+        "u8_bytes": 228745984,
+        "mvq_bytes": 14296624,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2845,
+        "weighted_cos": 0.9208,
+        "elapsed_s": 3.98
+      }
+    },
+    "cv_fr_s18": {
+      "t8": {
+        "frames": 893343,
+        "u8_bytes": 228695808,
+        "mvq_bytes": 14293488,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3526,
+        "weighted_cos": 0.8907,
+        "elapsed_s": 3.8
+      },
+      "t16": {
+        "frames": 893343,
+        "u8_bytes": 228695808,
+        "mvq_bytes": 14293488,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2822,
+        "weighted_cos": 0.922,
+        "elapsed_s": 3.51
+      }
+    },
+    "cv_fr_s19": {
+      "t8": {
+        "frames": 892999,
+        "u8_bytes": 228607744,
+        "mvq_bytes": 14287984,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.3417,
+        "weighted_cos": 0.8977,
+        "elapsed_s": 3.47
+      },
+      "t16": {
+        "frames": 892999,
+        "u8_bytes": 228607744,
+        "mvq_bytes": 14287984,
+        "compression_ratio": 16.0,
+        "weighted_l1": 0.2722,
+        "weighted_cos": 0.9276,
+        "elapsed_s": 3.48
+      }
+    }
+  }
+}

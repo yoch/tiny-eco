@@ -1,0 +1,28 @@
+{
+  "schema": "tiny-eco-fr-yodas-460h-audit-v1",
+  "timestamp": "2026-12-30T19:43:14Z",
+  "license": "CC-BY-3.0",
+  "drive_location": "gdrive://esther/MyDrive/tiny-eco-fr/v2_yodas_fr",
+  "shards": 23,
+  "shard_names": [
+    "yodas_fr_s00", "yodas_fr_s01", "yodas_fr_s02", "yodas_fr_s03",
+    "yodas_fr_s04", "yodas_fr_s05", "yodas_fr_s06", "yodas_fr_s07",
+    "yodas_fr_s08", "yodas_fr_s09", "yodas_fr_s10", "yodas_fr_s11",
+    "yodas_fr_s12", "yodas_fr_s13", "yodas_fr_s14", "yodas_fr_s15",
+    "yodas_fr_s16", "yodas_fr_s17", "yodas_fr_s18", "yodas_fr_s19",
+    "yodas_fr_s20", "yodas_fr_s21", "yodas_fr_s22"
+  ],
+  "total_hours": 460.032,
+  "total_clips": 218014,
+  "total_rows_seen": 470459,
+  "accept_rate_pct": 46.34,
+  "mean_accepted_cer_pct": 1.175,
+  "eval_8gram_leaks_blocked": 168,
+  "cross_shard_dup_audio_key": 0,
+  "hours_by_subset": {
+    "fr000/ast": 320.019,
+    "fr100/ast": 140.013
+  },
+  "drive_total_gb": 14.038,
+  "all_binary_contracts_exact": true
+}

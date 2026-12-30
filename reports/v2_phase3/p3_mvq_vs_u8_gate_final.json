@@ -1,0 +1,158 @@
+{
+  "schema": "tiny-eco-fr-p3-mvq-gate-v2",
+  "clips": 972,
+  "clip_list_sha256_16": "e14d449ad33c9542",
+  "u8_run": "runs/v2_p3_kd_u8_20k",
+  "mvq_run": "runs/v2_p3_kd_mvq_20k",
+  "train_minutes": {
+    "u8": 131.1,
+    "mvq": 121.9,
+    "overhead_pct": -7.02
+  },
+  "mvq_mb_per_hour": 1.44,
+  "greedy_bootstrap_u8_to_mvq": {
+    "macro": {
+      "wer_a_pct": 22.396,
+      "wer_b_pct": 22.061,
+      "delta_pp": -0.335,
+      "ci95_low_pp": -0.881,
+      "ci95_high_pp": 0.184,
+      "two_sided_p": 0.221
+    },
+    "micro": {
+      "wer_a_pct": 23.256,
+      "wer_b_pct": 23.116,
+      "delta_pp": -0.14,
+      "ci95_low_pp": -0.569,
+      "ci95_high_pp": 0.262,
+      "two_sided_p": 0.524
+    },
+    "by_split": {
+      "cv_fr_dev-dev": {
+        "wer_a_pct": 26.41,
+        "wer_b_pct": 25.418,
+        "delta_pp": -0.992,
+        "ci95_low_pp": -2.628,
+        "ci95_high_pp": 0.6,
+        "two_sided_p": 0.223
+      },
+      "fleursval-dev": {
+        "wer_a_pct": 29.597,
+        "wer_b_pct": 29.445,
+        "delta_pp": -0.152,
+        "ci95_low_pp": -1.2,
+        "ci95_high_pp": 0.796,
+        "two_sided_p": 0.785
+      },
+      "mlsdev-dev": {
+        "wer_a_pct": 23.362,
+        "wer_b_pct": 23.614,
+        "delta_pp": 0.252,
+        "ci95_low_pp": -0.422,
+        "ci95_high_pp": 0.943,
+        "two_sided_p": 0.498
+      },
+      "vibravox_clean_dev_00-dev": {
+        "wer_a_pct": 17.917,
+        "wer_b_pct": 17.917,
+        "delta_pp": 0.0,
+        "ci95_low_pp": -1.674,
+        "ci95_high_pp": 1.659,
+        "two_sided_p": 1.024
+      },
+      "vibravox_noisy_dev_00-dev": {
+        "wer_a_pct": 18.741,
+        "wer_b_pct": 18.169,
+        "delta_pp": -0.572,
+        "ci95_low_pp": -2.355,
+        "ci95_high_pp": 1.268,
+        "two_sided_p": 0.587
+      },
+      "voxpopuli_dev_00-dev": {
+        "wer_a_pct": 18.35,
+        "wer_b_pct": 17.803,
+        "delta_pp": -0.546,
+        "ci95_low_pp": -1.268,
+        "ci95_high_pp": 0.149,
+        "two_sided_p": 0.114
+      }
+    }
+  },
+  "full_stack_bootstrap_u8_to_mvq": {
+    "macro": {
+      "wer_a_pct": 15.726,
+      "wer_b_pct": 15.703,
+      "delta_pp": -0.023,
+      "ci95_low_pp": -0.536,
+      "ci95_high_pp": 0.509,
+      "two_sided_p": 0.901
+    },
+    "micro": {
+      "wer_a_pct": 17.445,
+      "wer_b_pct": 17.345,
+      "delta_pp": -0.1,
+      "ci95_low_pp": -0.485,
+      "ci95_high_pp": 0.253,
+      "two_sided_p": 0.606
+    },
+    "by_split": {
+      "cv_fr_dev-dev": {
+        "wer_a_pct": 18.661,
+        "wer_b_pct": 19.095,
+        "delta_pp": 0.434,
+        "ci95_low_pp": -0.845,
+        "ci95_high_pp": 1.721,
+        "two_sided_p": 0.541
+      },
+      "fleursval-dev": {
+        "wer_a_pct": 22.024,
+        "wer_b_pct": 21.85,
+        "delta_pp": -0.174,
+        "ci95_low_pp": -1.114,
+        "ci95_high_pp": 0.739,
+        "two_sided_p": 0.717
+      },
+      "mlsdev-dev": {
+        "wer_a_pct": 18.321,
+        "wer_b_pct": 18.541,
+        "delta_pp": 0.22,
+        "ci95_low_pp": -0.429,
+        "ci95_high_pp": 0.845,
+        "two_sided_p": 0.517
+      },
+      "vibravox_clean_dev_00-dev": {
+        "wer_a_pct": 11.562,
+        "wer_b_pct": 11.65,
+        "delta_pp": 0.088,
+        "ci95_low_pp": -1.544,
+        "ci95_high_pp": 1.802,
+        "two_sided_p": 0.961
+      },
+      "vibravox_noisy_dev_00-dev": {
+        "wer_a_pct": 10.014,
+        "wer_b_pct": 10.157,
+        "delta_pp": 0.143,
+        "ci95_low_pp": -1.801,
+        "ci95_high_pp": 2.329,
+        "two_sided_p": 0.997
+      },
+      "voxpopuli_dev_00-dev": {
+        "wer_a_pct": 13.772,
+        "wer_b_pct": 12.924,
+        "delta_pp": -0.848,
+        "ci95_low_pp": -1.396,
+        "ci95_high_pp": -0.314,
+        "two_sided_p": 0.0
+      }
+    }
+  },
+  "phase3_mvq_gates": {
+    "primary_metric": "full_stack_oof",
+    "disk_le_1_6_mb_h": true,
+    "train_overhead_le_10pct": true,
+    "macro_ci95_high_le_0_30pp": false,
+    "max_domain_loss_le_0_50pp": true,
+    "max_domain_loss_pp": 0.434,
+    "verdict": "FALLBACK_SELECTIVE_PCA"
+  }
+}

@@ -134,7 +134,33 @@ async function main() {
     executionProviders: ["wasm"],
   });
 
-  const headBuf = whole(fs.readFileSync(path.join(modelDir, card.head.file)));
+  const hasHead = Boolean(card.head);
+  let headMeta = card.head;
+  let headBuf;
+  if (hasHead) {
+    headBuf = whole(fs.readFileSync(path.join(modelDir, card.head.file)));
+  } else {
+    // Pure-CTC v2 model (no head.bin): supply minimal 4-aligned dummy head layout (never used when useHead=false).
+    const V = card.pieces.length;
+    const J = 4, D = 4, P = 4, K = 2, G = 1;
+    const specs = [
+      ["enc.weight", [J, D]], ["enc.bias", [J]],
+      ["out.weight", [V, J]], ["out.bias", [V]],
+      ["flag.weight", [2, J]],
+      ["emb.weight", [V, P]],
+      ["ctx.weight", [P, K * P]], ["ctx.bias", [P]],
+      ["dec.weight", [J, P]], ["dec.bias", [J]],
+    ];
+    let off = 0;
+    const tensors = specs.map(([name, shape]) => {
+      const len = shape.reduce((a, b) => a * b, 1);
+      const t = { name, shape, offset: off };
+      off += len;
+      return t;
+    });
+    headMeta = { k: K, groups: G, no_sound_score: card.file_reader.blank_penalty ?? 0.75, row_size: D, tensors };
+    headBuf = new Float32Array(off).buffer;
+  }
   const wordsTxt = gunzipSync(fs.readFileSync(path.join(modelDir, card.words.file))).toString("utf8");
   const ctx10IdsBuf = whole(fs.readFileSync(path.join(modelDir, card.context_ids.file)));
   const ctx10Buf = whole(fs.readFileSync(path.join(modelDir, card.context.file)));
@@ -143,23 +169,22 @@ async function main() {
   const beamMod = await WebAssembly.compile(fs.readFileSync(path.resolve("js/beam_decoder.wasm")));
 
   const makeReader = (wl, wc, ctxBuf, useHead) => {
-    const r = new FilePrefixHead(card.head, headBuf, card.pieces, wl, card.words, card.file_reader.blank_penalty);
+    const r = new FilePrefixHead(headMeta, headBuf, card.pieces, wl, card.words, card.file_reader.blank_penalty);
     r.useContext(wc, card.context);
     attachWasmBeam(r.prefix, beamMod, ctxBuf, { useHead, acousticToLexical, dictationHead: r });
     return r;
   };
 
-  const readers = {
-    head2_c0_10m: makeReader(wl10, wc10, ctx10Buf, true),
-    ctc_nohead_c0_10m: makeReader(wl10, wc10, ctx10Buf, false),
-  };
+  const readers = hasHead
+    ? { head2_c0_10m: makeReader(wl10, wc10, ctx10Buf, true), ctc_nohead_c0_10m: makeReader(wl10, wc10, ctx10Buf, false) }
+    : { ctc_nohead_c0_10m: makeReader(wl10, wc10, ctx10Buf, false) };
 
   if (cfg.c05m) {
     const ctx5Buf = whole(fs.readFileSync(path.resolve(cfg.c05m)));
     const ctx5IdsBuf = cfg.c05mIds ? whole(fs.readFileSync(path.resolve(cfg.c05mIds))) : null;
     const wl5 = new WordList(wordsTxt, ctx5IdsBuf);
     const wc5 = new WordContext(ctx5Buf);
-    readers.head2_c0_5m = makeReader(wl5, wc5, ctx5Buf, true);
+    if (hasHead) readers.head2_c0_5m = makeReader(wl5, wc5, ctx5Buf, true);
     readers.ctc_nohead_c0_5m = makeReader(wl5, wc5, ctx5Buf, false);
   }
 
@@ -183,9 +208,9 @@ async function main() {
       const out = await session.run({ mel: inp });
       encMs += performance.now() - te0;
       const logits = new Float32Array(out.logits.data);
-      const rows = new Float32Array(out.rows.data);
+      const rows = out.rows ? new Float32Array(out.rows.data) : new Float32Array(out.logits.dims[1] * headMeta.row_size);
       const steps = out.logits.dims[1];
-      inp.dispose(); out.logits.dispose(); out.rows.dispose();
+      inp.dispose(); out.logits.dispose(); if (out.rows) out.rows.dispose();
 
       audioS += it.n / 100;
       const refLex = acousticToLexical(it.text);

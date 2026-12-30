@@ -1,0 +1,129 @@
+{
+  "schema": "tiny-eco-fr-p4-ort-wasm-bench-v1",
+  "elapsed_s": 23.0,
+  "architectures": {
+    "d160_s2": {
+      "params_m": 9.77,
+      "fp32_mb": 39.38,
+      "int8_mb": 14.55,
+      "runs": {
+        "fp32": {
+          "load_ms": 1009.7,
+          "by_dur": {
+            "5s": {
+              "median_ms": 50.4,
+              "rtfx": 99.27
+            },
+            "15s": {
+              "median_ms": 158.4,
+              "rtfx": 94.67
+            },
+            "30s": {
+              "median_ms": 332.1,
+              "rtfx": 90.32
+            }
+          }
+        },
+        "int8": {
+          "load_ms": 461,
+          "by_dur": {
+            "5s": {
+              "median_ms": 47.2,
+              "rtfx": 105.96
+            },
+            "15s": {
+              "median_ms": 150.6,
+              "rtfx": 99.63
+            },
+            "30s": {
+              "median_ms": 339.9,
+              "rtfx": 88.27
+            }
+          }
+        }
+      }
+    },
+    "u5_v2": {
+      "params_m": 13.27,
+      "fp32_mb": 53.28,
+      "int8_mb": 14.32,
+      "runs": {
+        "fp32": {
+          "load_ms": 509.4,
+          "by_dur": {
+            "5s": {
+              "median_ms": 34.7,
+              "rtfx": 143.9
+            },
+            "15s": {
+              "median_ms": 109.6,
+              "rtfx": 136.83
+            },
+            "30s": {
+              "median_ms": 247.6,
+              "rtfx": 121.18
+            }
+          }
+        },
+        "int8": {
+          "load_ms": 348.5,
+          "by_dur": {
+            "5s": {
+              "median_ms": 37.1,
+              "rtfx": 134.75
+            },
+            "15s": {
+              "median_ms": 113.9,
+              "rtfx": 131.65
+            },
+            "30s": {
+              "median_ms": 253,
+              "rtfx": 118.57
+            }
+          }
+        }
+      }
+    },
+    "cisaille_v2": {
+      "params_m": 13.36,
+      "fp32_mb": 53.7,
+      "int8_mb": 14.52,
+      "runs": {
+        "fp32": {
+          "load_ms": 619,
+          "by_dur": {
+            "5s": {
+              "median_ms": 45.6,
+              "rtfx": 109.69
+            },
+            "15s": {
+              "median_ms": 146.8,
+              "rtfx": 102.21
+            },
+            "30s": {
+              "median_ms": 338.8,
+              "rtfx": 88.54
+            }
+          }
+        },
+        "int8": {
+          "load_ms": 411.1,
+          "by_dur": {
+            "5s": {
+              "median_ms": 48.6,
+              "rtfx": 102.78
+            },
+            "15s": {
+              "median_ms": 152.2,
+              "rtfx": 98.53
+            },
+            "30s": {
+              "median_ms": 338.4,
+              "rtfx": 88.66
+            }
+          }
+        }
+      }
+    }
+  }
+}

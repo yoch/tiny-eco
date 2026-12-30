@@ -1,0 +1,123 @@
+{
+  "schema": "tiny-eco-fr-p2-baselines-v1",
+  "model": "runs/v2_p3_kd_mvq_20k",
+  "graph": "fp16",
+  "splits": [
+    "fleursval-dev",
+    "mlsdev-dev",
+    "voxpopuli_dev_00-dev",
+    "cv_fr_dev-dev",
+    "vibravox_noisy_dev_00-dev",
+    "vibravox_clean_dev_00-dev"
+  ],
+  "macro_wer_pct": {
+    "ctc_nohead_c0_10m": 16.866
+  },
+  "micro_wer_pct": {
+    "ctc_nohead_c0_10m": 18.017
+  },
+  "by_split": {
+    "fleursval-dev": {
+      "clips": 200,
+      "audio_s": 1982.84,
+      "encoder_rtfx": 112.4,
+      "systems": {
+        "ctc_nohead_c0_10m": {
+          "wer_pct": 22.894,
+          "errors": 1052,
+          "words": 4595,
+          "beam_top1_wer_pct": 23.569,
+          "oracle8_wer_pct": 20.479,
+          "oracle8_gap_pp": 3.09,
+          "decode_ms": 1423.4,
+          "total_rtfx": 104
+        }
+      }
+    },
+    "mlsdev-dev": {
+      "clips": 200,
+      "audio_s": 3030.5,
+      "encoder_rtfx": 108.47,
+      "systems": {
+        "ctc_nohead_c0_10m": {
+          "wer_pct": 18.709,
+          "errors": 1785,
+          "words": 9541,
+          "beam_top1_wer_pct": 19.107,
+          "oracle8_wer_pct": 17.399,
+          "oracle8_gap_pp": 1.708,
+          "decode_ms": 1900.1,
+          "total_rtfx": 101.56
+        }
+      }
+    },
+    "voxpopuli_dev_00-dev": {
+      "clips": 200,
+      "audio_s": 1973.37,
+      "encoder_rtfx": 110.26,
+      "systems": {
+        "ctc_nohead_c0_10m": {
+          "wer_pct": 13.564,
+          "errors": 720,
+          "words": 5308,
+          "beam_top1_wer_pct": 13.828,
+          "oracle8_wer_pct": 11.907,
+          "oracle8_gap_pp": 1.922,
+          "decode_ms": 1360.3,
+          "total_rtfx": 102.47
+        }
+      }
+    },
+    "cv_fr_dev-dev": {
+      "clips": 200,
+      "audio_s": 900.9,
+      "encoder_rtfx": 116.88,
+      "systems": {
+        "ctc_nohead_c0_10m": {
+          "wer_pct": 20.211,
+          "errors": 326,
+          "words": 1613,
+          "beam_top1_wer_pct": 20.335,
+          "oracle8_wer_pct": 15.623,
+          "oracle8_gap_pp": 4.712,
+          "decode_ms": 608.5,
+          "total_rtfx": 108.33
+        }
+      }
+    },
+    "vibravox_noisy_dev_00-dev": {
+      "clips": 66,
+      "audio_s": 312.19,
+      "encoder_rtfx": 117.81,
+      "systems": {
+        "ctc_nohead_c0_10m": {
+          "wer_pct": 11.874,
+          "errors": 83,
+          "words": 699,
+          "beam_top1_wer_pct": 12.589,
+          "oracle8_wer_pct": 6.724,
+          "oracle8_gap_pp": 5.866,
+          "decode_ms": 217.9,
+          "total_rtfx": 108.86
+        }
+      }
+    },
+    "vibravox_clean_dev_00-dev": {
+      "clips": 106,
+      "audio_s": 494,
+      "encoder_rtfx": 117.47,
+      "systems": {
+        "ctc_nohead_c0_10m": {
+          "wer_pct": 13.945,
+          "errors": 158,
+          "words": 1133,
+          "beam_top1_wer_pct": 14.298,
+          "oracle8_wer_pct": 9.267,
+          "oracle8_gap_pp": 5.031,
+          "decode_ms": 341.6,
+          "total_rtfx": 108.64
+        }
+      }
+    }
+  }
+}

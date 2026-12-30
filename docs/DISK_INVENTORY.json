@@ -87,6 +87,13 @@
       "tier": "DEV_ENV_DELETE_AT_PROJECT_END",
       "approx_gib": 0.15,
       "description": "Local npm dependencies (recreatable via npm ci). Optional delete at project end."
+    },
+    {
+      "id": "colab_drive_esther_tiny_eco_fr",
+      "path": "gdrive://esther/MyDrive/tiny-eco-fr",
+      "tier": "REMOTE_DRIVE_DELETE_AT_PROJECT_END",
+      "approx_gib": 25.0,
+      "description": "Temporary Google Drive exchange & Colab L4 checkpoint folder on account `esther` (code bundle, YODAS-Granary shards, compact MVQ-KD train datasets, Phase 4/5 checkpoints). MANDATORY: purge completely (and empty Drive trash) once final frozen release bundle is downloaded locally!"
     }
   ]
 }
