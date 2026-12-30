@@ -112,6 +112,7 @@ if [ -f "$BEAM_SRC" ]; then
     wasm_alloc
     wasm_heap_bytes
     init_head
+    init_head_k4
     set_penalty
     init_pieces
     init_wordlist

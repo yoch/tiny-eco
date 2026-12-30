@@ -14,7 +14,7 @@ S13,P0,S04+S07+S11+S12,Pilote 5–10 h,Overfit 0% + reprise + 9h (52.28% MLS dev
 S21,P0,S13,E0 à E3 et 200 h,45h E3 vs E1 (-1.59pt) + 200h 4-domaines 8k+1.2k+256 -> 21.07% macro 6 dev + FP16/INT8 + QA Node/Chrome 159 verts,FAIT
 S22,P1,S21+S05+S08,Ablations et Oracle,échelle décodeur + Oracle@8/@32 + bootstrap + quantif + diag homophones FR (4.83pp / 40.2% O@8) + ACTION_PLAN_V2,FAIT
 V2P1,P0,S22,Décodeur WASM et verbaliseur FR,parité 100% 972/972 clips + 3.28x décodeur (98.3x RTFx) + verbaliseur fr-v1+num Py/JS + QA Node/Chrome verts,FAIT
-V2P2,P0,V2P1,Pile linguistique FR,bi-GRU homophones INT8 <=0.5Mo + C0 5vs10Mo + challenger tête k=4 sans cache,EN_COURS
-V2P3,P0,V2P2,MVQ-KD et corpus 600 h,MVQ <=1.6Mo/h + manifeste 600h (200h S2 + 320h CV28 + 80h YODAS filtrées),A_FAIRE
+V2P2,P0,V2P1,Pile linguistique FR,CTC+131k+C0 10Mo+Bi-GRU INT8 421Ko -> 19.90% macro (-1.40pp p=0 O@8=33.0% hom=-0.94pp); C0 5Mo et k=4 hors porte,FAIT
+V2P3,P0,V2P2,MVQ-KD et corpus 600 h,MVQ RVQ-16 1.44Mo/h encode 520h (t16 cos=0.923); test 2x20k + 80h YODAS CER<=5%,EN_COURS
 V2P4,P0,V2P3,Duel U5 vs Cisaille,bench ORT-web + 20k x2 graines -> 60k finaliste + ablation CTC IPA 0 octet,A_FAIRE
 V2P5,P0,V2P4,Run final v2 1400 h et recette,180k pas + INT8/QAT + QA Node/Chrome + contrôle droits et test scellé,A_FAIRE

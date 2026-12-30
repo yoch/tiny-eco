@@ -60,13 +60,14 @@ function buildTrieContextIds(wl, wordContext, classMapper = null) {
 }
 
 export class WasmBeamDecoder {
-  constructor(module, reader, contextBuffer, { useHead = true } = {}) {
+  constructor(module, reader, contextBuffer, { useHead = true, k4Head = null } = {}) {
     const inst = new WebAssembly.Instance(module);
     this.k = inst.exports;
     if (this.k.abi_version() !== 1) {
       throw new Error(`Unsupported beam_decoder WASM ABI version: ${this.k.abi_version()}`);
     }
     this.useHead = Boolean(useHead);
+    this.k4Head = k4Head;
     this.reader = reader;
     this._alloc = (bytes) => {
       const ptr = this.k.wasm_alloc(bytes);
@@ -75,41 +76,69 @@ export class WasmBeamDecoder {
     };
     this._mem = () => this.k.memory.buffer;
 
-    // 1. Copy head weights (already calibrated *0.5 by CalibratedListReader)
-    const { D, J, V, P, k: K, groups, penalty } = reader;
-    const weTPtr = this._alloc(D * J * 4);
-    const bePtr = this._alloc(J * 4);
-    const woPtr = this._alloc(V * J * 4);
-    const boPtr = this._alloc(V * 4);
-    const flPtr = this._alloc(2 * J * 4);
-    const embPtr = this._alloc(V * P * 4);
-    const wcPtr = this._alloc(reader.wc.length * 4);
-    const bcPtr = this._alloc(P * 4);
-    const wdPtr = this._alloc(J * P * 4);
-    const bdPtr = this._alloc(J * 4);
-
-    {
+    // 1. Copy head weights (already calibrated *0.5 by CalibratedListReader, or FactorizedHead k=4)
+    const V = k4Head ? k4Head.V : reader.V;
+    if (k4Head) {
+      const { D, J, V, penalty, we, be, wo, bo, fl, decBias, tables } = k4Head;
+      const weTPtr = this._alloc(D * J * 4);
+      const bePtr = this._alloc(J * 4);
+      const woPtr = this._alloc(V * J * 4);
+      const boPtr = this._alloc(V * 4);
+      const flPtr = this._alloc(2 * J * 4);
+      const dbPtr = this._alloc(J * 4);
+      const tPtrs = [0, 1, 2, 3].map(() => this._alloc(V * J * 4));
       const mem = this._mem();
       const weT = new Float32Array(mem, weTPtr, D * J);
       for (let c = 0; c < D; c++) {
-        for (let j = 0; j < J; j++) weT[c * J + j] = reader.we[j * D + c];
+        for (let j = 0; j < J; j++) weT[c * J + j] = we[j * D + c];
       }
-      new Float32Array(mem, bePtr, J).set(reader.be);
-      new Float32Array(mem, woPtr, V * J).set(reader.wo);
-      new Float32Array(mem, boPtr, V).set(reader.bo);
-      new Float32Array(mem, flPtr, 2 * J).set(reader.fl);
-      new Float32Array(mem, embPtr, V * P).set(reader.table);
-      new Float32Array(mem, wcPtr, reader.wc.length).set(reader.wc);
-      new Float32Array(mem, bcPtr, P).set(reader.bc);
-      new Float32Array(mem, wdPtr, J * P).set(reader.wd);
-      new Float32Array(mem, bdPtr, J).set(reader.bd);
-    }
+      new Float32Array(mem, bePtr, J).set(be);
+      new Float32Array(mem, woPtr, V * J).set(wo);
+      new Float32Array(mem, boPtr, V).set(bo);
+      new Float32Array(mem, flPtr, 2 * J).set(fl);
+      new Float32Array(mem, dbPtr, J).set(decBias);
+      for (let i = 0; i < 4; i++) new Float32Array(mem, tPtrs[i], V * J).set(tables[i]);
+      const rcHead = this.k.init_head_k4(
+        D, J, V, penalty,
+        weTPtr, bePtr, woPtr, boPtr, flPtr, dbPtr, tPtrs[0], tPtrs[1], tPtrs[2], tPtrs[3]
+      );
+      if (rcHead !== 0) throw new Error(`beam_decoder init_head_k4 failed: ${rcHead}`);
+    } else {
+      const { D, J, V, P, k: K, groups, penalty } = reader;
+      const weTPtr = this._alloc(D * J * 4);
+      const bePtr = this._alloc(J * 4);
+      const woPtr = this._alloc(V * J * 4);
+      const boPtr = this._alloc(V * 4);
+      const flPtr = this._alloc(2 * J * 4);
+      const embPtr = this._alloc(V * P * 4);
+      const wcPtr = this._alloc(reader.wc.length * 4);
+      const bcPtr = this._alloc(P * 4);
+      const wdPtr = this._alloc(J * P * 4);
+      const bdPtr = this._alloc(J * 4);
 
-    const rcHead = this.k.init_head(
-      D, J, V, P, K, groups, penalty,
-      weTPtr, bePtr, woPtr, boPtr, flPtr, embPtr, wcPtr, bcPtr, wdPtr, bdPtr
-    );
-    if (rcHead !== 0) throw new Error(`beam_decoder init_head failed: ${rcHead}`);
+      {
+        const mem = this._mem();
+        const weT = new Float32Array(mem, weTPtr, D * J);
+        for (let c = 0; c < D; c++) {
+          for (let j = 0; j < J; j++) weT[c * J + j] = reader.we[j * D + c];
+        }
+        new Float32Array(mem, bePtr, J).set(reader.be);
+        new Float32Array(mem, woPtr, V * J).set(reader.wo);
+        new Float32Array(mem, boPtr, V).set(reader.bo);
+        new Float32Array(mem, flPtr, 2 * J).set(reader.fl);
+        new Float32Array(mem, embPtr, V * P).set(reader.table);
+        new Float32Array(mem, wcPtr, reader.wc.length).set(reader.wc);
+        new Float32Array(mem, bcPtr, P).set(reader.bc);
+        new Float32Array(mem, wdPtr, J * P).set(reader.wd);
+        new Float32Array(mem, bdPtr, J).set(reader.bd);
+      }
+
+      const rcHead = this.k.init_head(
+        D, J, V, P, K, groups, penalty,
+        weTPtr, bePtr, woPtr, boPtr, flPtr, embPtr, wcPtr, bcPtr, wdPtr, bdPtr
+      );
+      if (rcHead !== 0) throw new Error(`beam_decoder init_head failed: ${rcHead}`);
+    }
 
     // 2. Copy piece metadata
     let totalCodes = 0;
@@ -319,12 +348,12 @@ export class WasmBeamDecoder {
   }
 }
 
-export function attachWasmBeam(reader, module, contextBuffer, { useHead = true, acousticToLexical = null, dictationHead = null, sharedBeam = null } = {}) {
+export function attachWasmBeam(reader, module, contextBuffer, { useHead = true, k4Head = null, acousticToLexical = null, dictationHead = null, sharedBeam = null } = {}) {
   if (!reader.wordContext) {
     throw new Error("attachWasmBeam requires reader.useContext(...) to be called first");
   }
   if (acousticToLexical) reader._acousticToLexical = acousticToLexical;
-  const wasmBeam = sharedBeam ?? new WasmBeamDecoder(module, reader, contextBuffer, { useHead });
+  const wasmBeam = sharedBeam ?? new WasmBeamDecoder(module, reader, contextBuffer, { useHead, k4Head });
   const jsReadContext = reader.readContext.bind(reader);
   reader.wasmBeam = wasmBeam;
   reader.readContext = function (logits, rows, steps, picks = null, history = null, nbestOptions = null) {
@@ -334,15 +363,24 @@ export function attachWasmBeam(reader, module, contextBuffer, { useHead = true, 
     }
     return wasmBeam.decodeContext(this, logits, rows, steps, picks, history, nbestOptions);
   };
-  if (dictationHead && useHead) {
-    const scalarScores = dictationHead.scores.bind(dictationHead);
-    dictationHead.scores = function (t, d, flag) {
-      if (wasmBeam._loadedLogits === this.logits && t < wasmBeam._loadedSteps) {
-        wasmBeam.scoresAllVocab(t, d, flag, this.z, this.penalty);
-        return;
-      }
-      return scalarScores(t, d, flag);
-    };
+  if (dictationHead) {
+    if (useHead) {
+      const scalarScores = dictationHead.scores.bind(dictationHead);
+      dictationHead.scores = function (t, d, flag) {
+        if (wasmBeam._loadedLogits === this.logits && t < wasmBeam._loadedSteps) {
+          wasmBeam.scoresAllVocab(t, d, flag, this.z, this.penalty);
+          return;
+        }
+        return scalarScores(t, d, flag);
+      };
+    } else {
+      dictationHead.scores = function (t, _d, _flag) {
+        const base = t * this.V;
+        for (let v = 0; v < this.V; v++) {
+          this.z[v] = this.logits[base + v] - (v === 0 ? this.penalty : 0);
+        }
+      };
+    }
   }
   return wasmBeam;
 }

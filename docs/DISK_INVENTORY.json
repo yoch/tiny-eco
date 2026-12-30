@@ -64,8 +64,8 @@
       "id": "cv28_text_fr",
       "path": "data/text_fr",
       "tier": "S2_DATA_DELETE_AT_PROJECT_END",
-      "approx_gib": 0.02,
-      "description": "Normalized CC0-1.0 Common Voice 28.0 FR train text corpus (612,627 lines) for words.tsv.gz & context.bin. Delete after final LM freeze."
+      "approx_gib": 0.29,
+      "description": "Normalized FR text corpora (CV28 CC0 612k lines + Phase 2 111M-word 8-gram dev-screened spoken/Europarl/Wikipedia corpus) for LM & Bi-GRU homophone resolver. Delete after final release."
     },
     {
       "id": "intermediate_runs",

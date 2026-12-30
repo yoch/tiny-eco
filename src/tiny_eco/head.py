@@ -43,6 +43,45 @@ class Head(nn.Module):
         return self.out(torch.tanh(h)) + F.linear(x, self.cw, self.cb)[:, :, None]
 
 
+class FactorizedHead(nn.Module):
+    """Stateless cache-free factorized label-context head: d = dec_bias + sum_{j=0..k-1} T_j[y_{u-k+j}].
+
+    With k=4, d=160, j=192, v=256: 277,504 parameters (~0.28M) and ZERO runtime context cache RAM.
+    """
+
+    def __init__(self, ctc, k=4, j=192):
+        super().__init__()
+        v, d = int(ctc[0].shape[0]), int(ctc[0].shape[1])
+        self.v, self.d = v, d
+        self.k, self.j = k, j
+        self.flag = nn.Embedding(2, j)
+        nn.init.zeros_(self.flag.weight)
+        self.tables = nn.ModuleList([nn.Embedding(v, j) for _ in range(k)])
+        for tab in self.tables:
+            nn.init.normal_(tab.weight, std=0.05)
+        self.dec_bias = nn.Parameter(torch.zeros(j))
+        self.enc = nn.Linear(d, j)
+        self.out = nn.Linear(j, v)
+        nn.init.zeros_(self.out.weight)
+        nn.init.zeros_(self.out.bias)
+        self.register_buffer("cw", ctc[0].clone())
+        self.register_buffer("cb", ctc[1].clone())
+
+    def context(self, ys):
+        """ys (B, U) pieces written -> (B, U + 1, J) via additive factorized lookup (zero cache)."""
+        u1 = ys.shape[1] + 1
+        padded = F.pad(ys, (self.k, 0))
+        d = self.dec_bias.view(1, 1, self.j).expand(ys.shape[0], u1, self.j).clone()
+        for idx, tab in enumerate(self.tables):
+            d = d + tab(padded[:, idx : idx + u1])
+        return d
+
+    def joint(self, x, d, before):
+        """x (B, T, D), d (B, U + 1, J), before 0 / 1."""
+        h = self.enc(x)[:, :, None] + d[:, None] + self.flag.weight[before]
+        return self.out(torch.tanh(h)) + F.linear(x, self.cw, self.cb)[:, :, None]
+
+
 def new_parameters(head):
     return sum(p.numel() for p in head.parameters())
 

@@ -132,6 +132,7 @@ static inline v128_t tanh_f32x4(v128_t x) {
 // ---- Model state ----
 
 // Head config & weights (all f32, wo & bo already scaled by 0.5 for calibrated reader)
+static int32_t g_head_mode = 0;  // 0 = conv k=2 Head, 1 = cache-free factorized k=4 Head
 static int32_t g_D = 160, g_J = 192, g_V = 256, g_P = 128, g_K = 2, g_groups = 32, g_per = 4;
 static float g_penalty = 0.75f;
 static float *g_we_T = NULL;  // [D * J] transposed for SIMD inner loop
@@ -144,6 +145,10 @@ static float *g_wc = NULL;    // [P * per * K]
 static float *g_bc = NULL;    // [P]
 static float *g_wd = NULL;    // [J * P]
 static float *g_bd = NULL;    // [J]
+// Cache-free FactorizedHead (k=4): tables[0..3] each [V * J] + dec_bias [J]
+static float *g_k4_dec_bias = NULL;  // [J]
+static float *g_k4_tables[4] = {NULL, NULL, NULL, NULL};
+static float g_d_k4[256] __attribute__((aligned(16)));
 
 // Bounded integer-keyed head context cache (8192 direct-mapped slots, ~6 MiB max at J=192)
 static uint32_t *g_ctx_keys = NULL;   // [CTX_CACHE_SIZE]
@@ -297,6 +302,7 @@ int32_t init_head(
   g_emb = (float *)(uintptr_t)emb_ptr;
   g_wc = (float *)(uintptr_t)wc_ptr;
   g_bc = (float *)(uintptr_t)bc_ptr;
+  g_head_mode = 0;
   g_wd = (float *)(uintptr_t)wd_ptr;
   g_bd = (float *)(uintptr_t)bd_ptr;
 
@@ -308,6 +314,27 @@ int32_t init_head(
   for (uint32_t i = 0; i < CTX_CACHE_SIZE; ++i) g_ctx_keys[i] = 0xFFFFFFFFu;
   g_ctx_cache_hits = 0;
   g_ctx_cache_misses = 0;
+  return 0;
+}
+
+int32_t init_head_k4(
+    int32_t D, int32_t J, int32_t V, float penalty,
+    uint32_t we_T_ptr, uint32_t be_ptr, uint32_t wo_ptr, uint32_t bo_ptr, uint32_t fl_ptr,
+    uint32_t dec_bias_ptr, uint32_t t0_ptr, uint32_t t1_ptr, uint32_t t2_ptr, uint32_t t3_ptr) {
+  if (V > MAX_V || J > 256 || (J & 3) != 0) return -1;
+  g_head_mode = 1;
+  g_D = D; g_J = J; g_V = V; g_K = 4;
+  g_penalty = penalty;
+  g_we_T = (float *)(uintptr_t)we_T_ptr;
+  g_be   = (float *)(uintptr_t)be_ptr;
+  g_wo   = (float *)(uintptr_t)wo_ptr;
+  g_bo   = (float *)(uintptr_t)bo_ptr;
+  g_fl   = (float *)(uintptr_t)fl_ptr;
+  g_k4_dec_bias = (float *)(uintptr_t)dec_bias_ptr;
+  g_k4_tables[0] = (float *)(uintptr_t)t0_ptr;
+  g_k4_tables[1] = (float *)(uintptr_t)t1_ptr;
+  g_k4_tables[2] = (float *)(uintptr_t)t2_ptr;
+  g_k4_tables[3] = (float *)(uintptr_t)t3_ptr;
   return 0;
 }
 
@@ -583,6 +610,34 @@ static inline int32_t extend_prefix(int32_t pidx, uint16_t id) {
   n->has_done = 0;
   n->has_rank = 0;
   return nidx;
+}
+
+// Cache-free FactorizedHead(k=4): d = dec_bias + T0[l0] + T1[l1] + T2[l2] + T3[l3] via f32x4 SIMD.
+static inline const float *head_context_k4(int32_t pidx) {
+  const PrefixNode *p3 = &g_prefixes[pidx];
+  uint16_t l3 = p3->id;
+  uint16_t l2 = p3->last0;
+  uint16_t l1 = 0, l0 = 0;
+  int32_t par = p3->parent;
+  if (par >= 0) {
+    l1 = g_prefixes[par].last0;
+    int32_t gpar = g_prefixes[par].parent;
+    if (gpar >= 0) l0 = g_prefixes[gpar].last0;
+  }
+  const int32_t J = g_J;
+  const float *r0 = g_k4_tables[0] + (uint32_t)l0 * (uint32_t)J;
+  const float *r1 = g_k4_tables[1] + (uint32_t)l1 * (uint32_t)J;
+  const float *r2 = g_k4_tables[2] + (uint32_t)l2 * (uint32_t)J;
+  const float *r3 = g_k4_tables[3] + (uint32_t)l3 * (uint32_t)J;
+  for (int32_t j = 0; j < J; j += 4) {
+    v128_t acc = wasm_v128_load(g_k4_dec_bias + j);
+    acc = wasm_f32x4_add(acc, wasm_v128_load(r0 + j));
+    acc = wasm_f32x4_add(acc, wasm_v128_load(r1 + j));
+    acc = wasm_f32x4_add(acc, wasm_v128_load(r2 + j));
+    acc = wasm_f32x4_add(acc, wasm_v128_load(r3 + j));
+    wasm_v128_store(g_d_k4 + j, acc);
+  }
+  return g_d_k4;
 }
 
 // Compute or fetch Head context vector d[0..J-1] for (last0, last1) using bounded 8192-slot direct cache.
@@ -861,7 +916,10 @@ int32_t decode_context(
       const BeamState *s = &g_beam[b];
       int32_t pidx = s->prefix;
       const PrefixNode *pr = &g_prefixes[pidx];
-      const float *ctx_vec = use_head ? head_context(pr->last0, pr->id) : NULL;
+      const float *ctx_vec = NULL;
+      if (use_head) {
+        ctx_vec = (g_head_mode == 1) ? head_context_k4(pidx) : head_context(pr->last0, pr->id);
+      }
       for (int32_t flag = 0; flag < 2; ++flag) {
         double sm = flag ? s->mass1 : s->mass0;
         if (sm == 0.0) continue;

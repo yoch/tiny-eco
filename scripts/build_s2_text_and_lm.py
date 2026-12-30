@@ -201,6 +201,7 @@ def main():
     ap.add_argument("--explicit-cap-c0", type=int, default=C0_CAP, help="Explicit word cap for C0 (default 65,534)")
     ap.add_argument("--explicit-cap-c32", type=int, default=C32_EXPLICIT_CAP, help="Explicit word cap for C0-reduced & C32 (default 65,502)")
     ap.add_argument("--bytes", type=int, default=10_000_000, help="Exact byte ceiling per table (default 10 MB)")
+    ap.add_argument("--c0-only", action="store_true", help="Build only words.tsv.gz + context_c0.bin + context_c0_ids.u16le (skip C0-reduced/C32)")
     ap.add_argument("--min-free-gb", type=float, default=150.0)
     args = ap.parse_args()
 
@@ -297,6 +298,22 @@ def main():
             counts=counts_c0, out_bin=c0_bin, cap=args.explicit_cap_c0, max_bytes=args.bytes, tmp_dir=tmp_dir,
         )
         c0_ids_rep = build_context_ids(words_gz, c0_bin, args.out / "context_c0_ids.u16le", class_table=None)
+
+        if args.c0_only:
+            report = {
+                "schema": "s2-lm-c0-only-v1",
+                "train_shards": train_shards,
+                "spoken_lines": len(spoken_lines),
+                "spoken_weight": args.spoken_weight,
+                "extra_text_sources": extra_meta,
+                "europarl": euro_meta,
+                "lexicon": lex_rep,
+                "c0": {"table": c0_rep, "annex": c0_ids_rep},
+                "elapsed_s": round(time.time() - t0, 1),
+            }
+            (args.out / "lm_suite_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+            return
 
         # 3. C0-reduced control (<= explicit_cap_c32 explicit words, NO classes)
         c0r_bin = args.out / "context_c0_reduced.bin"

@@ -1,0 +1,62 @@
+{
+  "schema": "tiny-eco-fr-p2-decision-v1",
+  "date": "2026-12-30",
+  "frozen_encoder": "runs/s2_200h_final",
+  "clips": 972,
+  "words": 22889,
+  "decisions": {
+    "c0_size": {
+      "selected": "10MB",
+      "rejected": "5MB",
+      "reason": "5MB loses +0.284pp macro / +0.341pp micro (CI95 [+0.197, +0.493], p=0.0, MLS +0.493pp) on head2 and +0.321pp macro / CV +0.744pp on CTC, failing the <=0.30pp upper CI95 gate."
+    },
+    "label_context_head": {
+      "selected": "ctc_nohead",
+      "rejected_for_default": ["head2", "k4_factorized"],
+      "reason": "With 421KB INT8 Cloze Homophone Bi-GRU active, head2 gives -0.002pp macro (p=0.992 NS) and k4 gives -0.223pp macro (CI95 [-0.717, +0.263], p=0.370 NS, below >=0.30pp Go Gate). Pure CTC eliminates head.bin, LocalHeadAttention, context cache RAM, and Stage 2/3 training while speeding decode ~1.5x."
+    },
+    "homophone_bigru": {
+      "selected": true,
+      "binary": "runs/v2_p2_homophone_bigru/homophone_bigru.int8.bin",
+      "bytes": 431129,
+      "params": 365705,
+      "val_clean_acc_pct": 96.108,
+      "val_noisy_acc_pct": 95.039,
+      "int8_vs_fp32_acc_delta_pp": -0.022,
+      "license_note": "Prototype trained on spoken+Europarl+Wikipedia (CC-BY-SA); Phase 5 release weights/tables will retrain on 100% permissive PD/CC0/CC-BY French text (spoken+Europarl+PleIAs)."
+    }
+  },
+  "results_972clips": {
+    "s2_ref_head2_c0_10m": {"macro_wer_pct": 21.066, "micro_wer_pct": 22.391, "hom_macro_pp": 4.827},
+    "ctc_nohead_c0_10m": {"macro_wer_pct": 21.299, "micro_wer_pct": 22.648, "hom_macro_pp": 4.853},
+    "k4_c0_10m": {"macro_wer_pct": 20.924, "micro_wer_pct": 22.242, "hom_macro_pp": 4.768, "oracle8_macro_pct": 17.686},
+    "ctc_c0_10m_bigru_full_oof": {
+      "macro_wer_pct": 19.896,
+      "micro_wer_pct": 21.630,
+      "hom_macro_pp": 3.910,
+      "delta_vs_ctc_macro_pp": -1.403,
+      "delta_vs_ctc_macro_ci95": [-1.842, -0.990],
+      "delta_vs_s2_ref_macro_pp": -1.170,
+      "oracle8_micro_recovery_pct": 33.04,
+      "homophones_removed_macro_pp": 0.943,
+      "by_split": {
+        "cv_fr_dev-dev": 23.001,
+        "fleursval-dev": 26.159,
+        "mlsdev-dev": 23.708,
+        "vibravox_clean_dev_00-dev": 15.975,
+        "vibravox_noisy_dev_00-dev": 14.878,
+        "voxpopuli_dev_00-dev": 15.656
+      }
+    },
+    "head2_c0_10m_bigru_full_oof": {"macro_wer_pct": 19.895, "micro_wer_pct": 21.661, "hom_macro_pp": 3.903},
+    "k4_c0_10m_bigru_full_oof": {"macro_wer_pct": 19.674, "micro_wer_pct": 21.451, "hom_macro_pp": 3.954}
+  },
+  "phase2_go_gates_winning_stack": {
+    "oracle8_micro_recovery_ge_30pct": true,
+    "homophones_removed_ge_0_75pp_ci_excl_0": true,
+    "final_macro_le_21_07pct": true,
+    "bigru_int8_le_500kb": true,
+    "custom_domain_term_protection": true,
+    "verdict": "GO_TO_PHASE_3"
+  }
+}

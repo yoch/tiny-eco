@@ -1,0 +1,84 @@
+{
+  "schema": "tiny-eco-fr-p2-k4-head-v1",
+  "k4_dir": "runs/v2_p2_k4_head",
+  "k4_params": 277504,
+  "k4_bytes": 1110016,
+  "residual_scale": 0.5,
+  "wasm_heap_mib": 37.19,
+  "macro_wer_pct": 20.924,
+  "micro_wer_pct": 22.242,
+  "by_split": {
+    "fleursval-dev": {
+      "clips": 200,
+      "audio_s": 1982.84,
+      "wer_pct": 27.443,
+      "errors": 1261,
+      "words": 4595,
+      "beam_top1_wer_pct": 28.466,
+      "oracle8_wer_pct": 25.745,
+      "decode_ms": 2624,
+      "encoder_rtfx": 94.87,
+      "total_rtfx": 84.29
+    },
+    "mlsdev-dev": {
+      "clips": 200,
+      "audio_s": 3030.5,
+      "wer_pct": 23.258,
+      "errors": 2219,
+      "words": 9541,
+      "beam_top1_wer_pct": 23.834,
+      "oracle8_wer_pct": 22.22,
+      "decode_ms": 3690.1,
+      "encoder_rtfx": 87.52,
+      "total_rtfx": 79.09
+    },
+    "voxpopuli_dev_00-dev": {
+      "clips": 200,
+      "audio_s": 1973.37,
+      "wer_pct": 17.012,
+      "errors": 903,
+      "words": 5308,
+      "beam_top1_wer_pct": 17.257,
+      "oracle8_wer_pct": 14.732,
+      "decode_ms": 2527,
+      "encoder_rtfx": 87.67,
+      "total_rtfx": 78.82
+    },
+    "cv_fr_dev-dev": {
+      "clips": 200,
+      "audio_s": 900.9,
+      "wer_pct": 25.48,
+      "errors": 411,
+      "words": 1613,
+      "beam_top1_wer_pct": 25.914,
+      "oracle8_wer_pct": 19.219,
+      "decode_ms": 1154.9,
+      "encoder_rtfx": 93.08,
+      "total_rtfx": 83.16
+    },
+    "vibravox_noisy_dev_00-dev": {
+      "clips": 66,
+      "audio_s": 312.19,
+      "wer_pct": 16.023,
+      "errors": 112,
+      "words": 699,
+      "beam_top1_wer_pct": 16.738,
+      "oracle8_wer_pct": 12.017,
+      "decode_ms": 488.7,
+      "encoder_rtfx": 87.47,
+      "total_rtfx": 76.94
+    },
+    "vibravox_clean_dev_00-dev": {
+      "clips": 106,
+      "audio_s": 494,
+      "wer_pct": 16.328,
+      "errors": 185,
+      "words": 1133,
+      "beam_top1_wer_pct": 16.858,
+      "oracle8_wer_pct": 12.18,
+      "decode_ms": 704.7,
+      "encoder_rtfx": 86.91,
+      "total_rtfx": 77.32
+    }
+  }
+}

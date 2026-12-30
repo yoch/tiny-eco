@@ -2,13 +2,13 @@
 
 ## 1. Horodatage, branche, état local et backlog
 
-- **Horodatage** : 2026-12-30T14:32+02:00
+- **Horodatage** : 2026-12-30T15:30+02:00
 - **Branche locale** : `fr/sprint-0` (issue de la référence amont figée `9d499f0dcae6baa8b4cc1daad56de899dbe7735f`)
 - **Étude des sources FR** : [DATA_SOURCES_FR.md](DATA_SOURCES_FR.md) et registre [configs/data_sources_fr.json](../configs/data_sources_fr.json)
 - **Plan d’action v2 validé (Codex + Carbon + Claude Code Opus xhigh)** : [ACTION_PLAN_V2.md](ACTION_PLAN_V2.md)
 - **État du backlog (`docs/suivi.csv`)** :
-  - **FAIT** : `S00`→`S05`, `S06` (ablation tokenizer 200 h `BPE-256` gagnant), `S07` (lexique 131k + C0 10 Mo), `S08` (`C0` vs `C0-reduced` vs `C32` tranché → `C0` retenu), `S11`, `S12`, `S13`, **`S21` (`200 h` 4 domaines + bruit OpenSLR 28, encodeur 8k pas + Stage 2a 1,2k pas + Stage 3 256 pas + export autonome FP32/FP16/INT8 + QA Node & Chrome 159 verts)**, **`S22` (échelle décodeur complète, `Oracle@8/@32`, bootstrap apparié 6 domaines, quantif FP32/FP16/INT8, diagnostic phonétique/homophones FR)**.
-  - **PROCHAINE PHASE (`v2 Phase 1`)** : figer le manifeste S2, ajouter le verbaliseur de nombres FR, porter le faisceau/trie/C0/`f32x4` en WASM (`≥ 2×` vitesse décodeur, `100 %` parité top-1 sur les 972 clips).
+  - **FAIT** : `S00`→`S22`, **`V2P1` (décodeur WASM SIMD128 `beam_decoder.wasm` 17 Ko, parité `972/972`, accélération `3,28×` décodeur / `98,3×` RTFx, verbaliseur FR `fr-v1+num` Py/JS)**, **`V2P2` (pile linguistique FR gelée : CTC sans tête + lexique 131k + C0 10 Mo + Bi-GRU homophones INT8 `421 Ko` → `19,90 %` macro `−1,40 pp` `p=0,0`, `O@8` micro récupéré `33,04 %`, homophones `−0,94 pp` ; `C0 5 Mo` et `k=4` écartés par les portes Go)**.
+  - **EN COURS (`V2P3`)** : validation `MVQ-KD` (`RVQ-16`, `1,44 Mo/h`, `520 h` déjà encodées `cos=0,923`) par comparatif `2 × 20k` pas `PCA-u8` vs `MVQ` + constitution des `80 h` YODAS-Granary filtrées `CER ≤ 5 %` pour le corpus commun `600 h`.
 
 ## 2. Versions, matériel et discipline disque
 
