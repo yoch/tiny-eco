@@ -1,0 +1,1260 @@
+{
+  "per_clip": "/Users/yoch/.gemini/antigravity-cli/brain/1a1433b7-bb8c-4333-a510-943fa96bed9b/scratch/s2_200h_6domains_per_clip.jsonl",
+  "lexicon_size": 131637,
+  "systems": {
+    "greedy_ctc": {
+      "system": "greedy_ctc",
+      "macro": {
+        "wer_pct": 29.328,
+        "cer_pct": 10.445,
+        "homophone_wer_pp": 5.802,
+        "oov_err_wer_pp": 2.708
+      },
+      "micro_overall": {
+        "clips": 972,
+        "ref_words": 22889,
+        "wer_pct": 30.678,
+        "cer_pct": 11.517,
+        "sub_pct": 23.382,
+        "del_pct": 4.828,
+        "ins_pct": 2.468,
+        "error_share_pct": {
+          "sub_homophone": 17.06,
+          "sub_near_phon": 13.3,
+          "sub_oov_ref": 7.9,
+          "sub_acoustic": 37.95,
+          "del": 15.74,
+          "ins": 8.05
+        },
+        "homophone_wer_pp": 5.234,
+        "near_phon_wer_pp": 4.081,
+        "oov_err_wer_pp": 2.722,
+        "top_homophones": [
+          [
+            "ces -> ses",
+            14
+          ],
+          [
+            "ses -> ces",
+            13
+          ],
+          [
+            "aux -> au",
+            12
+          ],
+          [
+            "est -> et",
+            9
+          ],
+          [
+            "leurs -> leur",
+            9
+          ],
+          [
+            "ils -> il",
+            8
+          ],
+          [
+            "cents -> cent",
+            8
+          ],
+          [
+            "et -> est",
+            7
+          ],
+          [
+            "a -> à",
+            7
+          ],
+          [
+            "les -> le",
+            6
+          ],
+          [
+            "soient -> soit",
+            5
+          ],
+          [
+            "à -> a",
+            5
+          ],
+          [
+            "ce -> se",
+            5
+          ],
+          [
+            "tous -> tout",
+            5
+          ],
+          [
+            "le -> les",
+            5
+          ]
+        ],
+        "oracle8_diag": {
+          "gap_pp": 2.337,
+          "recovered_errors": 535,
+          "recovered_homophone_errors": 215,
+          "recovered_homophone_share_pct": 40.19
+        }
+      },
+      "by_split": {
+        "cv_fr_dev-dev": {
+          "clips": 200,
+          "ref_words": 1613,
+          "wer_pct": 35.4,
+          "cer_pct": 13.153,
+          "sub_pct": 27.712,
+          "del_pct": 4.65,
+          "ins_pct": 3.038,
+          "error_share_pct": {
+            "sub_homophone": 17.86,
+            "sub_near_phon": 12.78,
+            "sub_oov_ref": 9.81,
+            "sub_acoustic": 37.83,
+            "del": 13.13,
+            "ins": 8.58
+          },
+          "homophone_wer_pp": 6.324,
+          "near_phon_wer_pp": 4.526,
+          "oov_err_wer_pp": 3.658,
+          "top_homophones": [
+            [
+              "cents -> cent",
+              6
+            ],
+            [
+              "les -> le",
+              3
+            ],
+            [
+              "sept -> sep",
+              3
+            ],
+            [
+              "quelle -> quel",
+              2
+            ],
+            [
+              "d'excellentes -> d'excellente",
+              1
+            ],
+            [
+              "lectures -> lecture",
+              1
+            ],
+            [
+              "sait -> s'est",
+              1
+            ],
+            [
+              "file -> fil",
+              1
+            ],
+            [
+              "christian -> christien",
+              1
+            ],
+            [
+              "impôts -> impôt",
+              1
+            ],
+            [
+              "c'est -> s'est",
+              1
+            ],
+            [
+              "l'hémicycle -> l'émicycle",
+              1
+            ],
+            [
+              "vin -> vint",
+              1
+            ],
+            [
+              "penses -> pense",
+              1
+            ],
+            [
+              "désolée -> désolé",
+              1
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 5.828,
+            "recovered_errors": 94,
+            "recovered_homophone_errors": 30,
+            "recovered_homophone_share_pct": 31.91
+          }
+        },
+        "fleursval-dev": {
+          "clips": 200,
+          "ref_words": 4595,
+          "wer_pct": 36.649,
+          "cer_pct": 13.183,
+          "sub_pct": 28.988,
+          "del_pct": 5.506,
+          "ins_pct": 2.155,
+          "error_share_pct": {
+            "sub_homophone": 16.39,
+            "sub_near_phon": 12.59,
+            "sub_oov_ref": 8.79,
+            "sub_acoustic": 41.33,
+            "del": 15.02,
+            "ins": 5.88
+          },
+          "homophone_wer_pp": 6.007,
+          "near_phon_wer_pp": 4.614,
+          "oov_err_wer_pp": 3.613,
+          "top_homophones": [
+            [
+              "aux -> au",
+              4
+            ],
+            [
+              "soient -> soit",
+              3
+            ],
+            [
+              "des -> de",
+              3
+            ],
+            [
+              "qu'elles -> qu'elle",
+              3
+            ],
+            [
+              "n'étaient -> n'était",
+              3
+            ],
+            [
+              "a -> à",
+              3
+            ],
+            [
+              "ces -> ses",
+              3
+            ],
+            [
+              "sont -> son",
+              2
+            ],
+            [
+              "égaux -> égo",
+              2
+            ],
+            [
+              "orthodoxe -> orthodox",
+              2
+            ],
+            [
+              "importantes -> importantte",
+              2
+            ],
+            [
+              "et -> est",
+              2
+            ],
+            [
+              "disponibles -> disponible",
+              2
+            ],
+            [
+              "vols -> voles",
+              2
+            ],
+            [
+              "civils -> civiles",
+              2
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 2.35,
+            "recovered_errors": 108,
+            "recovered_homophone_errors": 47,
+            "recovered_homophone_share_pct": 43.52
+          }
+        },
+        "mlsdev-dev": {
+          "clips": 200,
+          "ref_words": 9541,
+          "wer_pct": 32.324,
+          "cer_pct": 12.668,
+          "sub_pct": 24.285,
+          "del_pct": 5.387,
+          "ins_pct": 2.652,
+          "error_share_pct": {
+            "sub_homophone": 14.49,
+            "sub_near_phon": 13.1,
+            "sub_oov_ref": 7.81,
+            "sub_acoustic": 39.72,
+            "del": 16.67,
+            "ins": 8.2
+          },
+          "homophone_wer_pp": 4.685,
+          "near_phon_wer_pp": 4.234,
+          "oov_err_wer_pp": 2.872,
+          "top_homophones": [
+            [
+              "ces -> ses",
+              8
+            ],
+            [
+              "ils -> il",
+              4
+            ],
+            [
+              "tous -> tout",
+              4
+            ],
+            [
+              "aux -> au",
+              4
+            ],
+            [
+              "ce -> se",
+              3
+            ],
+            [
+              "le -> les",
+              3
+            ],
+            [
+              "pêcheur -> pêcheurs",
+              3
+            ],
+            [
+              "à -> a",
+              3
+            ],
+            [
+              "et -> est",
+              3
+            ],
+            [
+              "prie -> pris",
+              3
+            ],
+            [
+              "étang -> étan",
+              3
+            ],
+            [
+              "leurs -> leur",
+              3
+            ],
+            [
+              "perroquet -> péroquet",
+              2
+            ],
+            [
+              "vainquons -> vinquons",
+              2
+            ],
+            [
+              "promit -> promis",
+              2
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 1.394,
+            "recovered_errors": 133,
+            "recovered_homophone_errors": 39,
+            "recovered_homophone_share_pct": 29.32
+          }
+        },
+        "vibravox_clean_dev_00-dev": {
+          "clips": 106,
+          "ref_words": 1133,
+          "wer_pct": 23.389,
+          "cer_pct": 6.623,
+          "sub_pct": 19.771,
+          "del_pct": 1.324,
+          "ins_pct": 2.295,
+          "error_share_pct": {
+            "sub_homophone": 26.79,
+            "sub_near_phon": 21.51,
+            "sub_oov_ref": 11.32,
+            "sub_acoustic": 24.91,
+            "del": 5.66,
+            "ins": 9.81
+          },
+          "homophone_wer_pp": 6.267,
+          "near_phon_wer_pp": 5.031,
+          "oov_err_wer_pp": 2.736,
+          "top_homophones": [
+            [
+              "ces -> ses",
+              2
+            ],
+            [
+              "noms -> nom",
+              1
+            ],
+            [
+              "s'écrivent -> s'écriv",
+              1
+            ],
+            [
+              "minuscules -> minuscule",
+              1
+            ],
+            [
+              "leur -> leurs",
+              1
+            ],
+            [
+              "a -> à",
+              1
+            ],
+            [
+              "engagée -> engager",
+              1
+            ],
+            [
+              "courte -> courtes",
+              1
+            ],
+            [
+              "champs -> chant",
+              1
+            ],
+            [
+              "montés -> monté",
+              1
+            ],
+            [
+              "mandat -> mandats",
+              1
+            ],
+            [
+              "explicitée -> explicité",
+              1
+            ],
+            [
+              "capacités -> capacité",
+              1
+            ],
+            [
+              "vendus -> vendu",
+              1
+            ],
+            [
+              "appelés -> appeler",
+              1
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 4.148,
+            "recovered_errors": 47,
+            "recovered_homophone_errors": 25,
+            "recovered_homophone_share_pct": 53.19
+          }
+        },
+        "vibravox_noisy_dev_00-dev": {
+          "clips": 66,
+          "ref_words": 699,
+          "wer_pct": 24.75,
+          "cer_pct": 7.634,
+          "sub_pct": 20.315,
+          "del_pct": 2.003,
+          "ins_pct": 2.432,
+          "error_share_pct": {
+            "sub_homophone": 27.17,
+            "sub_near_phon": 20.81,
+            "sub_oov_ref": 6.36,
+            "sub_acoustic": 27.75,
+            "del": 8.09,
+            "ins": 9.83
+          },
+          "homophone_wer_pp": 6.724,
+          "near_phon_wer_pp": 5.15,
+          "oov_err_wer_pp": 1.86,
+          "top_homophones": [
+            [
+              "théories -> théorie",
+              1
+            ],
+            [
+              "polymères -> pollimères",
+              1
+            ],
+            [
+              "littoral -> litoral",
+              1
+            ],
+            [
+              "ses -> ces",
+              1
+            ],
+            [
+              "conséquences -> conséquence",
+              1
+            ],
+            [
+              "leurs -> leur",
+              1
+            ],
+            [
+              "propriétés -> propriété",
+              1
+            ],
+            [
+              "chimiques -> chimique",
+              1
+            ],
+            [
+              "respectives -> respective",
+              1
+            ],
+            [
+              "tokyo -> tokio",
+              1
+            ],
+            [
+              "détecteur -> détecteurs",
+              1
+            ],
+            [
+              "découvre -> découvr",
+              1
+            ],
+            [
+              "cette -> cettet",
+              1
+            ],
+            [
+              "rassemblements -> rassemblement",
+              1
+            ],
+            [
+              "décorations -> décoration",
+              1
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 4.578,
+            "recovered_errors": 32,
+            "recovered_homophone_errors": 22,
+            "recovered_homophone_share_pct": 68.75
+          }
+        },
+        "voxpopuli_dev_00-dev": {
+          "clips": 200,
+          "ref_words": 5308,
+          "wer_pct": 23.455,
+          "cer_pct": 9.407,
+          "sub_pct": 16.767,
+          "del_pct": 4.408,
+          "ins_pct": 2.28,
+          "error_share_pct": {
+            "sub_homophone": 20.48,
+            "sub_near_phon": 12.21,
+            "sub_oov_ref": 5.54,
+            "sub_acoustic": 33.25,
+            "del": 18.8,
+            "ins": 9.72
+          },
+          "homophone_wer_pp": 4.804,
+          "near_phon_wer_pp": 2.864,
+          "oov_err_wer_pp": 1.507,
+          "top_homophones": [
+            [
+              "ses -> ces",
+              11
+            ],
+            [
+              "est -> et",
+              7
+            ],
+            [
+              "de -> des",
+              4
+            ],
+            [
+              "aux -> au",
+              3
+            ],
+            [
+              "ils -> il",
+              3
+            ],
+            [
+              "au -> aux",
+              3
+            ],
+            [
+              "défis -> défi",
+              2
+            ],
+            [
+              "a -> à",
+              2
+            ],
+            [
+              "où -> ou",
+              2
+            ],
+            [
+              "navires -> navir",
+              2
+            ],
+            [
+              "leur -> leurs",
+              2
+            ],
+            [
+              "tels -> tel",
+              2
+            ],
+            [
+              "député -> députés",
+              2
+            ],
+            [
+              "gagnant -> gagnan",
+              2
+            ],
+            [
+              "leurs -> leur",
+              2
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 2.28,
+            "recovered_errors": 121,
+            "recovered_homophone_errors": 52,
+            "recovered_homophone_share_pct": 42.98
+          }
+        }
+      }
+    },
+    "head2_c0": {
+      "system": "head2_c0",
+      "macro": {
+        "wer_pct": 21.066,
+        "cer_pct": 8.836,
+        "homophone_wer_pp": 4.827,
+        "oov_err_wer_pp": 2.198
+      },
+      "micro_overall": {
+        "clips": 972,
+        "ref_words": 22889,
+        "wer_pct": 22.391,
+        "cer_pct": 9.743,
+        "sub_pct": 16.759,
+        "del_pct": 3.333,
+        "ins_pct": 2.298,
+        "error_share_pct": {
+          "sub_homophone": 19.26,
+          "sub_near_phon": 9.05,
+          "sub_oov_ref": 8.94,
+          "sub_acoustic": 37.6,
+          "del": 14.89,
+          "ins": 10.26
+        },
+        "homophone_wer_pp": 4.312,
+        "near_phon_wer_pp": 2.027,
+        "oov_err_wer_pp": 2.206,
+        "top_homophones": [
+          [
+            "est -> et",
+            16
+          ],
+          [
+            "aux -> au",
+            11
+          ],
+          [
+            "ces -> ses",
+            11
+          ],
+          [
+            "ses -> ces",
+            11
+          ],
+          [
+            "les -> le",
+            9
+          ],
+          [
+            "leurs -> leur",
+            9
+          ],
+          [
+            "ils -> il",
+            9
+          ],
+          [
+            "des -> de",
+            8
+          ],
+          [
+            "a -> à",
+            6
+          ],
+          [
+            "cents -> cent",
+            6
+          ],
+          [
+            "de -> des",
+            6
+          ],
+          [
+            "ou -> où",
+            5
+          ],
+          [
+            "et -> est",
+            5
+          ],
+          [
+            "soient -> soit",
+            5
+          ],
+          [
+            "à -> a",
+            5
+          ]
+        ],
+        "oracle8_diag": {
+          "gap_pp": 2.337,
+          "recovered_errors": 535,
+          "recovered_homophone_errors": 215,
+          "recovered_homophone_share_pct": 40.19
+        }
+      },
+      "by_split": {
+        "cv_fr_dev-dev": {
+          "clips": 200,
+          "ref_words": 1613,
+          "wer_pct": 25.728,
+          "cer_pct": 11.065,
+          "sub_pct": 20.521,
+          "del_pct": 2.294,
+          "ins_pct": 2.914,
+          "error_share_pct": {
+            "sub_homophone": 20.48,
+            "sub_near_phon": 8.67,
+            "sub_oov_ref": 12.53,
+            "sub_acoustic": 38.07,
+            "del": 8.92,
+            "ins": 11.33
+          },
+          "homophone_wer_pp": 5.27,
+          "near_phon_wer_pp": 2.232,
+          "oov_err_wer_pp": 3.286,
+          "top_homophones": [
+            [
+              "les -> le",
+              3
+            ],
+            [
+              "cents -> cent",
+              3
+            ],
+            [
+              "des -> de",
+              2
+            ],
+            [
+              "aux -> au",
+              2
+            ],
+            [
+              "d'excellentes -> d'excellente",
+              1
+            ],
+            [
+              "lectures -> lecture",
+              1
+            ],
+            [
+              "était -> été",
+              1
+            ],
+            [
+              "cumul -> cumule",
+              1
+            ],
+            [
+              "penses -> pense",
+              1
+            ],
+            [
+              "désolée -> désolé",
+              1
+            ],
+            [
+              "délai -> délais",
+              1
+            ],
+            [
+              "violents -> violant",
+              1
+            ],
+            [
+              "catholiques -> catholique",
+              1
+            ],
+            [
+              "benoit -> benois",
+              1
+            ],
+            [
+              "est -> eh",
+              1
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 5.828,
+            "recovered_errors": 94,
+            "recovered_homophone_errors": 30,
+            "recovered_homophone_share_pct": 31.91
+          }
+        },
+        "fleursval-dev": {
+          "clips": 200,
+          "ref_words": 4595,
+          "wer_pct": 27.378,
+          "cer_pct": 11.5,
+          "sub_pct": 21.959,
+          "del_pct": 2.894,
+          "ins_pct": 2.524,
+          "error_share_pct": {
+            "sub_homophone": 20.43,
+            "sub_near_phon": 8.35,
+            "sub_oov_ref": 9.7,
+            "sub_acoustic": 41.73,
+            "del": 10.57,
+            "ins": 9.22
+          },
+          "homophone_wer_pp": 5.593,
+          "near_phon_wer_pp": 2.285,
+          "oov_err_wer_pp": 2.916,
+          "top_homophones": [
+            [
+              "est -> et",
+              5
+            ],
+            [
+              "ou -> où",
+              4
+            ],
+            [
+              "des -> de",
+              4
+            ],
+            [
+              "qu'elles -> qu'elle",
+              4
+            ],
+            [
+              "soient -> soit",
+              3
+            ],
+            [
+              "traquent -> trac",
+              3
+            ],
+            [
+              "ont -> on",
+              3
+            ],
+            [
+              "n'étaient -> n'était",
+              3
+            ],
+            [
+              "poursuites -> poursuite",
+              3
+            ],
+            [
+              "pénales -> pénale",
+              3
+            ],
+            [
+              "a -> à",
+              3
+            ],
+            [
+              "aux -> au",
+              3
+            ],
+            [
+              "telles -> tel",
+              2
+            ],
+            [
+              "les -> le",
+              2
+            ],
+            [
+              "formats -> forma",
+              2
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 2.35,
+            "recovered_errors": 108,
+            "recovered_homophone_errors": 47,
+            "recovered_homophone_share_pct": 43.52
+          }
+        },
+        "mlsdev-dev": {
+          "clips": 200,
+          "ref_words": 9541,
+          "wer_pct": 23.53,
+          "cer_pct": 10.443,
+          "sub_pct": 17.357,
+          "del_pct": 3.899,
+          "ins_pct": 2.274,
+          "error_share_pct": {
+            "sub_homophone": 16.17,
+            "sub_near_phon": 9.31,
+            "sub_oov_ref": 8.55,
+            "sub_acoustic": 39.73,
+            "del": 16.57,
+            "ins": 9.67
+          },
+          "homophone_wer_pp": 3.805,
+          "near_phon_wer_pp": 2.191,
+          "oov_err_wer_pp": 2.243,
+          "top_homophones": [
+            [
+              "ces -> ses",
+              6
+            ],
+            [
+              "ce -> se",
+              4
+            ],
+            [
+              "ils -> il",
+              4
+            ],
+            [
+              "aux -> au",
+              4
+            ],
+            [
+              "étang -> étant",
+              4
+            ],
+            [
+              "poissons -> poisson",
+              3
+            ],
+            [
+              "le -> les",
+              3
+            ],
+            [
+              "pêcheur -> pêcheurs",
+              3
+            ],
+            [
+              "et -> est",
+              3
+            ],
+            [
+              "les -> le",
+              3
+            ],
+            [
+              "leurs -> leur",
+              3
+            ],
+            [
+              "apportés -> apporté",
+              2
+            ],
+            [
+              "cents -> cent",
+              2
+            ],
+            [
+              "tous -> tout",
+              2
+            ],
+            [
+              "quelle -> quel",
+              2
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 1.394,
+            "recovered_errors": 133,
+            "recovered_homophone_errors": 39,
+            "recovered_homophone_share_pct": 29.32
+          }
+        },
+        "vibravox_clean_dev_00-dev": {
+          "clips": 106,
+          "ref_words": 1133,
+          "wer_pct": 16.505,
+          "cer_pct": 5.804,
+          "sub_pct": 13.68,
+          "del_pct": 0.618,
+          "ins_pct": 2.207,
+          "error_share_pct": {
+            "sub_homophone": 29.95,
+            "sub_near_phon": 13.9,
+            "sub_oov_ref": 12.83,
+            "sub_acoustic": 26.2,
+            "del": 3.74,
+            "ins": 13.37
+          },
+          "homophone_wer_pp": 4.943,
+          "near_phon_wer_pp": 2.295,
+          "oov_err_wer_pp": 2.118,
+          "top_homophones": [
+            [
+              "est -> et",
+              2
+            ],
+            [
+              "ces -> ses",
+              2
+            ],
+            [
+              "minuscules -> minuscule",
+              1
+            ],
+            [
+              "leur -> leurs",
+              1
+            ],
+            [
+              "a -> à",
+              1
+            ],
+            [
+              "engagée -> engager",
+              1
+            ],
+            [
+              "courte -> courtes",
+              1
+            ],
+            [
+              "conjugués -> conjuguées",
+              1
+            ],
+            [
+              "persistent -> persiste",
+              1
+            ],
+            [
+              "champs -> chant",
+              1
+            ],
+            [
+              "dénoncent -> dénonce",
+              1
+            ],
+            [
+              "montés -> monté",
+              1
+            ],
+            [
+              "explicitée -> explicité",
+              1
+            ],
+            [
+              "capacités -> capacité",
+              1
+            ],
+            [
+              "appelés -> appeler",
+              1
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 4.148,
+            "recovered_errors": 47,
+            "recovered_homophone_errors": 25,
+            "recovered_homophone_share_pct": 53.19
+          }
+        },
+        "vibravox_noisy_dev_00-dev": {
+          "clips": 66,
+          "ref_words": 699,
+          "wer_pct": 16.166,
+          "cer_pct": 6.085,
+          "sub_pct": 13.305,
+          "del_pct": 0.715,
+          "ins_pct": 2.146,
+          "error_share_pct": {
+            "sub_homophone": 36.28,
+            "sub_near_phon": 11.5,
+            "sub_oov_ref": 7.08,
+            "sub_acoustic": 27.43,
+            "del": 4.42,
+            "ins": 13.27
+          },
+          "homophone_wer_pp": 5.866,
+          "near_phon_wer_pp": 1.86,
+          "oov_err_wer_pp": 1.288,
+          "top_homophones": [
+            [
+              "compagnies -> compagnie",
+              2
+            ],
+            [
+              "de -> des",
+              2
+            ],
+            [
+              "située -> situé",
+              1
+            ],
+            [
+              "théories -> théorie",
+              1
+            ],
+            [
+              "guère -> guerre",
+              1
+            ],
+            [
+              "ses -> ces",
+              1
+            ],
+            [
+              "conséquences -> conséquence",
+              1
+            ],
+            [
+              "leurs -> leur",
+              1
+            ],
+            [
+              "propriétés -> propriété",
+              1
+            ],
+            [
+              "chimiques -> chimique",
+              1
+            ],
+            [
+              "respectives -> respective",
+              1
+            ],
+            [
+              "on -> ont",
+              1
+            ],
+            [
+              "détecteur -> détecteurs",
+              1
+            ],
+            [
+              "neutrinos -> neutrino",
+              1
+            ],
+            [
+              "découvre -> découvrent",
+              1
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 4.578,
+            "recovered_errors": 32,
+            "recovered_homophone_errors": 22,
+            "recovered_homophone_share_pct": 68.75
+          }
+        },
+        "voxpopuli_dev_00-dev": {
+          "clips": 200,
+          "ref_words": 5308,
+          "wer_pct": 17.087,
+          "cer_pct": 8.122,
+          "sub_pct": 11.153,
+          "del_pct": 3.937,
+          "ins_pct": 1.997,
+          "error_share_pct": {
+            "sub_homophone": 20.4,
+            "sub_near_phon": 8.27,
+            "sub_oov_ref": 6.62,
+            "sub_acoustic": 29.99,
+            "del": 23.04,
+            "ins": 11.69
+          },
+          "homophone_wer_pp": 3.485,
+          "near_phon_wer_pp": 1.413,
+          "oov_err_wer_pp": 1.338,
+          "top_homophones": [
+            [
+              "est -> et",
+              8
+            ],
+            [
+              "ses -> ces",
+              8
+            ],
+            [
+              "ils -> il",
+              4
+            ],
+            [
+              "de -> des",
+              3
+            ],
+            [
+              "aux -> au",
+              2
+            ],
+            [
+              "où -> ou",
+              2
+            ],
+            [
+              "tels -> tel",
+              2
+            ],
+            [
+              "au -> aux",
+              2
+            ],
+            [
+              "des -> de",
+              2
+            ],
+            [
+              "refusées -> refusé",
+              2
+            ],
+            [
+              "leurs -> leur",
+              2
+            ],
+            [
+              "vigilants -> vigilant",
+              1
+            ],
+            [
+              "fermes -> ferme",
+              1
+            ],
+            [
+              "sait -> s'est",
+              1
+            ],
+            [
+              "connue -> connu",
+              1
+            ]
+          ],
+          "oracle8_diag": {
+            "gap_pp": 2.28,
+            "recovered_errors": 121,
+            "recovered_homophone_errors": 52,
+            "recovered_homophone_share_pct": 42.98
+          }
+        }
+      }
+    }
+  }
+}

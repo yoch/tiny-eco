@@ -5,15 +5,16 @@ S02,P0,S00,Partitions et provenance,tests de fuite et rejets (14 fuites 8-gramme
 S03,P0,S01,Reader Unicode et trie,parité octets 109763 pas réels FR et reprise live,FAIT
 S04,P0,S00,SIMD 256 et 384,parité et compteurs de repli + npm run check vert,FAIT
 S05,P1,S03,N-best,top 1 invariant et oracle monotone,FAIT
-S06,P0,S01+S02,Étude tokenizer,quantiles réels MLS 9h -> MLS dev + FLEURS val (0 infeasible T40; 0 unk),FAIT_PILOTE_9H
-S07,P0,S03+S06,Lexique et C0,table réelle KenLM vérifiée (20k marches 0 écart >1u; 0 mismatch JS),FAIT_PILOTE_9H
-S08,P1,S07,C32,table C32 + C0-reduced réelles KenLM vérifiées (10k marches 0 écart; 0 mismatch JS),FAIT_PILOTE_9H
+S06,P0,S01+S02,Étude tokenizer,ablation 200h 6 dev (8054 clips): BPE-256 gagne (41.56% macro vs BPE-384 +0.62pp p=0),FAIT
+S07,P0,S03+S06,Lexique et C0,suite 200h 131637 mots (98.77% couv) + C0 10 Mo vérifiée,FAIT
+S08,P1,S07,C32,ablation 5 dev 130k: C32 vs C0 +0.030pp NS (p=0.769) -> C0 retenu,FAIT
 S11,P0,S02,Transfert,audit réel tiny-eco.pt (536/536 clés 99.58% V=256 / 99.37% V=384),FAIT
-S12,P0,S02,Granite PCA,PCA 256-D FR réelle (78.5%/82.3% var) + KD 9h+44.5h (sat 0.069%/0.075% <= 0.5%) + verify 100%,FAIT
+S12,P0,S02,Granite PCA,PCA 256-D FR réelle (78.5%/82.3% var) + KD 200h+320h CV28 (sat <=0.103% <=0.5%) + verify 100%,FAIT
 S13,P0,S04+S07+S11+S12,Pilote 5–10 h,Overfit 0% + reprise + 9h (52.28% MLS dev) + export FP32/FP16 + Node/Chrome 159 hors ligne verts,FAIT
-S21,P0,S13,E0 à E3,9h E0-E3 + 44.5h multi-domaines streaming (E3 KD Granite bat E1 sur 3/3 dev: 47.05/59.52/38.01% WER) + paquet 23.52 Mo vert,EN_COURS_45H_E1_VS_E3
-S22,P1,S21+S05+S08,Ablations et Oracle,rapport de sélection,A_FAIRE
-S31,P1,S22,1000 h et minage,audit qualité et coût,A_FAIRE
-S32,P2,S31,4000 h ou plus,décision justifiée,A_FAIRE
-S33,P1,S22,Streaming et paquet,latence et tests hors ligne,A_FAIRE
-S34,P0,S33,Recette finale,contrôle droits et test scellé,A_FAIRE
+S21,P0,S13,E0 à E3 et 200 h,45h E3 vs E1 (-1.59pt) + 200h 4-domaines 8k+1.2k+256 -> 21.07% macro 6 dev + FP16/INT8 + QA Node/Chrome 159 verts,FAIT
+S22,P1,S21+S05+S08,Ablations et Oracle,échelle décodeur + Oracle@8/@32 + bootstrap + quantif + diag homophones FR (4.83pp / 40.2% O@8) + ACTION_PLAN_V2,FAIT
+V2P1,P0,S22,Décodeur WASM et verbaliseur FR,parité 100% 972 clips + >=2x décodeur + verbaliseur nombres + pic RAM,EN_COURS
+V2P2,P0,V2P1,Pile linguistique FR,bi-GRU homophones INT8 <=0.5Mo + C0 5vs10Mo + challenger tête k=4 sans cache,A_FAIRE
+V2P3,P0,V2P2,MVQ-KD et corpus 600 h,MVQ <=1.6Mo/h + manifeste 600h (200h S2 + 320h CV28 + 80h YODAS filtrées),A_FAIRE
+V2P4,P0,V2P3,Duel U5 vs Cisaille,bench ORT-web + 20k x2 graines -> 60k finaliste + ablation CTC IPA 0 octet,A_FAIRE
+V2P5,P0,V2P4,Run final v2 1400 h et recette,180k pas + INT8/QAT + QA Node/Chrome + contrôle droits et test scellé,A_FAIRE

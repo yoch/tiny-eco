@@ -686,6 +686,8 @@ def main():
 
         shown = ctc_only if args.kd else loss.item()
         running = shown if running == 0.0 else 0.98 * running + 0.02 * shown
+        if step % 50 == 0 and device.type == "mps":
+            torch.mps.empty_cache()
         if step % 200 == 0:
             extra = f" teacher {kd_running:.3f}" if args.kd else ""
             print(f"step {step} loss {running:.3f}{extra} lr {lr:.2e} min {(time.time() - start) / 60:.1f}", flush=True)
@@ -711,6 +713,8 @@ def main():
                 state["kd_heads"], state["kd_opt"] = kd_heads.state_dict(), kd_opt.state_dict()
             torch.save(state, out / "ckpt.tmp")
             (out / "ckpt.tmp").replace(out / "ckpt.pt")
+            if device.type == "mps":
+                torch.mps.empty_cache()
         if done:
             break
 

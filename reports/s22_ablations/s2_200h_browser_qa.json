@@ -1,0 +1,261 @@
+{
+  "ok": true,
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "hardwareConcurrency": 15,
+  "ready": {
+    "type": "ready",
+    "params": 9947502,
+    "bytes": 31417703,
+    "graph": "fp16",
+    "lang": "fr",
+    "profile": "standard",
+    "projectionStats": {
+      "file": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 26,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 122,
+        "probFallbackCalls": 136,
+        "fallbackReasons": {
+          "shortlist_overflow": 136,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      },
+      "live": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 0,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 0,
+        "probFallbackCalls": 0,
+        "fallbackReasons": {
+          "shortlist_overflow": 0,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    }
+  },
+  "loadMs": 809.9000000357628,
+  "fileResults": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "file": "fr_elisions_accents.wav",
+      "is_silence": false,
+      "text": "d'abord qu'elle eut étrillé les poissons que le vizir lui avait donné elle é mit sur le feu dans une casserole avait de lui il pour y fir lorsqu'elle les fut assez puis d'un côté elle les tourna de l'autre",
+      "seconds": 10,
+      "ms": 165.10000002384186,
+      "rtfx": 60.56935189918785,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 277,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 5602,
+        "probFallbackCalls": 1282,
+        "fallbackReasons": {
+          "shortlist_overflow": 1282,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "file": "fr_oe_liaison.wav",
+      "is_silence": false,
+      "text": "ma cher saire répondit sultane si le sultan mon maître me la se vir pour jusque demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur encore plus mê vieux que le commencement est incomparablement plus ville",
+      "seconds": 11.84,
+      "ms": 209.69999998807907,
+      "rtfx": 56.461611829628396,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 574,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 12392,
+        "probFallbackCalls": 2401,
+        "fallbackReasons": {
+          "shortlist_overflow": 2401,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "fleurs_val_domain",
+      "file": "fr_fleurs_val.wav",
+      "is_silence": false,
+      "text": "il y a de nombreuses répercussions sociales politiques tel que l'utilisation du système métrique au passage de l'absolutisme au républicanisme le nationalisme et la conviction que le pays appartient au au peuple et non à un seul din gen",
+      "seconds": 14.46,
+      "ms": 216.30000001192093,
+      "rtfx": 66.85159500325042,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 936,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 20147,
+        "probFallbackCalls": 4392,
+        "fallbackReasons": {
+          "shortlist_overflow": 4392,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "silence_3s",
+      "file": "silence_3s.wav",
+      "is_silence": true,
+      "text": "",
+      "seconds": 3,
+      "ms": 47.30000001192093,
+      "rtfx": 63.42494712989251,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 1012,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 20148,
+        "probFallbackCalls": 6694,
+        "fallbackReasons": {
+          "shortlist_overflow": 6694,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    }
+  ],
+  "liveResults": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "file": "fr_elisions_accents.wav",
+      "seconds": 10,
+      "totalMs": 728.5999999642372,
+      "text": "d'abord qu'elle eût trier les poissons que le vizir lui avait donné elle est mit sur le feu dans une casserole avait de lui pour y fir lorsqu'elle y fut assez puis d'un côté elle les tourna de l'autre",
+      "chunksCount": 9,
+      "passCount": 14,
+      "p95PassMs": 106.40000003576279,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 644,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 8916,
+        "probFallbackCalls": 6783,
+        "fallbackReasons": {
+          "shortlist_overflow": 6783,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "file": "fr_oe_liaison.wav",
+      "seconds": 11.84,
+      "totalMs": 809.3000000119209,
+      "text": "la char ser répondit sultane si le sultan mon maître me la se vivre jusque demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur encore plus mê ville que le commencement est incomparablement plus ville",
+      "chunksCount": 11,
+      "passCount": 15,
+      "p95PassMs": 104,
+      "projectionStats": {
+        "mode": "wasm-simd",
+        "abi": 2,
+        "D": 160,
+        "J": 192,
+        "V": 256,
+        "K": 16,
+        "fallbackReason": null,
+        "projectSimdCalls": 1369,
+        "projectScalarCalls": 0,
+        "probSimdCalls": 19196,
+        "probFallbackCalls": 14073,
+        "fallbackReasons": {
+          "shortlist_overflow": 14073,
+          "blank_not_first": 0,
+          "residual_gate": 0,
+          "invalid_id": 0,
+          "empty_list": 0,
+          "simd_disabled": 0
+        }
+      }
+    }
+  ],
+  "memory": {
+    "usedJSHeapSize": 7029917,
+    "totalJSHeapSize": 7974541
+  },
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.113",
+    "revision": "@d5259508ce2741a8a95a777bc5322901f84ffbf2",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.73"
+  },
+  "modelDir": "runs/s2_200h_final",
+  "localRequestsCount": 34,
+  "serverHitsCount": 34,
+  "hostResolverBlockedExternal": true,
+  "externalRequests": [],
+  "consoleErrors": []
+}

@@ -593,7 +593,10 @@ def main():
             skipped += 1
             rows = frames = d = loss = total = plain_logp = plain_loss = None
             opt.zero_grad(set_to_none=True)
-            torch.cuda.empty_cache()
+            if dev.type == "mps":
+                torch.mps.empty_cache()
+            elif torch.cuda.is_available():
+                torch.cuda.empty_cache()
             say(event="batch-left-out", step=step, clips=len(n), frames=int(n.max()), pieces=int(ul.max()), left_out_so_far=skipped)
             if skipped > 200 and skipped > 0.05 * (step + skipped):  # a few in a long run are fine; one in twenty is not
                 raise SystemExit("too many batches do not fit the card")
@@ -611,6 +614,8 @@ def main():
         if not math.isfinite(run_loss):
             say(event="stopped", step=step, reason="loss is not finite")
             raise SystemExit("loss is not finite")
+        if step % 50 == 0 and dev.type == "mps":
+            torch.mps.empty_cache()
         if step % 200 == 0:
             took = time.time() - start
             say(event="train", step=step, minutes=round(took / 60, 1), clips=seen, audio_hours=round(hours, 1), pass_number=pass_number,

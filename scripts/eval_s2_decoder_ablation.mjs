@@ -326,9 +326,13 @@ async function main() {
       const top1_8 = cands8.length > 0 ? cands8[0].lexicalText : toLex(piecesToText(diag8Ids, card));
       const top1Err8 = wordEditDistance(refWords, splitWords(top1_8));
       let min8 = top1Err8;
+      let best8Text = top1_8;
       for (const c of cands8.slice(0, 8)) {
         const d = wordEditDistance(refWords, splitWords(c.lexicalText));
-        if (d < min8) min8 = d;
+        if (d < min8) {
+          min8 = d;
+          best8Text = c.lexicalText;
+        }
       }
       oracle.o8.top1Err += top1Err8;
       oracle.o8.oracle8Err += min8;
@@ -374,6 +378,8 @@ async function main() {
           n_frames: it.n,
           ref_acoustic: it.text,
           ref_lexical: refLex,
+          oracle8_top1: top1_8,
+          oracle8_best: best8Text,
           preds,
         }));
       }

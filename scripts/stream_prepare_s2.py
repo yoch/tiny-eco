@@ -580,7 +580,12 @@ def main():
             if got_h < target_h:
                 print(f"[warn] {src_key} shortfall: accepted {got_h:.2f}h < requested {target_h:.2f}h", file=sys.stderr, flush=True)
 
-    train_shards = [v["index_name"] for v in state["completed"].values() if v["split"] == "train"]
+    # Include ALL train shards present in args.out (including Common Voice shards added by stream_prepare_cv.py).
+    train_shards = sorted(
+        p.name[: -len(".index.json")]
+        for p in args.out.glob("*.index.json")
+        if not p.name.endswith(("-dev.index.json", "-test.index.json"))
+    )
     if train_shards:
         compute_combined_stats(args.out, train_shards)
         print(f"[stats] wrote combined stats.json over {len(train_shards)} train shards; total feats={dir_size_gb(args.out):.2f} GiB", flush=True)

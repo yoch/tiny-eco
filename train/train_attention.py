@@ -168,6 +168,8 @@ def main():
         loss.backward()
         torch.nn.utils.clip_grad_norm_(trained, 5.0)
         opt.step()
+        if step % 32 == 0 and dev.type == "mps":
+            torch.mps.empty_cache()
         run, run_pieces = run + float(with_head.detach()), run_pieces + int(ul.sum())
         if step in (1, 4) or step % 64 == 0:
             say(event="train", step=step, loss=round(float(loss.detach()), 4), loss_per_piece=round(run / run_pieces, 4), minutes=round((time.time() - began) / 60, 1))
