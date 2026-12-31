@@ -156,3 +156,20 @@
 4. **Détail exact par licence dans `OpenSLR 139` (`Audiocite.net`)** : seul un contrôle de `audiocite.net_0.zip` (1,5 Mio) dirait quelle fraction des 6 698 h est strictement `CC0`/`CC BY` (non prioritaire vu les 40 000+ h déjà disponibles sur VoxPopuli + YODAS + MLS + CV).
 5. **WER français exact de `granite-speech-5.0-470m-turboctc` et `Voxtral-Mini-3B-2507`** : les résultats multilingues Granite sont publiés en graphique PNG dans le README ; à mesurer directement sur notre dev FR (`FLEURS`/`CV`/`MLS`/`SUMM-RE`) lors de la sélection d’enseignant.
 6. **Vérification de `PleIAs/common_corpus`** : inspecter les valeurs exactes des colonnes de métadonnées de licence (`license` / `open_type`) et de date sur les shards français afin de filtrer strictement sur les textes modernes `PD`/`CC0`/`Etalab-2.0`/`CC BY`.
+
+---
+
+## 9. Addendum d'audit — Benchmarks Open ASR v1.21.0 & nouveaux corpus HF (31 déc. 2026)
+
+Audit primaire effectué après revue d'Artificial Analysis (`AA-WER`) et du Hugging Face Open ASR Leaderboard (`v1.21.0`, 23 déc. 2026) + croisement Codex / Claude Code :
+
+| Source | Repo / Réf. | Volume FR vérifié | Licence réelle (audit primaire) | Verdict `tiny-eco-fr` |
+|---|---|---|---|---|
+| **Mozilla CV Spontaneous FR v6.0** | [Mozilla Data Collective](https://mozilladatacollective.com/datasets/cmxnwkyhq00fu06mnvv6m586a) | **`2,63 h` enregistrées / `0,76 h` validées** (`59` locuteurs) | **`CC0-1.0`** (+ ToS MDC) | **`DEV_EVAL_CC0`** — trop petit pour peser en train (`0,05 %`), mais excellent jeu de parole spontanée 100 % CC0 redistribuable. |
+| **Accueil UBS (téléphonie FR)** | [BrunoHays/accueil-ubs-fr](https://huggingface.co/datasets/BrunoHays/accueil-ubs-fr) | **`0,74 h`** (`41` appels 8 kHz, `118` chunks Silero VAD) | Carte v2 : `CC BY-4.0` ; mais package antérieur (`Accueil_UBS`) en `CC BY-SA 4.0` | **`EVAL_ONLY` (One-shot final)** — composant officiel Open ASR Leaderboard FR ; ambiguïté SA amont → jamais en train. |
+| **ESLO Telephony FR** | [BrunoHays/eslo-telephony-fr](https://huggingface.co/datasets/BrunoHays/eslo-telephony-fr) | **`1,59 h`** (`36` appels, `217` chunks Silero VAD) | **`CC BY-NC-SA 4.0`** | **`EVAL_ONLY` (One-shot final)** — composant officiel Open ASR Leaderboard FR ; strictement exclu du train. |
+| **FLORAS (long-form 50 langues)** | [espnet/floras](https://huggingface.co/datasets/espnet/floras) | Long-form FR (dérivé YODAS) | **`CC BY-3.0`** | **`EVAL_ONLY` (stress-test long-form)** — dédupliquer impérativement les IDs vidéo YouTube contre nos shards YODAS train avant tout score. |
+| **LEMAS-Dataset-train** | [LEMAS-Project/LEMAS-Dataset-train](https://huggingface.co/datasets/LEMAS-Project/LEMAS-Dataset-train) (`arXiv:2601.04233`) | `6 535,94 h` FR (alignements mots) | Badge HF `CC BY-4.0`, mais le papier agrège **`mTEDx` (`CC BY-NC-ND 4.0`)** dans la tranche française ! | **EXCLU** (contamination `CC BY-NC-ND` vérifiée sur le papier primaire). |
+| **YODAS2-Sidon** | [sarulab-speech/yodas2_sidon](https://huggingface.co/datasets/sarulab-speech/yodas2_sidon) | YODAS2 restauré par Sidon | `CC BY-3.0` | **EXCLU du train principal** — restauration orientée TTS qui altère les signatures acoustiques réelles et duplique YODAS. |
+| **OpenSLR 57** *(décision Phase 5)* | [openslr.org/57](https://www.openslr.org/57/) | `~22 h` (`232` locuteurs Afrique) | **`Apache-2.0`** | **`TRAIN + EVAL` (split locuteur-disjoint)** — `~80 %` (`~18 h` / `~190` locuteurs) en train (sur-échantillonné pour couvrir les accents africains), `~20 %` (`~4 h` / `~42` locuteurs) isolés en eval. |
+| **TTS-AGI Advanced Soundscapes** | [TTS-AGI/advanced-soundscapes-stage-1](https://huggingface.co/datasets/TTS-AGI/advanced-soundscapes-stage-1) | 5M segments | `CC BY-4.0` (sources amont hétérogènes) | **DIFFÉRÉ** — n'auditer que si un test apparié propre/bruité montre un manque après `SLR28` + `BUT ReverbDB` + `MUSAN`. |

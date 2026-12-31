@@ -287,6 +287,7 @@ def main():
     ap.add_argument("--minutes", type=float, required=True, help="training time budget")
     ap.add_argument("--arch", choices=["classic", "u5", "cisaille"], default="classic", help="encoder architecture")
     ap.add_argument("--ipa-weight", type=float, default=0.0, help="training-only auxiliary French IPA CTC weight (0 = off, 0 bytes at export)")
+    ap.add_argument("--ipa-cache", type=str, default=None, help="optional precomputed IPA cache .pt ({vocab_size, symbols, map: text->bytes})")
     ap.add_argument("--d", type=int, default=160)
     ap.add_argument("--layers", type=int, default=16)
     ap.add_argument("--factor", type=int, default=8)
@@ -465,9 +466,21 @@ def main():
     std = torch.tensor(stats["std"], device=device, dtype=torch.float32)
 
     ipa_vocab = 0
+    encode_ipa_text = None
     if args.ipa_weight > 0:
-        from tiny_eco.ipa_fr import IPA_VOCAB_SIZE, text_to_ipa_ids
-        ipa_vocab = IPA_VOCAB_SIZE
+        if args.ipa_cache:
+            ipa_cache_obj = torch.load(args.ipa_cache, map_location="cpu", weights_only=False)
+            ipa_vocab = int(ipa_cache_obj["vocab_size"])
+            ipa_map = ipa_cache_obj["map"]
+            def encode_ipa_text(txt):
+                b = ipa_map.get(txt)
+                return list(b) if b else []
+            hits = sum(1 for it in train.index if it["text"] in ipa_map)
+            print(f"loaded IPA cache {args.ipa_cache} (vocab={ipa_vocab}, entries={len(ipa_map):,}, train_hits={100*hits/max(1,len(train.index)):.2f}%)", flush=True)
+        else:
+            from tiny_eco.ipa_fr import IPA_VOCAB_SIZE, text_to_ipa_ids
+            ipa_vocab = IPA_VOCAB_SIZE
+            encode_ipa_text = text_to_ipa_ids
     args.ipa_vocab = ipa_vocab
     if args.arch in ("u5", "cisaille"):
         from tiny_eco.model_v2 import build_v2_encoder
@@ -480,7 +493,7 @@ def main():
             args.vocab, args.d, args.layers, args.factor, k=args.kernel, squeeze=args.squeeze, inter=args.inter,
             dropout=args.dropout, branch_scale=args.branch_scale, causal=args.streaming,
             share=args.share, ff_mult=args.ff_mult, selfcond=args.selfcond,
-            full_rate_middle=args.full_rate_middle,
+            full_rate_middle=args.full_rate_middle, ipa_vocab=ipa_vocab,
         ).to(device)
     ema = copy.deepcopy(model).eval()
     for p in ema.parameters():
@@ -703,7 +716,7 @@ def main():
             inter_loss = sum(ctc(z, all_out, all_targets, all_target_len) for z in inter) / len(inter)
             loss = (1 - args.inter_weight) * loss + args.inter_weight * inter_loss
         if ipa_logits is not None and args.ipa_weight > 0:
-            ipa_seqs = [text_to_ipa_ids(sp.decode(seq)) for seq in tokens]
+            ipa_seqs = [encode_ipa_text(sp.decode(seq)) for seq in tokens]
             # Exact CTC minimum frame requirement: len(seq) + adjacent identical symbol transitions
             ipa_min_frames = torch.tensor(
                 [len(s) + sum(1 for a, b in zip(s, s[1:]) if a == b) for s in ipa_seqs], dtype=torch.long

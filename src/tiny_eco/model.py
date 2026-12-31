@@ -167,6 +167,7 @@ class TinyEco(nn.Module):
     def __init__(
         self, vocab, d=160, layers=16, factor=8, heads=4, k=9, squeeze=None, inter=None, dropout=0.1,
         branch_scale=1.0, causal=False, share=None, ff_mult=4.0, selfcond=False, full_rate_middle=False,
+        ipa_vocab=0,
     ):
         super().__init__()
         self.sub = Subsample(d, factor)
@@ -193,6 +194,8 @@ class TinyEco(nn.Module):
         if self.squeeze:
             assert not any(self.squeeze[0] < i < self.squeeze[1] for i in self.inter), "inter inside the squeezed part"
         self.head = nn.Linear(d, vocab)
+        # Optional training-only auxiliary French IPA CTC head at 40 ms (stripped at ONNX export: 0 B)
+        self.ipa_head = nn.Linear(d, ipa_vocab) if ipa_vocab > 0 else None
         self.cond = None
         if selfcond:
             self.cond = nn.Linear(vocab, d)
@@ -213,6 +216,8 @@ class TinyEco(nn.Module):
         full = (attention_mask(valid, t, chunk, x.device), valid)
         mask, cur_valid = full
         skip, inter, tapped = None, [], []
+        ipa_logits = None
+        ipa_idx = self.squeeze[1] if self.squeeze else (len(self.order) * 3) // 4
         for i, which in enumerate(self.order):
             block = self.blocks[which]
             if self.squeeze and i == self.squeeze[1]:
@@ -220,6 +225,8 @@ class TinyEco(nn.Module):
                     x = x.repeat_interleave(2, dim=1)[:, : skip.shape[1]]
                 x = x + skip
                 mask, cur_valid = full
+            if i == ipa_idx and self.training and self.ipa_head is not None:
+                ipa_logits = self.ipa_head(x)
             if i in self.inter and (self.training or self.cond is not None):
                 guess = self.head(x)
                 if self.training:
@@ -237,7 +244,13 @@ class TinyEco(nn.Module):
                 tapped.append(x)
         logits = self.head(x)
         if self.training:
-            return (logits, inter, tapped) if taps else (logits, inter)
+            if taps and ipa_logits is not None:
+                return logits, inter, tapped, ipa_logits
+            if taps:
+                return logits, inter, tapped
+            if ipa_logits is not None:
+                return logits, inter, ipa_logits
+            return logits, inter
         return logits
 
 
@@ -254,4 +267,5 @@ def from_args(a, dropout=0.0):
         a["vocab"], a["d"], a["layers"], a["factor"], k=a.get("kernel", 9), squeeze=a["squeeze"], inter=a["inter"],
         dropout=dropout, causal=a.get("streaming", False), share=a.get("share"), ff_mult=a.get("ff_mult", 4.0),
         selfcond=a.get("selfcond", False), full_rate_middle=a.get("full_rate_middle", False),
+        ipa_vocab=a.get("ipa_vocab", 0),
     )

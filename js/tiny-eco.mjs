@@ -35,6 +35,29 @@ import { acousticToLexical, CliticDisplayStream } from "./text_fr.mjs";
 const whole = (bytes) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 const sha256Hex = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
 
+function makeDummyHeadMeta(vocab, blankPenalty = 0.75) {
+  // Minimal 4-aligned zero head layout for pure-CTC cards (!card.head): never read when useHead=false.
+  const D = 4, J = 4, P = 4, K = 2, G = 2;
+  const tensors = [
+    { name: "enc.weight", shape: [J, D] },
+    { name: "enc.bias", shape: [J] },
+    { name: "out.weight", shape: [vocab, J] },
+    { name: "out.bias", shape: [vocab] },
+    { name: "flag.weight", shape: [2, J] },
+    { name: "emb.weight", shape: [vocab, P] },
+    { name: "ctx.weight", shape: [P, K * P] },
+    { name: "ctx.bias", shape: [P] },
+    { name: "dec.weight", shape: [J, P] },
+    { name: "dec.bias", shape: [J] },
+  ];
+  let total = 0;
+  for (const t of tensors) total += t.shape.reduce((a, b) => a * b, 1);
+  return {
+    meta: { k: K, groups: G, no_sound_score: blankPenalty, tensors },
+    weights: new ArrayBuffer(total * 4),
+  };
+}
+
 function loadSimdForReader(reader, card, { simd }) {
   if (!simd) {
     attachScalarFallbackStats(reader, "simd_disabled");
@@ -78,12 +101,17 @@ export async function open(
   if (!card.files?.[graph]) throw new Error(`No "${graph}" encoder in this model`);
   if (!Array.isArray(card.pieces) || card.pieces.length === 0) throw new Error("Inconsistent model card: missing pieces");
 
-  const bytes = asset(card.head.file);
-  if (card.head.bytes && bytes.length !== card.head.bytes) throw new Error("Incomplete model files (head.bin)");
-  const weights = whole(bytes);
-  const headOutTensor = card.head.tensors?.find((t) => t.name === "out.weight");
-  if (headOutTensor && headOutTensor.shape[0] !== card.pieces.length) {
-    throw new Error(`Inconsistent model card: head vocab (${headOutTensor.shape[0]}) != pieces (${card.pieces.length})`);
+  const hasHead = Boolean(card.head && card.head.file);
+  let headMeta = card.head;
+  let weights = null;
+  if (hasHead) {
+    const bytes = asset(card.head.file);
+    if (card.head.bytes && bytes.length !== card.head.bytes) throw new Error("Incomplete model files (head.bin)");
+    weights = whole(bytes);
+    const headOutTensor = card.head.tensors?.find((t) => t.name === "out.weight");
+    if (headOutTensor && headOutTensor.shape[0] !== card.pieces.length) {
+      throw new Error(`Inconsistent model card: head vocab (${headOutTensor.shape[0]}) != pieces (${card.pieces.length})`);
+    }
   }
 
   const isCore = profile === "core" || card.profile === "core" || !card.words;
@@ -91,9 +119,16 @@ export async function open(
   let liveHead = null;
 
   if (isCore) {
-    fileHead = new HeadReader({ ...card.head, no_sound_score: card.file_reader?.blank_penalty ?? card.head.no_sound_score }, weights);
-    liveHead = new HeadReader({ ...card.head, no_sound_score: card.live_reader?.blank_penalty ?? card.head.no_sound_score }, weights);
+    if (hasHead) {
+      fileHead = new HeadReader({ ...card.head, no_sound_score: card.file_reader?.blank_penalty ?? card.head.no_sound_score }, weights);
+      liveHead = new HeadReader({ ...card.head, no_sound_score: card.live_reader?.blank_penalty ?? card.head.no_sound_score }, weights);
+    }
   } else {
+    if (!hasHead) {
+      const dummy = makeDummyHeadMeta(card.pieces.length, card.file_reader?.blank_penalty ?? 0.75);
+      headMeta = dummy.meta;
+      weights = dummy.weights;
+    }
     const wordsGz = asset(card.words.file);
     let annexIds = null;
     if (context && card.context_ids?.file) {
@@ -116,10 +151,12 @@ export async function open(
     }
     const wordContext = table ? new WordContext(whole(table)) : null;
 
-    const filePrefix = () => new FilePrefixHead(card.head, weights, card.pieces, words, card.words, card.file_reader.blank_penalty);
+    const filePenalty = card.file_reader?.blank_penalty ?? 0.75;
+    const livePenalty = card.live_reader?.blank_penalty ?? 0.75;
+    const filePrefix = () => new FilePrefixHead(headMeta, weights, card.pieces, words, card.words, filePenalty);
     fileHead = filePrefix();
     liveHead = new LivePrefixReader(
-      { ...card.head, no_sound_score: card.live_reader.blank_penalty },
+      { ...headMeta, no_sound_score: livePenalty },
       weights,
       card.pieces,
       words,
@@ -130,20 +167,30 @@ export async function open(
       fileHead.useContext(wordContext, card.context);
       liveHead.useContext(wordContext, card.context);
     }
-    loadSimdForReader(fileHead.prefix, card, { simd });
-    loadSimdForReader(liveHead, card, { simd });
+    if (hasHead) {
+      loadSimdForReader(fileHead.prefix, card, { simd });
+      loadSimdForReader(liveHead, card, { simd });
+    } else {
+      fileHead.pureCtc = true;
+      liveHead.pureCtc = true;
+    }
     if (simd && wasmBeam && wordContext && table) {
       const beamUrl = new URL("./beam_decoder.wasm", import.meta.url);
       if (fs.existsSync(beamUrl)) {
         try {
           const beamMod = new WebAssembly.Module(fs.readFileSync(beamUrl));
           const ctxBuf = whole(table);
-          const sharedBeam = attachWasmBeam(fileHead.prefix, beamMod, ctxBuf, { useHead: true, acousticToLexical, dictationHead: fileHead });
-          attachWasmBeam(liveHead, beamMod, ctxBuf, { useHead: true, acousticToLexical, sharedBeam });
+          const sharedBeam = attachWasmBeam(fileHead.prefix, beamMod, ctxBuf, { useHead: hasHead, acousticToLexical, dictationHead: fileHead });
+          attachWasmBeam(liveHead, beamMod, ctxBuf, { useHead: hasHead, acousticToLexical, sharedBeam });
         } catch (e) {
           if (!(e instanceof WebAssembly.CompileError)) throw e;
         }
       }
+    }
+    if (!hasHead && !fileHead.prefix.wasmBeam) {
+      // Pure-CTC card without WASM beam falls back to greedy CTC cleanly
+      fileHead = null;
+      liveHead = null;
     }
   }
 
@@ -186,7 +233,7 @@ export async function open(
         const input = new ort.Tensor("float32", mel.data, [1, mel.frames, N_MELS]);
         const { logits, rows } = await fileReader.session.run({ mel: input });
         const [, steps] = logits.dims;
-        const out = fileHead.readWithNBest(logits.data, rows.data, steps, { nbest: k, beam, shortlist, metric });
+        const out = fileHead.readWithNBest(logits.data, rows ? rows.data : null, steps, { nbest: k, beam, shortlist, metric });
         texts.push(out.text);
         segs.push({
           startSample: a,
@@ -211,7 +258,7 @@ export async function open(
       };
     },
     captions({ rawAcoustic = false } = {}) {
-      const captions = new LiveCaptions(liveReader, { head: true, inside: !isCore, carryHead: !isCore });
+      const captions = new LiveCaptions(liveReader, { head: hasHead, inside: !isCore && hasHead, carryHead: !isCore && hasHead });
       const cliticStream = card.lang === "fr" && !rawAcoustic ? new CliticDisplayStream() : null;
       let lastPending = "";
       return {

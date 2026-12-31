@@ -83,18 +83,19 @@ export class Recognizer {
     const { logits, rows } = await this.session.run({ mel: input });
     const [, steps, vocab] = logits.dims;
     const t2 = performance.now();
-    const withHead = useHead && !!this.head && !!rows;
+    const withHead = useHead && !!this.head && (!!rows || !!this.head.pureCtc);
     const inside = withHead && useWords && !!this.head.readWord;
     const picks = withHead ? new Int32Array(steps) : null;
+    const rowsData = rows ? rows.data : null;
     let headIds = null;
     let words = null;
     if (inside) {
       const changes = [];
       const before = this.head.againCalls;
-      headIds = this.head.read(logits.data, rows.data, steps, picks, changes);
+      headIds = this.head.read(logits.data, rowsData, steps, picks, changes);
       words = { again: this.head.againCalls - before, changes };
     } else if (withHead) {
-      headIds = this.head.readHead ? this.head.readHead(logits.data, rows.data, steps, picks) : this.head.read(logits.data, rows.data, steps, picks);
+      headIds = this.head.readHead ? this.head.readHead(logits.data, rowsData, steps, picks) : this.head.read(logits.data, rowsData, steps, picks);
     }
     penalizeBlank(logits.data, steps, vocab, penalty, this.manifest.blank);
     const normal = decoder
