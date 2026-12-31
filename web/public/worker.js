@@ -14,7 +14,8 @@
 // in:  { type: "live-stop" }            drop the captions without a last pass
 // Any failure: { type: "error", id, message }
 import * as ort from "./vendor/ort/ort.wasm.min.mjs";
-import { Recognizer } from "./js/eco.js";
+import { Recognizer, MIN_SAMPLES } from "./js/eco.js";
+import { logMel, N_MELS } from "./js/mel.js";
 import { pieces, joinTexts } from "./js/chunk.js";
 import { HeadReader } from "./js/head.mjs";
 import { WordList } from "./js/listhead.mjs";
@@ -25,33 +26,60 @@ import { exactProjection, attachScalarFallbackStats, wasmFilenameForVocab } from
 import { attachWasmBeam } from "./js/beam_decoder.mjs";
 import { WordContext } from "./js/word_context.mjs";
 import { acousticToLexical, CliticDisplayStream } from "./js/text_fr.mjs";
+import { HomophoneBiGRU, parseWordsTsvCounts, applyHomophoneStack } from "./js/homophone_bigru.mjs";
 import { Punctuator, LiveWriter, readPieces } from "./tittle/tittle.js";
 
 ort.env.wasm.wasmPaths = new URL("./vendor/ort/", import.meta.url).href;
 ort.env.wasm.numThreads = 1;
 
 const ASSETS = new URL("./assets/", import.meta.url);
-let fileReader = null, liveReader = null, live = null, punctuator = null, activeCard = null, activeFileHead = null, activeLiveHead = null;
+let fileReader = null, liveReader = null, live = null, punctuator = null, activeCard = null, activeFileHead = null, activeLiveHead = null, activeBigru = null, activeBigruCfg = null;
+let bigruEditsTotal = 0;
 let queue = Promise.resolve();
+
+function makeDummyHeadMeta(vocab, blankPenalty = 0.75) {
+  const D = 4, J = 4, P = 4, K = 2, G = 2;
+  const tensors = [
+    { name: "enc.weight", shape: [J, D] },
+    { name: "enc.bias", shape: [J] },
+    { name: "out.weight", shape: [vocab, J] },
+    { name: "out.bias", shape: [vocab] },
+    { name: "flag.weight", shape: [2, J] },
+    { name: "emb.weight", shape: [vocab, P] },
+    { name: "ctx.weight", shape: [P, K * P] },
+    { name: "ctx.bias", shape: [P] },
+    { name: "dec.weight", shape: [J, P] },
+    { name: "dec.bias", shape: [J] },
+  ];
+  let total = 0;
+  for (const t of tensors) total += t.shape.reduce((a, b) => a * b, 1);
+  return {
+    meta: { k: K, groups: G, no_sound_score: blankPenalty, tensors },
+    weights: new ArrayBuffer(total * 4),
+  };
+}
 
 async function sha256Hex(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function load() {
+async function load({ graph = null } = {}) {
   const card = await (await fetch(new URL("model.json", ASSETS))).json();
   activeCard = card;
-  const graphKey = card.files.fp16 ? "fp16" : "fp32";
+  const graphKey = graph ?? (card.files?.int8 ? "int8" : card.files?.fp16 ? "fp16" : "fp32");
+  if (!card.files?.[graphKey]) throw new Error(`No "${graphKey}" encoder declared in model.json`);
+  const hasHead = Boolean(card.head && card.head.file);
   const isCore = card.profile === "core" || !card.words;
   const entries = [
     ["model", card.files[graphKey], card.sizes[graphKey]],
-    ["head", card.head.file, card.head.bytes],
   ];
+  if (hasHead) entries.push(["head", card.head.file, card.head.bytes]);
   if (!isCore) {
     entries.push(["words", card.words.file, card.words.bytes]);
     if (card.context) entries.push(["context", card.context.file, card.context.bytes]);
     if (card.context_ids) entries.push(["context_ids", card.context_ids.file, card.context_ids.bytes]);
+    if (card.homophone_bigru?.file) entries.push(["bigru", card.homophone_bigru.file, card.homophone_bigru.bytes]);
   }
   const total = entries.reduce((a, [, , s]) => a + s, 0);
   let got = 0;
@@ -76,14 +104,25 @@ async function load() {
   };
   const fetched = Object.fromEntries(await Promise.all(entries.map(async ([k, name, size]) => [k, await get(name, size)])));
   const model = fetched.model;
-  const head = fetched.head;
+  let headMeta = card.head;
+  let headBuf = hasHead ? fetched.head.buffer : null;
   self.postMessage({ type: "status", text: "Starting the model…", progress: 1 });
 
-  let fileHead, liveHead;
+  let fileHead = null, liveHead = null;
+  activeBigru = null;
+  activeBigruCfg = null;
+  bigruEditsTotal = 0;
   if (isCore) {
-    fileHead = new HeadReader({ ...card.head, no_sound_score: card.file_reader?.blank_penalty ?? card.head.no_sound_score }, head.buffer);
-    liveHead = new HeadReader({ ...card.head, no_sound_score: card.live_reader?.blank_penalty ?? card.head.no_sound_score }, head.buffer);
+    if (hasHead) {
+      fileHead = new HeadReader({ ...card.head, no_sound_score: card.file_reader?.blank_penalty ?? card.head.no_sound_score }, headBuf);
+      liveHead = new HeadReader({ ...card.head, no_sound_score: card.live_reader?.blank_penalty ?? card.head.no_sound_score }, headBuf);
+    }
   } else {
+    if (!hasHead) {
+      const dummy = makeDummyHeadMeta(card.pieces.length, card.file_reader?.blank_penalty ?? 0.75);
+      headMeta = dummy.meta;
+      headBuf = dummy.weights;
+    }
     // The word list and the word-context table are stored data, not learned weights.
     const list = await new Response(new Blob([fetched.words]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
     let annexIds = null;
@@ -102,50 +141,83 @@ async function load() {
     const words = new WordList(list, annexIds);
     if (words.count !== card.words.words) throw new Error("the word list is incomplete");
     const context = fetched.context ? new WordContext(fetched.context.buffer) : null;
-    const filePrefix = () => new FilePrefixHead(card.head, head.buffer, card.pieces, words, card.words, card.file_reader.blank_penalty);
+    const filePenalty = card.file_reader?.blank_penalty ?? 0.75;
+    const livePenalty = card.live_reader?.blank_penalty ?? 0.75;
+    const filePrefix = () => new FilePrefixHead(headMeta, headBuf, card.pieces, words, card.words, filePenalty);
     fileHead = filePrefix();
-    liveHead = new LivePrefixReader({ ...card.head, no_sound_score: card.live_reader.blank_penalty },
-      head.buffer, card.pieces, words, card.words, filePrefix());
+    liveHead = new LivePrefixReader({ ...headMeta, no_sound_score: livePenalty },
+      headBuf, card.pieces, words, card.words, filePrefix());
     if (context) {
       fileHead.useContext(context, card.context);
       liveHead.useContext(context, card.context);
     }
-    const wasmFile = card.simd?.file ?? wasmFilenameForVocab(fileHead.prefix.V);
-    if (wasmFile) {
-      let wasmBytes = null;
-      const kernel = await fetch(new URL(`./js/${wasmFile}`, import.meta.url));
-      if (kernel.ok) {
-        wasmBytes = new Uint8Array(await kernel.arrayBuffer());
-        if (card.simd?.sha256 && (await sha256Hex(wasmBytes)) !== card.simd.sha256) {
-          throw new Error(`WASM module checksum mismatch for ${wasmFile}`);
-        }
-        try {
-          const compiled = await WebAssembly.compile(wasmBytes);
-          exactProjection(fileHead.prefix, compiled);
-          exactProjection(liveHead, compiled);
-          if (context && fetched.context) {
-            const beamResp = await fetch(new URL("./js/beam_decoder.wasm", import.meta.url));
-            if (beamResp.ok) {
-              const beamMod = await WebAssembly.compile(await beamResp.arrayBuffer());
-              const sharedBeam = attachWasmBeam(fileHead.prefix, beamMod, fetched.context.buffer, { useHead: true, acousticToLexical, dictationHead: fileHead });
-              attachWasmBeam(liveHead, beamMod, fetched.context.buffer, { useHead: true, acousticToLexical, sharedBeam });
+    if (hasHead) {
+      const wasmFile = card.simd?.file ?? wasmFilenameForVocab(fileHead.prefix.V);
+      if (wasmFile) {
+        const kernel = await fetch(new URL(`./js/${wasmFile}`, import.meta.url));
+        if (kernel.ok) {
+          const wasmBytes = new Uint8Array(await kernel.arrayBuffer());
+          if (card.simd?.sha256 && (await sha256Hex(wasmBytes)) !== card.simd.sha256) {
+            throw new Error(`WASM module checksum mismatch for ${wasmFile}`);
+          }
+          try {
+            const compiled = await WebAssembly.compile(wasmBytes);
+            exactProjection(fileHead.prefix, compiled);
+            exactProjection(liveHead, compiled);
+          } catch (err) {
+            if (err instanceof WebAssembly.CompileError) {
+              attachScalarFallbackStats(fileHead.prefix, "simd_unavailable");
+              attachScalarFallbackStats(liveHead, "simd_unavailable");
+            } else {
+              throw err;
             }
           }
-        } catch (err) {
-          if (err instanceof WebAssembly.CompileError) {
-            attachScalarFallbackStats(fileHead.prefix, "simd_unavailable");
-            attachScalarFallbackStats(liveHead, "simd_unavailable");
-          } else {
-            throw err;
-          }
+        } else {
+          attachScalarFallbackStats(fileHead.prefix, "module_missing");
+          attachScalarFallbackStats(liveHead, "module_missing");
         }
       } else {
-        attachScalarFallbackStats(fileHead.prefix, "module_missing");
-        attachScalarFallbackStats(liveHead, "module_missing");
+        attachScalarFallbackStats(fileHead.prefix, "unsupported_vocab");
+        attachScalarFallbackStats(liveHead, "unsupported_vocab");
       }
     } else {
-      attachScalarFallbackStats(fileHead.prefix, "unsupported_vocab");
-      attachScalarFallbackStats(liveHead, "unsupported_vocab");
+      fileHead.pureCtc = true;
+      fileHead.prefix.pureCtc = true;
+      liveHead.pureCtc = true;
+    }
+    if (context && fetched.context) {
+      const beamResp = await fetch(new URL("./js/beam_decoder.wasm", import.meta.url));
+      if (beamResp.ok) {
+        try {
+          const beamMod = await WebAssembly.compile(await beamResp.arrayBuffer());
+          const sharedBeam = attachWasmBeam(fileHead.prefix, beamMod, fetched.context.buffer, {
+            useHead: hasHead,
+            acousticToLexical,
+            dictationHead: fileHead,
+          });
+          attachWasmBeam(liveHead, beamMod, fetched.context.buffer, {
+            useHead: hasHead,
+            acousticToLexical,
+            dictationHead: hasHead ? null : liveHead,
+            sharedBeam,
+          });
+        } catch (err) {
+          if (!hasHead) throw new Error(`Pure-CTC card failed to compile beam_decoder.wasm: ${err.message}`);
+          if (!(err instanceof WebAssembly.CompileError)) throw err;
+        }
+      } else if (!hasHead) {
+        throw new Error(`Pure-CTC standard card requires ./js/beam_decoder.wasm (${beamResp.status})`);
+      }
+    }
+    if (!hasHead && !fileHead.prefix.wasmBeam) {
+      throw new Error("Pure-CTC standard card requires beam_decoder.wasm and context.bin (refusing silent fallback to greedy)");
+    }
+    if (fetched.bigru && card.homophone_bigru) {
+      if (card.homophone_bigru.sha256 && (await sha256Hex(fetched.bigru)) !== card.homophone_bigru.sha256) {
+        throw new Error("Inconsistent model files: homophone_bigru checksum mismatch");
+      }
+      activeBigru = new HomophoneBiGRU(fetched.bigru, parseWordsTsvCounts(list));
+      activeBigruCfg = card.homophone_bigru;
     }
   }
   activeFileHead = fileHead;
@@ -160,6 +232,13 @@ async function load() {
     graph: graphKey,
     lang: card.lang ?? "en",
     profile: isCore ? "core" : "standard",
+    decoderStats: {
+      hasHead,
+      pureCtc: !hasHead,
+      wasmBeamActive: Boolean(fileHead?.prefix?.wasmBeam),
+      wasmBeamStats: fileHead?.prefix?.wasmBeam?.stats ?? null,
+      bigruActive: Boolean(activeBigru),
+    },
     projectionStats: {
       file: fileHead?.prefix?.projectionStats ?? null,
       live: liveHead?.projectionStats ?? null,
@@ -193,10 +272,35 @@ async function run({ id, wave, punct }) {
   const writer = punct && punctuator && !isFr ? new LiveWriter(punctuator) : null;
   let joined = "", fixed = "", written = null;
   for (const [a, b] of cuts) {
-    const partText = (await fileReader.transcribe(wave.subarray(a, b), null, 0, true)).text;
+    const part = wave.subarray(a, b);
+    let partText = "";
+    if (part.length >= MIN_SAMPLES) {
+      if (activeBigru && typeof activeFileHead?.readWithNBest === "function") {
+        const mel = logMel(part);
+        const input = new ort.Tensor("float32", mel.data, [1, mel.frames, N_MELS]);
+        const { logits, rows } = await fileReader.session.run({ mel: input });
+        const [, steps] = logits.dims;
+        const out = activeFileHead.readWithNBest(logits.data, rows ? rows.data : null, steps, {
+          nbest: activeBigruCfg?.nbest ?? 8,
+          metric: "lexical",
+        });
+        const finLex = isFr ? acousticToLexical(out.text) : out.text;
+        const res = applyHomophoneStack(activeBigru, out.nbest?.candidates ?? [], finLex, {
+          wHom: activeBigruCfg?.w_hom ?? 0.6,
+          wGen: activeBigruCfg?.w_gen ?? 0.2,
+          wFin: activeBigruCfg?.w_fin ?? 0.6,
+          tau: activeBigruCfg?.tau ?? 1.5,
+          minWordCount: activeBigruCfg?.min_word_count ?? 25,
+        });
+        bigruEditsTotal += res.edits.length;
+        partText = res.text;
+      } else {
+        partText = (await fileReader.transcribe(part, null, 0, true)).text;
+      }
+    }
     text.push(partText);
     let add = "";
-    if (cliticStream) {
+    if (cliticStream && !activeBigru) {
       const rawDelta = partText ? (joined ? " " + partText : partText) : "";
       add = cliticStream.pushFinal(rawDelta);
       joined += add;
@@ -220,6 +324,12 @@ async function run({ id, wave, punct }) {
     written,
     seconds: wave.length / 16000,
     ms: performance.now() - started,
+    decoderStats: {
+      wasmBeamActive: Boolean(activeFileHead?.prefix?.wasmBeam),
+      wasmBeamStats: activeFileHead?.prefix?.wasmBeam?.stats ?? null,
+      bigruActive: Boolean(activeBigru),
+      bigruEditsTotal,
+    },
     projectionStats: activeFileHead?.prefix?.projectionStats ?? null,
   };
 }
@@ -268,9 +378,10 @@ function startLive(port, punct) {
   if (!liveReader) throw new Error("the model is not loaded");
   const isCore = activeCard?.profile === "core" || !activeCard?.words;
   const isFr = activeCard?.lang === "fr";
+  const useReader = Boolean(activeLiveHead);
   const l = {
     port,
-    captions: new LiveCaptions(liveReader, { head: true, inside: !isCore, carryHead: !isCore }),
+    captions: new LiveCaptions(liveReader, { head: useReader, inside: !isCore && useReader, carryHead: !isCore && useReader }),
     cliticStream: isFr ? new CliticDisplayStream() : null,
     writer: punct && punctuator && !isFr ? new LiveWriter(punctuator) : null,
     busy: false,
@@ -302,7 +413,7 @@ self.onmessage = ({ data }) => {
   }
   queue = queue
     .then(async () => {
-      if (data.type === "load") self.postMessage(await load());
+      if (data.type === "load") self.postMessage(await load(data));
       else if (data.type === "run") self.postMessage(await run(data));
       else if (data.type === "punct-load") self.postMessage(await loadPunct());
     })

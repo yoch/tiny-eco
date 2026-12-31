@@ -155,19 +155,22 @@ def length_batches(index, max_frames, shuffle, rng=random):
     return batches
 
 
-def train_stream(split, sp, max_frames, prefetch=12, threads=4, teacher=False, order_seed=None):
+def train_stream(split, sp, max_frames, prefetch=12, threads=4, teacher=False, order_seed=None, skip_batches=0):
     def batches(rng):
         while True:
             yield from length_batches(split.one_pass(rng), max_frames, shuffle=True, rng=rng)
 
     def read(items):
         x, n = split.batch(items)
-        tokens = [sp.encode(it["text"]) for it in items]
+        tokens = [[] if it.get("unlabeled") else sp.encode(it.get("text", "")) for it in items]
         return (x, n, tokens) + (split.teacher_batch(items) if teacher else ())
 
     if order_seed is not None:
         # Paired runs consume identical batches even when worker completion order differs.
+        # On exact resume, skip already-consumed batches BEFORE filling the prefetch queue.
         order = batches(random.Random(order_seed))
+        for _ in range(max(0, int(skip_batches))):
+            next(order)
         with ThreadPoolExecutor(max_workers=threads) as executor:
             pending = deque(executor.submit(read, next(order)) for _ in range(prefetch))
             while True:
@@ -321,7 +324,9 @@ def main():
     ap.add_argument("--branch-scale", type=float, default=1.0)
     ap.add_argument("--steps", type=int, help="fixed number of steps instead of a time budget")
     ap.add_argument("--stop-at", type=int, help="end early at this step, keeping the schedule of the full run")
-    ap.add_argument("--resume", help="checkpoint (ckpt.pt) to continue from")
+    ap.add_argument("--resume", help="exact checkpoint (ckpt.pt) continuation (same corpus & schedule)")
+    ap.add_argument("--allow-schedule-change", action="store_true",
+                    help="explicitly allow changing --steps on --resume (normally forbidden to prevent cosine LR jumps)")
     ap.add_argument("--cr", type=float, default=0.0, help="weight of the CR-CTC consistency loss (0 = off)")
     ap.add_argument("--time-ratio", type=float, default=0.05, help="largest time mask as a share of the clip")
     ap.add_argument("--augment", action="store_true", help="tempo, reverb, noise and microphone changes on the fly")
@@ -354,7 +359,10 @@ def main():
             raise SystemExit(f"{args.arch} requires exactly 2 --kd-layers (got {args.kd_layers})")
 
     random.seed(args.seed)
+    np.random.seed(args.seed)
     torch.manual_seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
     data, out = Path(args.data), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     if args.device == "auto":
@@ -574,16 +582,31 @@ def main():
             return F.ctc_loss(logp.cpu(), targets.cpu(), out_len, target_len, blank=0, zero_infinity=True).to(logp.device)
         return F.ctc_loss(logp, targets, out_len, target_len, blank=0, zero_infinity=True)
 
+    def _lr_for_step(s: int, tot: int | None) -> float:
+        if tot is None or s < args.warmup:
+            return args.lr * min(1.0, s / max(1, args.warmup))
+        progress = (s - args.warmup) / max(1, tot - args.warmup)
+        return args.lr * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * min(1.0, progress))))
+
+    def _ctc_min_frames(seq: list[int]) -> int:
+        return len(seq) + sum(1 for a, b in zip(seq, seq[1:]) if a == b)
+
     budget = args.minutes * 60
     total_steps = args.steps
-    stream = train_stream(train, sp, args.batch_frames, prefetch=max(12, 2 * args.loader_threads),
-                          threads=args.loader_threads, teacher=bool(args.kd),
-                          order_seed=args.seed if args.ordered_batches else None)
     log = []
     start = time.time()
     step = 0
     running = 0.0
     kd_running = 0.0
+    short_sum, short_count = 0.0, 0
+    nonfinite_streak = 0
+    nonfinite_total = 0
+    loss_cov = {
+        "clips_total": 0, "clips_labeled": 0, "clips_unlabeled": 0,
+        "ctc_kept": 0, "inter_kept": 0,
+        "ipa_labeled": 0, "ipa_decoded_hits": 0, "ipa_kept": 0,
+        "kd_clips_valid": 0,
+    }
     if args.transfer_from:
         src_state, _, src_sha = extract_encoder_state(Path(args.transfer_from))
         transfer_report = transfer_acoustic_weights(model, src_state, source_label=str(args.transfer_from), source_sha256=src_sha)
@@ -591,28 +614,78 @@ def main():
         (out / "transfer_report.json").write_text(json.dumps(transfer_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print("transferred acoustic weights", json.dumps(transfer_report), flush=True)
     if args.init_from:
-        weights = start_from["encoder"].state_dict() if start_from else torch.load(args.init_from, map_location=device)["model"]
-        # Parts the old model did not have (such as the self-conditioning layer) keep their fresh start.
-        missing = model.load_state_dict(weights, strict=False)
-        assert not missing.unexpected_keys and all(k.startswith("cond.") for k in missing.missing_keys), missing
+        weights = start_from["encoder"].state_dict() if start_from else torch.load(args.init_from, map_location=device, weights_only=False)["model"]
+        # Drop mismatched auxiliary IPA head on warm-start (e.g. changing ipa_vocab or stripping/adding IPA).
+        model_sd = model.state_dict()
+        filtered_weights = {
+            k: v for k, v in weights.items()
+            if not (k.startswith("ipa_head.") and (k not in model_sd or tuple(v.shape) != tuple(model_sd[k].shape)))
+        }
+        # Parts the old model did not have (such as self-conditioning or fresh IPA head) keep their fresh start.
+        missing = model.load_state_dict(filtered_weights, strict=False)
+        bad_missing = [k for k in missing.missing_keys if not (k.startswith("cond.") or k.startswith("ipa_head."))]
+        bad_unexpected = [k for k in missing.unexpected_keys if not k.startswith("ipa_head.")]
+        assert not bad_unexpected and not bad_missing, (bad_missing, bad_unexpected)
         ema.load_state_dict(model.state_dict())
-        print(f"started from {args.init_from}", flush=True)
+        print(f"started from {args.init_from} (fresh optimizer & schedule)", flush=True)
     if args.resume:
-        state = torch.load(args.resume, map_location=device)
+        state = torch.load(args.resume, map_location=device, weights_only=False)
+        saved_train = state.get("train_specs") or state.get("args", {}).get("train")
+        if saved_train is not None and list(args.train) != list(saved_train):
+            raise ValueError(
+                "Cannot --resume across a different --train corpus mix; use --init-from to warm-start on a new corpus with a fresh optimizer/schedule."
+            )
+        saved_bf = state.get("batch_frames", state.get("args", {}).get("batch_frames"))
+        if saved_bf is not None and int(args.batch_frames) != int(saved_bf):
+            raise ValueError(f"Cannot --resume with different --batch-frames ({args.batch_frames} vs saved {saved_bf}).")
+        saved_ordered = state.get("ordered_batches", state.get("args", {}).get("ordered_batches"))
+        if saved_ordered is not None and bool(args.ordered_batches) != bool(saved_ordered):
+            raise ValueError(f"Cannot --resume with different --ordered-batches ({args.ordered_batches} vs saved {saved_ordered}).")
         model.load_state_dict(state["model"])
         ema.load_state_dict(state["ema"])
         load_optimizer_state_compat(opt, state["opt"])
         step, total_steps, log, running = state["step"], state["total_steps"], state["log"], state["running"]
+        kd_running = float(state.get("kd_running", 0.0))
+        short_sum = float(state.get("short_sum", 0.0))
+        short_count = int(state.get("short_count", 0))
+        nonfinite_streak = int(state.get("nonfinite_streak", 0))
+        nonfinite_total = int(state.get("nonfinite_total", 0))
+        if "loss_cov" in state:
+            loss_cov.update(state["loss_cov"])
         if kd_heads is not None and "kd_heads" in state:
             kd_heads.load_state_dict(state["kd_heads"])
             kd_opt.load_state_dict(state["kd_opt"])
             for g in kd_opt.param_groups:
                 g["lr_mult"] = kd_mult
-        if args.steps and args.steps != total_steps:
-            # A new length for the rest of the run: the schedule is stretched or shortened to end there.
-            print(f"run length changed from {total_steps} to {args.steps} steps", flush=True)
+        if args.steps and total_steps is not None and args.steps != total_steps:
+            old_lr = _lr_for_step(step + 1, total_steps)
+            new_lr = _lr_for_step(step + 1, args.steps)
+            ratio = new_lr / max(1e-12, old_lr)
+            if not args.allow_schedule_change:
+                raise ValueError(
+                    f"Refusing to stretch --steps from {total_steps} to {args.steps} on --resume at step {step} "
+                    f"(LR would jump {ratio:.1f}x from {old_lr:.2e} to {new_lr:.2e}). "
+                    "Use --init-from for a new corpus/schedule warm-start, or pass --allow-schedule-change explicitly."
+                )
+            print(f"[warn] run length changed from {total_steps} to {args.steps} steps (LR ratio {ratio:.2f}x)", flush=True)
             total_steps = args.steps
-        print(f"resumed at step {step} of {total_steps}", flush=True)
+        rng_state = state.get("rng_state")
+        if rng_state is not None:
+            if rng_state.get("python") is not None:
+                random.setstate(rng_state["python"])
+            if rng_state.get("numpy") is not None:
+                np.random.set_state(rng_state["numpy"])
+            if rng_state.get("torch") is not None:
+                torch.set_rng_state(rng_state["torch"].cpu())
+            if device.type == "cuda" and rng_state.get("cuda") is not None:
+                torch.cuda.set_rng_state_all([s.cpu() for s in rng_state["cuda"]])
+        print(f"resumed at step {step} of {total_steps} (skip_batches={step if args.ordered_batches else 0})", flush=True)
+    stream = train_stream(
+        train, sp, args.batch_frames, prefetch=max(12, 2 * args.loader_threads),
+        threads=args.loader_threads, teacher=bool(args.kd),
+        order_seed=args.seed if args.ordered_batches else None,
+        skip_batches=step if (args.resume and args.ordered_batches) else 0,
+    )
     hard_cuts = None
     if args.hard_cuts:
         from tiny_eco.hard_cuts import HardCuts, move_teacher
@@ -622,9 +695,6 @@ def main():
         from tiny_eco.join_clips import SETTINGS as JOIN_SETTINGS, join
         print(f"joined clips on every {JOIN_SETTINGS['period']}. update: {JOIN_SETTINGS}", flush=True)
     probe_start, probe_step = None, step + 50
-    short_sum, short_count = 0.0, 0
-    nonfinite_streak = 0
-    nonfinite_total = 0
 
     while True:
         step += 1
@@ -634,11 +704,7 @@ def main():
             rate = 150 / (time.time() - probe_start)
             total_steps = max(step + 1, int(step + rate * (budget - (time.time() - start)) * 0.97))
             print(f"speed {rate:.2f} steps/s -> total steps {total_steps}", flush=True)
-        if total_steps is None or step < args.warmup:
-            lr = args.lr * min(1.0, step / args.warmup)
-        else:
-            progress = (step - args.warmup) / max(1, total_steps - args.warmup)
-            lr = args.lr * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * min(1.0, progress))))
+        lr = _lr_for_step(step, total_steps)
         apply_base_lr(opt, lr)
         if kd_opt:
             apply_base_lr(kd_opt, lr)
@@ -710,26 +776,59 @@ def main():
                 else:
                     logits, inter = res
         out_len = model.output_lengths(n).cpu()
-        all_out, all_targets, all_target_len = out_len.repeat(views), targets.repeat(views), target_len.repeat(views)
-        loss = ctc(logits, all_out, all_targets, all_target_len)
-        if inter:
-            inter_loss = sum(ctc(z, all_out, all_targets, all_target_len) for z in inter) / len(inter)
-            loss = (1 - args.inter_weight) * loss + args.inter_weight * inter_loss
+        # Separate per-sample masks for (1) final CTC, (2) intermediate CTC, (3) auxiliary IPA CTC, (4) teacher KD.
+        # Unlabeled clips (empty tokens) are excluded from all three text losses while remaining eligible for KD.
+        has_text_1 = target_len > 0
+        ctc_min_frames_1 = torch.tensor([_ctc_min_frames(seq) for seq in tokens], dtype=torch.long)
+        final_ctc_mask_1 = has_text_1 & (ctc_min_frames_1 <= out_len)
+        inter_ctc_mask_1 = has_text_1 & (ctc_min_frames_1 <= out_len)
+
+        loss_cov["clips_total"] += len(tokens)
+        loss_cov["clips_labeled"] += int(has_text_1.sum().item())
+        loss_cov["clips_unlabeled"] += int((~has_text_1).sum().item())
+        loss_cov["ctc_kept"] += int(final_ctc_mask_1.sum().item())
+        loss_cov["inter_kept"] += int(inter_ctc_mask_1.sum().item()) if inter else 0
+
+        loss = logits.sum() * 0.0
+        has_any_loss = False
+        has_ctc_loss = False
+        if final_ctc_mask_1.any():
+            kept_ctc = [seq for seq, ok in zip(tokens, final_ctc_mask_1.tolist()) if ok]
+            fmask = final_ctc_mask_1.repeat(views)
+            f_tgts = torch.tensor([t for seq in kept_ctc for t in seq] * views, device=device, dtype=torch.long)
+            f_tlen = torch.tensor([len(seq) for seq in kept_ctc] * views, dtype=torch.long)
+            final_ctc_loss = ctc(logits[fmask.to(device)], out_len.repeat(views)[fmask], f_tgts, f_tlen)
+            has_ctc_loss = True
+            has_any_loss = True
+            if inter and inter_ctc_mask_1.any():
+                kept_inter = [seq for seq, ok in zip(tokens, inter_ctc_mask_1.tolist()) if ok]
+                imask = inter_ctc_mask_1.repeat(views)
+                i_tgts = torch.tensor([t for seq in kept_inter for t in seq] * views, device=device, dtype=torch.long)
+                i_tlen = torch.tensor([len(seq) for seq in kept_inter] * views, dtype=torch.long)
+                imask_dev = imask.to(device)
+                i_out = out_len.repeat(views)[imask]
+                inter_loss = sum(ctc(z[imask_dev], i_out, i_tgts, i_tlen) for z in inter) / len(inter)
+                loss = loss + (1 - args.inter_weight) * final_ctc_loss + args.inter_weight * inter_loss
+            else:
+                loss = loss + final_ctc_loss
         if ipa_logits is not None and args.ipa_weight > 0:
-            ipa_seqs = [encode_ipa_text(sp.decode(seq)) for seq in tokens]
+            ipa_seqs = [encode_ipa_text(sp.decode(seq)) if len(seq) > 0 else [] for seq in tokens]
             # Exact CTC minimum frame requirement: len(seq) + adjacent identical symbol transitions
-            ipa_min_frames = torch.tensor(
-                [len(s) + sum(1 for a, b in zip(s, s[1:]) if a == b) for s in ipa_seqs], dtype=torch.long
-            )
+            ipa_min_frames = torch.tensor([_ctc_min_frames(s) for s in ipa_seqs], dtype=torch.long)
             ipa_out_len = out_len
-            ok_mask_1 = (ipa_min_frames > 0) & (ipa_min_frames <= ipa_out_len)
-            if ok_mask_1.any():
-                kept_seqs = [s for s, ok in zip(ipa_seqs, ok_mask_1.tolist()) if ok]
-                ok_mask = ok_mask_1.repeat(views)
-                ipa_tgts = torch.tensor([x for s in kept_seqs for x in s] * views, device=device, dtype=torch.long)
+            ipa_mask_1 = has_text_1 & (ipa_min_frames > 0) & (ipa_min_frames <= ipa_out_len)
+            loss_cov["ipa_labeled"] += int(has_text_1.sum().item())
+            loss_cov["ipa_decoded_hits"] += int((has_text_1 & (ipa_min_frames > 0)).sum().item())
+            loss_cov["ipa_kept"] += int(ipa_mask_1.sum().item())
+            if ipa_mask_1.any():
+                kept_seqs = [s for s, ok in zip(ipa_seqs, ipa_mask_1.tolist()) if ok]
+                ok_mask = ipa_mask_1.repeat(views)
+                ipa_tgts = torch.tensor([tok for s in kept_seqs for tok in s] * views, device=device, dtype=torch.long)
                 ipa_tlen = torch.tensor([len(s) for s in kept_seqs] * views, dtype=torch.long)
                 ipa_loss = ctc(ipa_logits[ok_mask.to(device)], ipa_out_len.repeat(views)[ok_mask], ipa_tgts, ipa_tlen)
                 loss = loss + args.ipa_weight * ipa_loss
+                has_any_loss = True
+        ctc_only = loss.item() if has_ctc_loss else None
         if args.kd:
             if rate != 1.0:
                 frames = max(1, int(round(target.shape[1] / rate)))
@@ -738,15 +837,20 @@ def main():
             frames = min(target.shape[1], guesses[0].shape[1])
             ours = (out_len.to(device) + 1) // 2 if args.factor == 4 else out_len.to(device)
             valid = teach_ok[:, :frames] & (torch.arange(frames, device=device)[None, :] < ours[:, None])
-            kd_loss = 0.0
-            for k, guess in enumerate(guesses):
-                want = target[:, :frames, k * TEACHER_DIMS : (k + 1) * TEACHER_DIMS] * kd_weight[k]
-                got = guess[:, :frames]
-                distance = (got - want).abs().mean(-1) + 1 - F.cosine_similarity(got, want, dim=-1)
-                kd_loss = kd_loss + (distance * valid).sum() / valid.sum().clamp_min(1) / len(guesses)
-            ctc_only = loss.item()
-            loss = loss + args.kd * kd_loss
-            kd_running = kd_loss.item() if kd_running == 0.0 else 0.98 * kd_running + 0.02 * kd_loss.item()
+            loss_cov["kd_clips_valid"] += int(valid.any(dim=1).sum().item())
+            if valid.any():
+                kd_loss = 0.0
+                for k, guess in enumerate(guesses):
+                    want = target[:, :frames, k * TEACHER_DIMS : (k + 1) * TEACHER_DIMS] * kd_weight[k]
+                    got = guess[:, :frames]
+                    distance = (got - want).abs().mean(-1) + 1 - F.cosine_similarity(got, want, dim=-1)
+                    kd_loss = kd_loss + (distance * valid).sum() / valid.sum().clamp_min(1) / len(guesses)
+                loss = loss + args.kd * kd_loss
+                kd_running = kd_loss.item() if kd_running == 0.0 else 0.98 * kd_running + 0.02 * kd_loss.item()
+                has_any_loss = True
+        if not has_any_loss:
+            print(f"[warn] step {step}: batch has zero valid CTC/IPA/KD samples; skipping update", flush=True)
+            continue
         if views == 2:
             b = x.shape[0]
             logp = F.log_softmax(logits.float(), dim=-1)
@@ -794,8 +898,9 @@ def main():
             for be, bm in zip(ema.buffers(), model.buffers()):
                 be.copy_(bm)
 
-        shown = ctc_only if args.kd else loss.item()
-        running = shown if running == 0.0 else 0.98 * running + 0.02 * shown
+        shown = ctc_only if args.kd else (loss.item() if has_ctc_loss else None)
+        if shown is not None:
+            running = shown if running == 0.0 else 0.98 * running + 0.02 * shown
         if step % 50 == 0 and device.type == "mps":
             torch.mps.empty_cache()
         if step % 200 == 0:
@@ -803,7 +908,17 @@ def main():
             print(f"step {step} loss {running:.3f}{extra} lr {lr:.2e} min {(time.time() - start) / 60:.1f}", flush=True)
         done = (total_steps is not None and step >= total_steps) or (args.stop_at is not None and step >= args.stop_at)
         if step % args.eval_every == 0 or done:
+            # Capture RNG states BEFORE evaluate() so exact resume reproduces identical random augmentation draws.
+            rng_snapshot = {
+                "python": random.getstate(),
+                "numpy": np.random.get_state(),
+                "torch": torch.get_rng_state().cpu(),
+                "cuda": [s.cpu() for s in torch.cuda.get_rng_state_all()] if device.type == "cuda" else None,
+            }
             row = {"step": step, "minutes": round((time.time() - start) / 60, 1), "loss": round(running, 3)}
+            if loss_cov["ipa_labeled"] > 0:
+                row["ipa_hit_pct"] = round(100.0 * loss_cov["ipa_decoded_hits"] / loss_cov["ipa_labeled"], 2)
+                row["ipa_kept_pct"] = round(100.0 * loss_cov["ipa_kept"] / loss_cov["ipa_labeled"], 2)
             if short_count:
                 row["short_train_ctc"] = round(short_sum / short_count, 3)
                 short_sum, short_count = 0.0, 0
@@ -817,7 +932,13 @@ def main():
             torch.save({"model": ema.state_dict(), "args": vars(args), "step": step}, out / "last.pt")
             state = {
                 "model": model.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
-                "step": step, "total_steps": total_steps, "log": log, "running": running, "args": vars(args),
+                "step": step, "total_steps": total_steps, "log": log, "running": running,
+                "kd_running": kd_running, "short_sum": short_sum, "short_count": short_count,
+                "nonfinite_streak": nonfinite_streak, "nonfinite_total": nonfinite_total,
+                "loss_cov": dict(loss_cov), "rng_state": rng_snapshot,
+                "train_specs": list(args.train), "batch_frames": int(args.batch_frames),
+                "ordered_batches": bool(args.ordered_batches), "seed": int(args.seed),
+                "args": vars(args),
             }
             if kd_heads is not None:
                 state["kd_heads"], state["kd_opt"] = kd_heads.state_dict(), kd_opt.state_dict()
@@ -837,7 +958,10 @@ def main():
             final[f"{name}@{args.eval_chunk * 80}ms"] = round(wer_s, 2)
         for ref, hyp in shown:
             print(f"[{name}] ref: {ref}\n[{name}] hyp: {hyp}", flush=True)
-    (out / "results.json").write_text(json.dumps({"final": final, "log": log, "args": vars(args), "nonfinite_skipped": nonfinite_total}, indent=1, default=str))
+    (out / "results.json").write_text(json.dumps({
+        "final": final, "log": log, "args": vars(args),
+        "nonfinite_skipped": nonfinite_total, "loss_coverage": loss_cov,
+    }, indent=1, default=str))
     print("FINAL", json.dumps(final), flush=True)
 
 

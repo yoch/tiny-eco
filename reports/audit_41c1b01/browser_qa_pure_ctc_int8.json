@@ -1,0 +1,114 @@
+{
+  "ok": true,
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "hardwareConcurrency": 15,
+  "ready": {
+    "type": "ready",
+    "params": 9787616,
+    "bytes": 22064266,
+    "graph": "int8",
+    "lang": "fr",
+    "profile": "standard",
+    "decoderStats": {
+      "hasHead": false,
+      "pureCtc": true,
+      "wasmBeamActive": true,
+      "wasmBeamStats": {
+        "mode": "wasm-beam-f32x4",
+        "abi": 1,
+        "wasmCalls": 1,
+        "fallbackCalls": 0,
+        "initHeapBytes": 16428192
+      },
+      "bigruActive": true
+    },
+    "projectionStats": {
+      "file": null,
+      "live": null
+    }
+  },
+  "loadMs": 774.8000000119209,
+  "fileResults": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "file": "fr_elisions_accents.wav",
+      "is_silence": false,
+      "text": "d'abord qu'elle eût étroyait les poissons que le vizir lui avait donné elle est mis sur le feu dans une casserole avait de lui pour effrir lorsqu'elle y crut assez puis d un côté elle les tourna de l'autre",
+      "seconds": 10,
+      "ms": 196.70000004768372,
+      "rtfx": 50.83884086210379,
+      "projectionStats": null
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "file": "fr_oe_liaison.wav",
+      "is_silence": false,
+      "text": "ma chère soeur répondit la sultane si le sultan mon maître me la se vivre jusqu'à demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur encore plus main villeuse que le commencement est incomparablement plus aréable",
+      "seconds": 11.84,
+      "ms": 191.9000000357628,
+      "rtfx": 61.69880144759499,
+      "projectionStats": null
+    },
+    {
+      "name": "fleurs_val_domain",
+      "file": "fr_fleurs_val.wav",
+      "is_silence": false,
+      "text": "il y a de nombreuses répercussions sociales etes politiques telles que l'utilisation du système métrique au passage de l'absolutisme au républicanisme le nationalisme et la conviction que le pays appartient au haut peuple et non à un seul dien gan",
+      "seconds": 14.46,
+      "ms": 219.89999997615814,
+      "rtfx": 65.75716235365063,
+      "projectionStats": null
+    },
+    {
+      "name": "silence_3s",
+      "file": "silence_3s.wav",
+      "is_silence": true,
+      "text": "",
+      "seconds": 3,
+      "ms": 37.60000002384186,
+      "rtfx": 79.78723399196075,
+      "projectionStats": null
+    }
+  ],
+  "liveResults": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "file": "fr_elisions_accents.wav",
+      "seconds": 10,
+      "totalMs": 745.3000000119209,
+      "text": "d'abord qu'elle eut étoilé les poissons que le vizir lui avait donné elle est mis sur le feu dans une casserole avait de lui pour y fir lorsqu'elle é crut assez puis d un côté elle les tourna de l'autre",
+      "chunksCount": 12,
+      "passCount": 16,
+      "p95PassMs": 81.5,
+      "projectionStats": null
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "file": "fr_oe_liaison.wav",
+      "seconds": 11.84,
+      "totalMs": 782.6999999880791,
+      "text": "ma chère sœur répondit la sultane si le sultan mon maître mea se vivre jusqu'à demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur encore plus merveilleuse que le commencement est incomparablement plus arable",
+      "chunksCount": 11,
+      "passCount": 17,
+      "p95PassMs": 81,
+      "projectionStats": null
+    }
+  ],
+  "memory": {
+    "usedJSHeapSize": 6966453,
+    "totalJSHeapSize": 7974541
+  },
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.113",
+    "revision": "@d5259508ce2741a8a95a777bc5322901f84ffbf2",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.73"
+  },
+  "modelDir": "../../../../tmp/p3_pure_ctc_int8_qa",
+  "localRequestsCount": 35,
+  "serverHitsCount": 35,
+  "hostResolverBlockedExternal": true,
+  "externalRequests": [],
+  "consoleErrors": []
+}

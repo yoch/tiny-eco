@@ -230,6 +230,68 @@ class BiGRUScorer:
                 break
         return cur, edits
 
+    @torch.no_grad()
+    def guarded_homophone_multi_tau(
+        self,
+        words: list[str],
+        taus: list[float],
+        *,
+        min_word_count: int = 25,
+        protected: set[str] | None = None,
+        passes: int = 2,
+    ) -> dict[float, str]:
+        """Exact mathematically identical multi-tau evaluation sharing pass-1 Bi-GRU encoding."""
+        if not words:
+            return {t: "" for t in taus}
+        prot = protected or set()
+        q, _ = self.encode_sentences([words])
+        q0 = q[0]
+        raw_prop: list[tuple[float, int, str, str]] = []
+        for i, w in enumerate(words):
+            if w in prot or self.vocab.lex_counts.get(w, 0) < min_word_count:
+                continue
+            k = self.vocab.word_to_key.get(w)
+            if k is None:
+                continue
+            cw, cs, cm, cl, cands = self._class_t(k)
+            sc = self.model.score_candidates(q0[i : i + 1], cw.unsqueeze(0), cs.unsqueeze(0), cm.unsqueeze(0), cl.unsqueeze(0))[0]
+            lps = F.log_softmax(sc, dim=-1)
+            cur_idx = cands.index(w)
+            best_idx = int(torch.argmax(lps).item())
+            if best_idx != cur_idx:
+                cand_w = cands[best_idx]
+                if cand_w not in prot:
+                    raw_prop.append((float((lps[best_idx] - lps[cur_idx]).item()), i, w, cand_w))
+        raw_prop.sort(reverse=True)
+        out: dict[float, str] = {}
+        base_str = " ".join(words)
+        pass2_cache: dict[tuple[tuple[str, ...], float], str] = {}
+        for tau in taus:
+            prop = [p for p in raw_prop if p[0] >= tau]
+            if not prop:
+                out[tau] = base_str
+                continue
+            cur = list(words)
+            touched: set[int] = set()
+            changed = False
+            for _margin, i, _old_w, new_w in prop:
+                if (i - 1) in touched or (i + 1) in touched:
+                    continue
+                cur[i] = new_w
+                touched.add(i)
+                changed = True
+            if not changed or passes <= 1:
+                out[tau] = " ".join(cur)
+            else:
+                key = (tuple(cur), tau)
+                got = pass2_cache.get(key)
+                if got is None:
+                    cur2, _ = self.guarded_homophone_pass(cur, tau=tau, min_word_count=min_word_count, protected=prot, passes=passes - 1)
+                    got = " ".join(cur2)
+                    pass2_cache[key] = got
+                out[tau] = got
+        return out
+
 
 def assign_fold(split: str, speaker_id: str | None, clip_id: str, n_folds: int = 5) -> int:
     key = f"{split}:{speaker_id}" if speaker_id else f"{split}:clip:{clip_id}"
@@ -297,44 +359,79 @@ def main() -> None:
     rows = [json.loads(ln) for ln in args.nbest.read_text(encoding="utf-8").splitlines() if ln.strip()]
     folds = [assign_fold(r["split"], r.get("speaker_id"), str(r["id"]), 5) for r in rows]
 
-    # Precompute Bi-GRU features for every N-best candidate (and include final_text if applyWordList altered top-1!)
+    # Precompute Bi-GRU features for every N-best candidate while STRICTLY preserving raw beam scores.
+    # Fix audit #3: never overwrite a rank>=2 beam candidate's score with rank-1's score when final_text collides!
     cand_feats: list[list[dict]] = []
+    beam_only_cands: list[list[dict]] = []
+    collision_stats = {
+        "clips": len(rows),
+        "fin_matches_rank0": 0,
+        "fin_collides_rank2plus": 0,
+        "fin_not_in_beam": 0,
+        "collision_score_deltas": [],
+    }
     t_score0 = time.time()
     total_cands_scored = 0
     for r in rows:
         sys_data = r["systems"][args.system]
         raw_cands = sys_data["candidates"]
         fin_txt = sys_data["final_text"]
-        # Candidate list: include final_text (rank 0 if distinct from beam top-1) plus beam top-8
+        top_beam_score = float(raw_cands[0]["score"]) if raw_cands else 0.0
+
         seen_t: set[str] = set()
-        entries: list[dict] = []
-        top_beam_score = raw_cands[0]["score"] if raw_cands else 0.0
-        # Add final_text first (giving it beam top-1's score + small applyWordList indicator)
-        if fin_txt not in seen_t:
-            seen_t.add(fin_txt)
-            ws = fin_txt.split()
-            h_lp, g_lp = scorer.score_sentence_features(ws)
-            total_cands_scored += 1
-            entries.append({
-                "text": fin_txt, "beam_score": top_beam_score, "is_final": 1.0,
-                "hom_lp": h_lp, "gen_lp": g_lp, "n_words": len(ws),
-                "is_beam_cand": fin_txt == (raw_cands[0]["text"] if raw_cands else ""),
-            })
-        for c in raw_cands:
+        raw_entries: list[dict] = []
+        fin_matched_rank: int | None = None
+        for rank, c in enumerate(raw_cands):
             t = c["text"]
             if t in seen_t:
                 continue
             seen_t.add(t)
+            is_fin = (t == fin_txt)
+            if is_fin:
+                fin_matched_rank = rank
             ws = t.split()
             h_lp, g_lp = scorer.score_sentence_features(ws)
             total_cands_scored += 1
-            entries.append({
-                "text": t, "beam_score": float(c["score"]), "is_final": 0.0,
-                "hom_lp": h_lp, "gen_lp": g_lp, "n_words": len(ws),
+            raw_entries.append({
+                "text": t,
+                "beam_score": float(c["score"]),
+                "beam_rank": rank,
+                "is_final": 1.0 if is_fin else 0.0,
+                "hom_lp": h_lp,
+                "gen_lp": g_lp,
+                "n_words": len(ws),
                 "is_beam_cand": True,
             })
-        cand_feats.append(entries)
+
+        prod_entries = list(raw_entries)
+        if fin_matched_rank == 0:
+            collision_stats["fin_matches_rank0"] += 1
+        elif fin_matched_rank is not None and fin_matched_rank >= 1:
+            collision_stats["fin_collides_rank2plus"] += 1
+            matched_score = next(e["beam_score"] for e in raw_entries if e["beam_rank"] == fin_matched_rank)
+            collision_stats["collision_score_deltas"].append(top_beam_score - matched_score)
+        else:
+            collision_stats["fin_not_in_beam"] += 1
+            ws = fin_txt.split()
+            h_lp, g_lp = scorer.score_sentence_features(ws)
+            total_cands_scored += 1
+            prod_entries.append({
+                "text": fin_txt,
+                "beam_score": top_beam_score,
+                "beam_rank": -1,
+                "is_final": 1.0,
+                "hom_lp": h_lp,
+                "gen_lp": g_lp,
+                "n_words": len(ws),
+                "is_beam_cand": False,
+            })
+
+        beam_only_cands.append(raw_entries)
+        cand_feats.append(prod_entries)
     score_ms_per_clip = 1000.0 * (time.time() - t_score0) / max(1, len(rows))
+    deltas = collision_stats.pop("collision_score_deltas")
+    collision_stats["mean_rank2plus_score_delta"] = round(sum(deltas) / len(deltas), 4) if deltas else 0.0
+    collision_stats["max_rank2plus_score_delta"] = round(max(deltas), 4) if deltas else 0.0
 
     # Baselines: base_final (applyWordList top-1), beam_top1, and Oracle@8 (over raw beam candidates)
     base_final = [r["systems"][args.system]["final_text"] for r in rows]
@@ -349,12 +446,6 @@ def main() -> None:
                 best_e, best_t = e, c["text"]
         oracle8.append(best_t or "")
 
-    # Pure beam-only N-best reranking (strictly on raw beam top-8 candidates, to measure exact % of Oracle@8 gap recovered!)
-    beam_only_cands = []
-    for r, entries in zip(rows, cand_feats):
-        by_txt = {e["text"]: e for e in entries}
-        beam_only_cands.append([by_txt[c["text"]] for c in r["systems"][args.system]["candidates"] if c["text"] in by_txt])
-
     def pick_rerank(entries: list[dict], w_hom: float, w_gen: float, w_fin: float) -> str:
         best_t, best_s = entries[0]["text"], -1e30
         for e in entries:
@@ -367,8 +458,9 @@ def main() -> None:
     w_hom_grid = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.3, 1.6, 2.0]
     w_gen_grid = [0.0, 0.1, 0.2, 0.35, 0.5, 0.7]
     w_fin_grid = [0.0, 0.3, 0.6, 1.0, 1.5]
+    tau_grid = [0.5, 0.8, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
 
-    # Mode 1a: strict beam-only N-best reranking (measures exact Oracle@8 recovery!)
+    # Mode 1a: strict beam-only N-best reranking (measures exact Oracle@8 recovery on raw beam scores!)
     oof_beam_rerank = [""] * len(rows)
     fold_params_beam = []
     for f in range(5):
@@ -387,7 +479,7 @@ def main() -> None:
         for i in val_idx:
             oof_beam_rerank[i] = pick_rerank(beam_only_cands[i], best_cfg[0], best_cfg[1], 0.0)
 
-    # Mode 1b: production N-best reranking (includes applyWordList final_text + beam top-8)
+    # Mode 1b: production N-best reranking (raw beam scores preserved + is_final indicator)
     oof_prod_rerank = [""] * len(rows)
     fold_params_prod = []
     for f in range(5):
@@ -407,40 +499,72 @@ def main() -> None:
         for i in val_idx:
             oof_prod_rerank[i] = pick_rerank(cand_feats[i], best_cfg[0], best_cfg[1], best_cfg[2])
 
-    # Mode 2: Guarded top-1 homophone substitution on base_final (tau tuned strictly out-of-fold!)
-    tau_grid = [0.5, 0.8, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
-    pre_guarded_base = {tau: [] for tau in tau_grid}
-    pre_guarded_stack = {tau: [] for tau in tau_grid}
+    # Precompute guarded homophone pass & edit counts per (clip, candidate_idx, tau) for exact joint OOF CV (zero leakage!)
     t_guard0 = time.time()
-    for i in range(len(rows)):
-        w_base = base_final[i].split()
-        w_rr = oof_prod_rerank[i].split()
-        for tau in tau_grid:
-            gb, _ = scorer.guarded_homophone_pass(w_base, tau=tau)
-            gs, _ = scorer.guarded_homophone_pass(w_rr, tau=tau)
-            pre_guarded_base[tau].append(" ".join(gb))
-            pre_guarded_stack[tau].append(" ".join(gs))
-    guard_ms_per_clip = 1000.0 * (time.time() - t_guard0) / max(1, len(rows) * len(tau_grid))
+    guarded_text_cache: dict[tuple[str, float], str] = {}
+    unique_texts = sorted({e["text"] for entries in cand_feats for e in entries} | set(base_final))
+    for txt in unique_texts:
+        res_map = scorer.guarded_homophone_multi_tau(txt.split(), tau_grid)
+        for tau, gtxt in res_map.items():
+            guarded_text_cache[(txt, tau)] = gtxt
+    guard_ms_per_clip = 1000.0 * (time.time() - t_guard0) / max(1, len(unique_texts))
 
+    # Precompute edit counts per clip for every candidate & tau so joint 4D grid search is instantaneous
+    ref_words_all = [r["ref_lexical"].split() for r in rows]
+    base_guard_edits = {
+        tau: [word_edits(ref_words_all[i], guarded_text_cache[(base_final[i], tau)].split()) for i in range(len(rows))]
+        for tau in tau_grid
+    }
+    cand_guard_edits: list[dict[float, list[int]]] = []
+    for i, entries in enumerate(cand_feats):
+        rw = ref_words_all[i]
+        per_tau = {}
+        for tau in tau_grid:
+            per_tau[tau] = [word_edits(rw, guarded_text_cache[(e["text"], tau)].split()) for e in entries]
+        cand_guard_edits.append(per_tau)
+
+    # Mode 2 (guarded_hom_top1) & Mode 3 (full_stack) via STRICT JOINT outer-fold OOF CV (zero cross-fold leakage!)
     oof_guarded_top1 = [""] * len(rows)
     oof_full_stack = [""] * len(rows)
     fold_taus = []
+    fold_joint_stack = []
     for f in range(5):
         train_idx = [i for i in range(len(rows)) if folds[i] != f]
         val_idx = [i for i in range(len(rows)) if folds[i] == f]
+
+        # Mode 2: guarded top-1 on base_final
         best_tb, best_eb = 2.0, 10**9
-        best_ts, best_es = 2.0, 10**9
         for tau in tau_grid:
-            eb = sum(word_edits(rows[i]["ref_lexical"].split(), pre_guarded_base[tau][i].split()) for i in train_idx)
-            es = sum(word_edits(rows[i]["ref_lexical"].split(), pre_guarded_stack[tau][i].split()) for i in train_idx)
+            eb = sum(base_guard_edits[tau][i] for i in train_idx)
             if eb < best_eb:
                 best_eb, best_tb = eb, tau
-            if es < best_es:
-                best_es, best_ts = es, tau
-        fold_taus.append({"fold": f, "tau_top1": best_tb, "tau_stack": best_ts})
         for i in val_idx:
-            oof_guarded_top1[i] = pre_guarded_base[best_tb][i]
-            oof_full_stack[i] = pre_guarded_stack[best_ts][i]
+            oof_guarded_top1[i] = guarded_text_cache[(base_final[i], best_tb)]
+
+        # Mode 3: JOINT optimization of (w_hom, w_gen, w_fin, tau) strictly on train_idx!
+        best_jcfg, best_jerr = (0.0, 0.0, 1.0, 2.0), 10**9
+        for wh in w_hom_grid:
+            for wg in w_gen_grid:
+                for wf in w_fin_grid:
+                    chosen_idx = []
+                    for i in train_idx:
+                        entries = cand_feats[i]
+                        bi, bs = 0, -1e30
+                        for j, e in enumerate(entries):
+                            s = e["beam_score"] + wh * e["hom_lp"] + wg * e["gen_lp"] + wf * e["is_final"]
+                            if s > bs:
+                                bs, bi = s, j
+                        chosen_idx.append((i, bi))
+                    for tau in tau_grid:
+                        es = sum(cand_guard_edits[i][tau][bi] for i, bi in chosen_idx)
+                        if es < best_jerr:
+                            best_jerr, best_jcfg = es, (wh, wg, wf, tau)
+        wh_s, wg_s, wf_s, tau_s = best_jcfg
+        fold_taus.append({"fold": f, "tau_top1": best_tb, "tau_stack": tau_s})
+        fold_joint_stack.append({"fold": f, "w_hom": wh_s, "w_gen": wg_s, "w_fin": wf_s, "tau": tau_s})
+        for i in val_idx:
+            picked = pick_rerank(cand_feats[i], wh_s, wg_s, wf_s)
+            oof_full_stack[i] = guarded_text_cache[(picked, tau_s)]
 
     # Compute full metrics & Phase 2 Go Gate verification
     systems_hyps = {
@@ -484,11 +608,12 @@ def main() -> None:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
     report = {
-        "schema": "tiny-eco-fr-p2-homophone-stack-v1",
+        "schema": "tiny-eco-fr-p2-homophone-stack-v2",
         "base_system": args.system,
         "bigru_bin": str(args.bigru),
         "bigru_bytes": args.bigru.stat().st_size,
         "clips": len(rows),
+        "collision_audit": collision_stats,
         "timing": {
             "total_cands_scored": total_cands_scored,
             "score_ms_per_clip_cpu": round(score_ms_per_clip, 2),
@@ -499,6 +624,7 @@ def main() -> None:
             "beam_rerank": fold_params_beam,
             "prod_rerank": fold_params_prod,
             "guarded_taus": fold_taus,
+            "joint_full_stack": fold_joint_stack,
         },
         "wer": wer_summary,
         "homophone_errors": hom_summary,

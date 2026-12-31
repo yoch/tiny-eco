@@ -31,6 +31,7 @@ import { exactProjection, attachScalarFallbackStats, wasmFilenameForVocab } from
 import { attachWasmBeam } from "./beam_decoder.mjs";
 import { WordContext } from "./word_context.mjs";
 import { acousticToLexical, CliticDisplayStream } from "./text_fr.mjs";
+import { HomophoneBiGRU, parseWordsTsvCounts, applyHomophoneStack } from "./homophone_bigru.mjs";
 
 const whole = (bytes) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 const sha256Hex = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
@@ -94,11 +95,12 @@ function loadSimdForReader(reader, card, { simd }) {
 export async function open(
   folder,
   ort,
-  { context = true, graph = "fp16", threads = 1, simd = true, wasmBeam = true, profile = "standard" } = {}
+  { context = true, graph = null, threads = 1, simd = true, wasmBeam = true, bigru = true, allowGreedyFallback = false, profile = "standard" } = {}
 ) {
   const asset = (name) => fs.readFileSync(path.join(folder, name));
   const card = JSON.parse(asset("model.json"));
-  if (!card.files?.[graph]) throw new Error(`No "${graph}" encoder in this model`);
+  const graphKey = graph ?? (card.files?.fp16 ? "fp16" : card.files?.int8 ? "int8" : "fp32");
+  if (!card.files?.[graphKey]) throw new Error(`No "${graphKey}" encoder in this model`);
   if (!Array.isArray(card.pieces) || card.pieces.length === 0) throw new Error("Inconsistent model card: missing pieces");
 
   const hasHead = Boolean(card.head && card.head.file);
@@ -117,6 +119,9 @@ export async function open(
   const isCore = profile === "core" || card.profile === "core" || !card.words;
   let fileHead = null;
   let liveHead = null;
+  let homophoneBigru = null;
+  let bigruCfg = null;
+  let bigruEditsTotal = 0;
 
   if (isCore) {
     if (hasHead) {
@@ -130,6 +135,7 @@ export async function open(
       weights = dummy.weights;
     }
     const wordsGz = asset(card.words.file);
+    const wordsTsv = gunzipSync(wordsGz).toString("utf8");
     let annexIds = null;
     if (context && card.context_ids?.file) {
       const annexBytes = asset(card.context_ids.file);
@@ -141,7 +147,7 @@ export async function open(
       }
       annexIds = new Uint16Array(whole(annexBytes));
     }
-    const words = new WordList(gunzipSync(wordsGz).toString("utf8"), annexIds);
+    const words = new WordList(wordsTsv, annexIds);
     if (card.words.words && words.count !== card.words.words) throw new Error("Incomplete model files (words.tsv.gz)");
 
     const table = context && card.context ? asset(card.context.file) : null;
@@ -172,6 +178,7 @@ export async function open(
       loadSimdForReader(liveHead, card, { simd });
     } else {
       fileHead.pureCtc = true;
+      fileHead.prefix.pureCtc = true;
       liveHead.pureCtc = true;
     }
     if (simd && wasmBeam && wordContext && table) {
@@ -181,26 +188,40 @@ export async function open(
           const beamMod = new WebAssembly.Module(fs.readFileSync(beamUrl));
           const ctxBuf = whole(table);
           const sharedBeam = attachWasmBeam(fileHead.prefix, beamMod, ctxBuf, { useHead: hasHead, acousticToLexical, dictationHead: fileHead });
-          attachWasmBeam(liveHead, beamMod, ctxBuf, { useHead: hasHead, acousticToLexical, sharedBeam });
+          attachWasmBeam(liveHead, beamMod, ctxBuf, { useHead: hasHead, acousticToLexical, dictationHead: hasHead ? null : liveHead, sharedBeam });
         } catch (e) {
           if (!(e instanceof WebAssembly.CompileError)) throw e;
         }
       }
     }
     if (!hasHead && !fileHead.prefix.wasmBeam) {
-      // Pure-CTC card without WASM beam falls back to greedy CTC cleanly
+      if (!allowGreedyFallback) {
+        throw new Error("Pure-CTC standard card requires beam_decoder.wasm and context.bin (refusing silent fallback to greedy; pass { allowGreedyFallback: true } to override)");
+      }
       fileHead = null;
       liveHead = null;
+    }
+    if (bigru && card.homophone_bigru?.file) {
+      const bgBytes = asset(card.homophone_bigru.file);
+      if (card.homophone_bigru.bytes && bgBytes.length !== card.homophone_bigru.bytes) {
+        throw new Error("Incomplete model files (homophone_bigru)");
+      }
+      if (card.homophone_bigru.sha256 && sha256Hex(bgBytes) !== card.homophone_bigru.sha256) {
+        throw new Error("Inconsistent model files: homophone_bigru checksum mismatch");
+      }
+      homophoneBigru = new HomophoneBiGRU(bgBytes, parseWordsTsvCounts(wordsTsv));
+      bigruCfg = card.homophone_bigru;
     }
   }
 
   ort.env.wasm.numThreads = threads;
-  const model = asset(card.files[graph]);
+  const model = asset(card.files[graphKey]);
   const fileReader = await Recognizer.create(ort, card, model, fileHead);
   const liveReader = new Recognizer(ort, fileReader.session, card, liveHead);
 
   return {
     card,
+    graph: graphKey,
     profile: isCore ? "core" : "standard",
     projectionStats() {
       return {
@@ -208,13 +229,48 @@ export async function open(
         live: liveHead?.projectionStats ?? null,
       };
     },
-    async transcribe(wave, { rawAcoustic = false } = {}) {
+    decoderStats() {
+      return {
+        hasHead,
+        pureCtc: !hasHead,
+        wasmBeamActive: Boolean(fileHead?.prefix?.wasmBeam),
+        wasmBeamStats: fileHead?.prefix?.wasmBeam?.stats ?? null,
+        bigruActive: Boolean(homophoneBigru),
+        bigruEditsTotal,
+      };
+    },
+    async transcribe(wave, { rawAcoustic = false, protectedWords = null } = {}) {
       if (!(wave instanceof Float32Array)) throw new TypeError("wave must be a Float32Array (16 kHz mono)");
       if (wave.length < MIN_SAMPLES) return "";
       const text = [];
-      for (const [a, b] of pieces(wave)) text.push((await fileReader.transcribe(wave.subarray(a, b), null, 0, true)).text);
-      const joined = joinTexts(text);
-      return card.lang === "fr" && !rawAcoustic ? acousticToLexical(joined) : joined;
+      for (const [a, b] of pieces(wave)) {
+        const part = wave.subarray(a, b);
+        if (homophoneBigru && !rawAcoustic && typeof fileHead?.readWithNBest === "function") {
+          const mel = logMel(part);
+          const input = new ort.Tensor("float32", mel.data, [1, mel.frames, N_MELS]);
+          const { logits, rows } = await fileReader.session.run({ mel: input });
+          const [, steps] = logits.dims;
+          const out = fileHead.readWithNBest(logits.data, rows ? rows.data : null, steps, {
+            nbest: bigruCfg?.nbest ?? 8,
+            metric: "lexical",
+          });
+          const finLex = card.lang === "fr" ? acousticToLexical(out.text) : out.text;
+          const res = applyHomophoneStack(homophoneBigru, out.nbest?.candidates ?? [], finLex, {
+            wHom: bigruCfg?.w_hom ?? 0.6,
+            wGen: bigruCfg?.w_gen ?? 0.2,
+            wFin: bigruCfg?.w_fin ?? 0.6,
+            tau: bigruCfg?.tau ?? 1.5,
+            minWordCount: bigruCfg?.min_word_count ?? 25,
+            protectedWords,
+          });
+          bigruEditsTotal += res.edits.length;
+          text.push(res.text);
+        } else {
+          const raw = (await fileReader.transcribe(part, null, 0, true)).text;
+          text.push(card.lang === "fr" && !rawAcoustic ? acousticToLexical(raw) : raw);
+        }
+      }
+      return joinTexts(text);
     },
     async transcribeNBest(wave, { k = 8, beam = null, shortlist = null, metric = "lexical" } = {}) {
       if (!(wave instanceof Float32Array)) throw new TypeError("wave must be a Float32Array (16 kHz mono)");
@@ -258,7 +314,8 @@ export async function open(
       };
     },
     captions({ rawAcoustic = false } = {}) {
-      const captions = new LiveCaptions(liveReader, { head: hasHead, inside: !isCore && hasHead, carryHead: !isCore && hasHead });
+      const useReader = Boolean(liveHead);
+      const captions = new LiveCaptions(liveReader, { head: useReader, inside: !isCore && useReader, carryHead: !isCore && useReader });
       const cliticStream = card.lang === "fr" && !rawAcoustic ? new CliticDisplayStream() : null;
       let lastPending = "";
       return {

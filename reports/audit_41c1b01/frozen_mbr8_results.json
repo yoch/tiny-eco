@@ -1,0 +1,96 @@
+{
+  "p3_mvq_20k": {
+    "fold_T": [
+      0.75,
+      0.5,
+      0.75,
+      0.75,
+      1.0
+    ],
+    "beam_top1": {
+      "macro": 17.288,
+      "micro": 18.428,
+      "by_split": {
+        "cv_fr_dev-dev": 20.335,
+        "fleursval-dev": 23.569,
+        "mlsdev-dev": 19.107,
+        "vibravox_clean_dev_00-dev": 14.298,
+        "vibravox_noisy_dev_00-dev": 12.589,
+        "voxpopuli_dev_00-dev": 13.828
+      }
+    },
+    "base_final": {
+      "macro": 16.866,
+      "micro": 18.017,
+      "by_split": {
+        "cv_fr_dev-dev": 20.211,
+        "fleursval-dev": 22.894,
+        "mlsdev-dev": 18.709,
+        "vibravox_clean_dev_00-dev": 13.945,
+        "vibravox_noisy_dev_00-dev": 11.874,
+        "voxpopuli_dev_00-dev": 13.564
+      }
+    },
+    "mbr8_oof": {
+      "macro": 17.311,
+      "micro": 18.432,
+      "by_split": {
+        "cv_fr_dev-dev": 20.335,
+        "fleursval-dev": 23.613,
+        "mlsdev-dev": 19.055,
+        "vibravox_clean_dev_00-dev": 14.387,
+        "vibravox_noisy_dev_00-dev": 12.589,
+        "voxpopuli_dev_00-dev": 13.885
+      }
+    },
+    "delta_mbr_vs_beam_top1_macro": 0.023,
+    "delta_mbr_vs_beam_top1_micro": 0.004
+  },
+  "p3_u8_20k": {
+    "fold_T": [
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25
+    ],
+    "beam_top1": {
+      "macro": 17.171,
+      "micro": 18.476,
+      "by_split": {
+        "cv_fr_dev-dev": 20.893,
+        "fleursval-dev": 23.83,
+        "mlsdev-dev": 18.814,
+        "vibravox_clean_dev_00-dev": 13.416,
+        "vibravox_noisy_dev_00-dev": 11.588,
+        "voxpopuli_dev_00-dev": 14.488
+      }
+    },
+    "base_final": {
+      "macro": 16.735,
+      "micro": 18.039,
+      "by_split": {
+        "cv_fr_dev-dev": 20.397,
+        "fleursval-dev": 22.916,
+        "mlsdev-dev": 18.457,
+        "vibravox_clean_dev_00-dev": 13.504,
+        "vibravox_noisy_dev_00-dev": 10.873,
+        "voxpopuli_dev_00-dev": 14.261
+      }
+    },
+    "mbr8_oof": {
+      "macro": 17.166,
+      "micro": 18.472,
+      "by_split": {
+        "cv_fr_dev-dev": 20.893,
+        "fleursval-dev": 23.787,
+        "mlsdev-dev": 18.824,
+        "vibravox_clean_dev_00-dev": 13.416,
+        "vibravox_noisy_dev_00-dev": 11.588,
+        "voxpopuli_dev_00-dev": 14.488
+      }
+    },
+    "delta_mbr_vs_beam_top1_macro": -0.005,
+    "delta_mbr_vs_beam_top1_micro": -0.004
+  }
+}

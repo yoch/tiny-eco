@@ -240,7 +240,7 @@ export class HeadWords extends ListWords {
     for (let i = from; i < to; i++) {
       this.ids.push(ids[i]);
       this.logits.push(logits.slice(i * V, (i + 1) * V));
-      this.enc.push(rows.slice(i * D, (i + 1) * D));
+      this.enc.push(rows ? rows.slice(i * D, (i + 1) * D) : null);
     }
     return this.write(false);
   }
@@ -310,11 +310,11 @@ export class HeadWords extends ListWords {
     const before = from > 0 ? this.ids[from - 1] : this.prev;
     const n = b - from;
     const logits = new Float32Array(n * V);
-    const rows = new Float32Array(n * D);
+    const rows = this.reader.pureCtc ? null : new Float32Array(n * D);
     for (let i = from; i < b; i++) {
       if (this.logits[i]) {
         logits.set(this.logits[i], (i - from) * V);
-        rows.set(this.enc[i], (i - from) * D);
+        if (rows && this.enc[i]) rows.set(this.enc[i], (i - from) * D);
       } else {
         logits.fill(-30, (i - from) * V, (i - from + 1) * V); // nobody read this frame: silence
         logits[(i - from) * V + blank] = 0;

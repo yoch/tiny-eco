@@ -1,0 +1,58 @@
+[
+  {
+    "shift_ms": 0,
+    "wer_pct": null,
+    "edits": 0,
+    "words": 0,
+    "word_diff_vs_0ms": 0
+  },
+  {
+    "shift_ms": 10,
+    "wer_pct": null,
+    "edits": 0,
+    "words": 0,
+    "word_diff_vs_0ms": 12
+  },
+  {
+    "shift_ms": 20,
+    "wer_pct": null,
+    "edits": 0,
+    "words": 0,
+    "word_diff_vs_0ms": 17
+  },
+  {
+    "shift_ms": 30,
+    "wer_pct": null,
+    "edits": 0,
+    "words": 0,
+    "word_diff_vs_0ms": 15
+  },
+  {
+    "shift_ms": 40,
+    "wer_pct": null,
+    "edits": 0,
+    "words": 0,
+    "word_diff_vs_0ms": 15
+  },
+  {
+    "shift_ms": 50,
+    "wer_pct": null,
+    "edits": 0,
+    "words": 0,
+    "word_diff_vs_0ms": 14
+  },
+  {
+    "shift_ms": 60,
+    "wer_pct": null,
+    "edits": 0,
+    "words": 0,
+    "word_diff_vs_0ms": 17
+  },
+  {
+    "shift_ms": 70,
+    "wer_pct": null,
+    "edits": 0,
+    "words": 0,
+    "word_diff_vs_0ms": 11
+  }
+]

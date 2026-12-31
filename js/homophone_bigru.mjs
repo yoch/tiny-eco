@@ -513,3 +513,66 @@ export class HomophoneBiGRU {
     return { words: cur, edits };
   }
 }
+
+export function parseWordsTsvCounts(tsvText) {
+  const counts = new Map();
+  for (const rawLine of tsvText.split("\n")) {
+    const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
+    const tab = line.indexOf("\t");
+    if (tab <= 0) continue;
+    const c = Number(line.slice(tab + 1).trim());
+    if (!Number.isFinite(c) || c <= 0) continue;
+    counts.set(line.slice(0, tab).normalize("NFC"), c);
+  }
+  return counts;
+}
+
+/**
+ * Full-stack pure-CTC/beam N-best reranking + guarded homophone pass.
+ * Preserves exact raw beam scores (never overwrites a rank>=2 candidate's score on collision).
+ */
+export function applyHomophoneStack(bigru, rawCandidates, finalText, {
+  wHom = 0.6,
+  wGen = 0.2,
+  wFin = 0.6,
+  tau = 1.5,
+  minWordCount = 25,
+  protectedWords = null,
+  passes = 2,
+} = {}) {
+  const cands = Array.isArray(rawCandidates) ? rawCandidates : [];
+  const topBeamScore = cands.length > 0 ? Number(cands[0].score ?? 0) : 0;
+  const seen = new Set();
+  const entries = [];
+  let finMatched = false;
+  for (let i = 0; i < cands.length; i++) {
+    const txt = String(cands[i].lexicalText ?? cands[i].text ?? "").trim();
+    if (seen.has(txt)) continue;
+    seen.add(txt);
+    const isFin = txt === finalText;
+    if (isFin) finMatched = true;
+    entries.push({ text: txt, beamScore: Number(cands[i].score ?? 0), isFinal: isFin ? 1 : 0 });
+  }
+  if (!finMatched && typeof finalText === "string") {
+    entries.push({ text: finalText, beamScore: topBeamScore, isFinal: 1 });
+  }
+  let bestText = finalText ?? (entries[0]?.text ?? "");
+  let bestScore = -Infinity;
+  for (const e of entries) {
+    const ws = e.text ? e.text.split(/\s+/).filter(Boolean) : [];
+    const { homLogP, genLogP } = bigru.scoreSentence(ws);
+    const s = e.beamScore + wHom * homLogP + wGen * genLogP + wFin * e.isFinal;
+    if (s > bestScore) {
+      bestScore = s;
+      bestText = e.text;
+    }
+  }
+  const wsBest = bestText ? bestText.split(/\s+/).filter(Boolean) : [];
+  const { words: resolved, edits } = bigru.resolveHomophones(wsBest, {
+    tau,
+    minWordCount,
+    protectedWords,
+    passes,
+  });
+  return { text: resolved.join(" "), rerankedText: bestText, edits };
+}

@@ -16,7 +16,7 @@ TOKEN_FILE="${HF_TOKEN_PATH:-$HOME/.cache/huggingface/token}"
 TITTLE_CODE="https://raw.githubusercontent.com/n4ze3m/tittle/31472547dfecbf5640070e868cf4c8a7a459b3e2/web/public"
 TITTLE_MODEL="https://huggingface.co/n4ze3m/tittle/resolve/main"
 mkdir -p public/js public/vendor/ort public/assets public/tittle public/assets/tittle
-for name in c32_classes.mjs chunk.js dictation.mjs eco.js file_prefix.mjs head.mjs head_projection.mjs head_projection.wasm head_projection_256.wasm head_projection_384.wasm listhead.mjs live.js live_prefix.mjs mel.js text_fr.mjs word_context.mjs; do
+for name in beam_decoder.mjs beam_decoder.wasm c32_classes.mjs chunk.js dictation.mjs eco.js file_prefix.mjs head.mjs head_projection.mjs head_projection.wasm head_projection_256.wasm head_projection_384.wasm homophone_bigru.mjs listhead.mjs live.js live_prefix.mjs mel.js text_fr.mjs word_context.mjs; do
   cp "../js/$name" "public/js/$name"
 done
 cp "$ORT/ort.wasm.min.mjs" "$ORT/ort-wasm-simd-threaded.mjs" "$ORT/ort-wasm-simd-threaded.wasm" public/vendor/ort/
@@ -27,9 +27,9 @@ if [ -n "${1:-}" ]; then
   DECLARED_FILES=$(node -e '
     const fs = require("fs");
     const c = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-    const graph = c.files?.fp16 ?? c.files?.fp32;
-    if (!graph) throw new Error("model.json declares neither fp16 nor fp32 graph");
-    const files = [graph, c.head?.file, c.words?.file, c.context?.file, c.context_ids?.file].filter(Boolean);
+    const graph = c.files?.int8 ?? c.files?.fp16 ?? c.files?.fp32;
+    if (!graph) throw new Error("model.json declares no int8, fp16, or fp32 graph");
+    const files = [graph, c.head?.file, c.words?.file, c.context?.file, c.context_ids?.file, c.homophone_bigru?.file].filter(Boolean);
     for (const f of files) console.log(f);
   ' "$MODEL_DIR/model.json")
   while IFS= read -r name; do

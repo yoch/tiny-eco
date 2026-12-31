@@ -132,13 +132,20 @@ export class Recognizer {
     const data = logits.data;
     const { blank } = this.manifest;
     const ids = new Int32Array(steps);
-    const withHead = useHead && !!this.head && !!rows;
+    const withHead = useHead && !!this.head && (!!rows || !!this.head.pureCtc);
+    const rowsData = rows ? rows.data : null;
     if (withHead && history && this.head.readHead) {
       const from = Math.min(history.from, steps);
-      if (history.windowEvidence) history.windowEvidence.merge(data, rows.data, steps, vocab, this.head.D, history.windowStart, from);
-      this.head.readHead(data.subarray(from * vocab), rows.data.subarray(from * this.head.D), steps - from, ids.subarray(from), history);
-    } else if (withHead && this.head.readHead) this.head.readHead(data, rows.data, steps, ids);
-    else if (withHead) this.head.read(data, rows.data, steps, ids);
+      if (history.windowEvidence && rowsData) history.windowEvidence.merge(data, rowsData, steps, vocab, this.head.D, history.windowStart, from);
+      this.head.readHead(
+        data.subarray(from * vocab),
+        rowsData ? rowsData.subarray(from * this.head.D) : null,
+        steps - from,
+        ids.subarray(from),
+        history
+      );
+    } else if (withHead && this.head.readHead) this.head.readHead(data, rowsData, steps, ids);
+    else if (withHead) this.head.read(data, rowsData, steps, ids);
     for (let s = 0; s < steps && !withHead; s++) {
       const row = s * vocab;
       let best = -1;
