@@ -1,21 +1,70 @@
 # Audit externe `41c1b01` — Rapport Avant/Après & Porte Phase 5
 
-*Date : 2026-12-31, mis à jour le 2027-01-01 (Lots B à E, section 2 bis) · Référence auditée : `41c1b01` (`fr/sprint-0`) · Correctifs isolés dans la branche/worktree dédiée `fr/audit-41c1b01` (`/Users/yoch/dev/tiny-eco-audit-fix`).*
-*Continuité Phase 4 respectée à 100 % : aucun run actif, checkpoint, manifeste, cache ou script Colab n'a été arrêté, redémarré ni modifié.*
+*Date : 2026-12-31, mis à jour le 2027-01-01 (Lots B à E, section 2 bis ; reprise Phase 4, section 1) · Référence auditée : `41c1b01` (`fr/sprint-0`) · Correctifs isolés dans la branche/worktree dédiée `fr/audit-41c1b01`.*
+*Pendant l'audit du 31/12, aucun run, checkpoint, manifeste, cache ou script Colab n'a été modifié. Le 01/01, `p4_d192_ff35_60k_s42` a été repris avec le code corrigé (section 1).*
 
 > **Correction du 2027-01-01.** Les évaluateurs JS de cet audit retrouvaient les clips par `id`. Or les ids FLEURS sont des ids de *phrase* (200 clips, 107 ids) : **129 clips FLEURS sur 200 étaient évalués sur l'enregistrement d'un autre locuteur**. Le balayage `C0`, la perte INT8 et l'étude de phase publiés le 31/12 étaient donc faux ; ils sont recalculés ci-dessous. Les évaluations Python (Phase 2/3, point 3, `MBR@8`) ne sont pas touchées.
+
+## À l'attention de l'auditeur externe
+
+**Objet :** les correctifs et mesures faits après l'audit de `41c1b01`. Rien n'est fusionné dans `fr/sprint-0` : la branche attend votre revue. Différences complètes : [`41c1b01...fr/audit-41c1b01`](https://github.com/yoch/tiny-eco/compare/41c1b01...fr/audit-41c1b01).
+
+| Commit | Contenu | Où le lire ici |
+|---|---|---|
+| `0094792` | Reprise, garde LR, masques KD-only, collisions N-best, worker pure-CTC, logits gelés | Section 2 |
+| `9ae0a05` | Lot A : empreintes de reprise, `batches_consumed`, anciens checkpoints, silence annoté | Section 2, points 2 et 5 |
+| `2c97e29` | Lots B à E : identité des clips FLEURS, `C0` 8,8 Mo, Bi-GRU WASM, étude de phase | Section 2 bis |
+| `b035f74` | Lexique lexical livré avec le Bi-GRU et déclaré par `export.py` | Section 2 bis, Lot B |
+| suivant | Scripts de reprise Colab, test du chargeur, mise à jour de ce rapport | Section 1 |
+
+**Verdicts**
+
+| Sujet | Verdict |
+|---|---|
+| Lot A, reprise exacte et masques | PASS, puis utilisé pour la reprise réelle du 01/01 |
+| Lot B, écart Python / JS | Expliqué : `3 945` erreurs des deux côtés à lexique égal |
+| Lot B, portes Phase 2 rejouées sur Phase 3 | **Non tenues** : Oracle@8 `28,05 %` (seuil `30 %`), homophones `0,598 pp` (seuil `0,75`) |
+| Lot C, `C0` | `8,8 Mo` PASS, `7,0 Mo` FAIL |
+| Lot D, Bi-GRU WASM | `×14,8`, `0 / 972` texte différent |
+| Lot E, décalage initial | Aucun décalage significatif ; conclusion « modulo 40 ms » retirée |
+| Lot F, clôture Phase 4 | **En cours** (deux runs `60k`) ; Phase 5 en HOLD |
+
+**Points sur lesquels votre avis est attendu**
+1. Les deux portes Phase 2 non tenues : bloquantes, ou à redéfinir puisque l'acoustique MVQ-KD a déjà réduit les homophones ?
+2. Le choix de `C0 8,8 Mo` et du lexique « ≥ 25 occurrences » (`196 Ko`) pour tenir sous `25 Mo` avec `d=192`.
+3. La reprise de `p4_d192_ff35_60k_s42` : ses 24 000 premiers pas viennent du script `41c1b01`, la suite du script corrigé, et l'état aléatoire de l'augmentation n'avait pas été sauvegardé.
+4. La fusion de cette branche dans `fr/sprint-0`.
+
+**Rejouer les tests** (vérifié sur un clone neuf, avec des dépendances déjà installées) :
+```sh
+npm install
+python3 -m venv .venv && .venv/bin/pip install -e ".[train,check]"
+npm run check:fr
+for t in tests/test_*.py; do PYTHONPATH=src:tests .venv/bin/python -m unittest tests.$(basename "$t" .py); done
+```
+Sans les modèles locaux, 2 tests JS sur 29 et 2 tests Python sont ignorés ; les autres passent.
+
+**Non publié :** modèles, tables `C0`, corpus et sorties par clip (`*.jsonl`, exclus par `.gitignore`). Les scripts `eval_audit_*.mjs` lisent ces fichiers par des chemins propres à la machine de mesure : ils documentent la méthode, mais ne se relancent pas tels quels. Les résultats agrégés sont dans les JSON de ce dossier.
 
 ---
 
 ## 1. État immédiat des risques pour les runs Phase 4 actifs (Colab L4)
 
-*Relevé du 31/12, avant la déconnexion de la L4. Depuis : `p4_d192_ff35_60k_s42` est arrêté avec un checkpoint sûr au pas `24 000` (17,21 % macro greedy) et `p4_d160_60k_s42` n'a pas démarré. La reprise doit utiliser le `train_encoder.py` durci (`9ae0a05`).*
+### Reprise du 2027-01-01
+- La L4 s'était déconnectée vers le pas `26 800` ; le dernier checkpoint sauvegardé est celui du pas `24 000` (`17,21 %` macro greedy). Les ~`2 800` pas suivants sont recalculés.
+- `p4_d192_ff35_60k_s42` a repris sur une L4 avec `train_encoder.py` de `b035f74` (SHA-256 vérifié), mêmes hyperparamètres et `--steps 60000`. Journal : `resumed at step 24000 of 60000 (skip_batches=24000, updates_applied=24000)`. `p4_d160_60k_s42` suivra automatiquement.
+- Contrôles passés avant l'entraînement : `62` shards, `354 772` clips, `599,26 h`, bornes de chaque clip, SHA-256 du cache IPA, tous identiques au run d'origine.
+- **Limites :** l'ancien checkpoint ne contient ni empreintes ni état aléatoire (avertissements émis). L'ordre des lots est exact, pas les tirages d'augmentation ; ce run n'est donc pas reproductible bit à bit comme un run continu. Le compteur `minutes` du journal repart de zéro à la reprise.
+- `model.py` : la version Colab (`5c012b07…`) a été reconstituée à l'identique ; elle ne diffère de celle du dépôt que par une ligne de commentaire.
+- Scripts exécutés : `scripts/colab/p4_prepare.py` (chargement parallèle depuis Drive, `293 s` contre `946 s`) et `scripts/colab/run_p4_part_b.py` (identique à l'ancien lanceur, sans suppression de checkpoint et avec conservation du journal). Une copie intacte du checkpoint `24 000` est gardée.
+
+*Le relevé ci-dessous date du 31/12, avant la déconnexion.*
 
 ### Relevé exact de provenance (lecture seule sur Colab L4)
 - **Code Colab vs `41c1b01` :**
   - `train/train_encoder.py` : `97ab66b3e661b90dc7e8b4175cd4e0ff77a1c713f097a5785a34ebf1fd64d923` — **identique bit-à-bit à `41c1b01`**.
   - `src/tiny_eco/ipa_fr.py` : `253501dc061a0f3eee616e59e8fdc21336146ecf30060a217134c8d951fffde9` — **identique bit-à-bit à `41c1b01`**.
-  - `src/tiny_eco/model.py` : `5c012b07e961a726e73da015d4fe2f9fd47187d6bd41e0a6db671428ed102bc9` (Colab patché) vs `48ebbb65...` (`41c1b01`, diff mineur d'espacement ; même tête `ipa_head`).
+  - `src/tiny_eco/model.py` : `5c012b07e961a726e73da015d4fe2f9fd47187d6bd41e0a6db671428ed102bc9` (Colab patché) vs `48ebbb65...` (`41c1b01`, une ligne de commentaire d'écart ; même tête `ipa_head`).
   - `/content/run_p4_part_b.py` : `2f75a502ae70f5d08f61893f290d21c229c4c2db6a55a61f068ced16594c9afe`.
   - Tokenizer : `bpe256-8e290e8c.model` (`8e290e8c7436bc41...`).
   - Cache IPA v5.4 : `ipa_v54_cache.pt` (`53d376a38f022f41...`, `vocab=39`, `352 849` entrées).
@@ -175,11 +224,11 @@ Protocole : 16 décalages, FP16 et INT8, greedy et chaîne complète, silence nu
 ## 3. Suite de tests & données manquantes
 
 - **Tests exécutés sur `fr/audit-41c1b01` (2027-01-01) :**
-  - Python : **`65` tests, `0` échec, `1` ignoré** · JS FR : **`29 / 29`, aucun ignoré** (dont la parité WASM du Bi-GRU et l'identité des clips, `audit_common.test.mjs`) · `npm run check` : **`ALL SAME`**.
+  - Python : **`68` tests, `0` échec, `1` ignoré** · JS FR : **`29 / 29`, aucun ignoré** (dont la parité WASM du Bi-GRU et l'identité des clips, `audit_common.test.mjs`) · `npm run check` : **`ALL SAME`**.
   - QA Chrome 159 sur bundle pure-CTC INT8 + Bi-GRU WASM : **PASS**. Rejouée sur un bundle entièrement produit par `export.py`.
   - `scripts/verify_node_fr.mjs` (S1.3) ne s'applique pas aux cartes pure-CTC : il ouvre le modèle sans contexte, ce que le produit refuse volontairement.
 - **Données encore manquantes avant le Go Phase 5 :**
-  1. Fin des deux runs Phase 4 `60k` sur L4 (`p4_d192_ff35_60k_s42` à reprendre au pas 24 000, puis `p4_d160_60k_s42`).
+  1. Fin des deux runs Phase 4 `60k` sur L4 (`p4_d192_ff35_60k_s42` repris au pas 24 000 et en cours, puis `p4_d160_60k_s42`).
   2. Export INT8 (`14,07 Mo`) + qualification complète Node/Chrome (`RTFx`, pic RAM `< 75 MiB`, perte INT8 `≤ 0,30 pp`) + ré-exécution `C0 10 / 8,8 / 7 / 5 Mo` et `MBR@8` directement sur les logits gelés du **`d=192 ff=3.5` `60k`**.
   3. Recalcul `eval_p2_homophone_stack.py` v2 sur le N-best historique S2 (`p2_nbest8_972.jsonl`, déjà purgé localement après Phase 2 — non bloquant car Phase 3 `p3_mvq_20k` et `p3_u8_20k` ont été recalculés intégralement).
   4. Audit de licence/déduplication avant ingestion Phase 5 (remplacement du Bi-GRU prototype Phase 2 contenant Wikipédia CC-BY-SA par le Bi-GRU multifonction 100 % permissif).
