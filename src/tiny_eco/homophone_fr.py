@@ -404,7 +404,6 @@ class HomophoneVocab:
                             counts[w] = max(1, c // 4)
 
         raw_rows = sorted(counts.items(), key=lambda x: (-x[1], x[0]))
-        total_count = sum(c for _, c in raw_rows)
         lex_counts = dict(raw_rows)
 
         words_table = ["<PAD>", "<UNK>", "<BOS>", "<EOS>"]
@@ -421,6 +420,28 @@ class HomophoneVocab:
                 seen_w.add(w)
 
         suffix_table = build_suffix_table(raw_rows[:35000], max_suffixes=max_suffixes)
+        return cls._from_tables(words_table, suffix_table, raw_rows, min_class_word_count, max_class_size)
+
+    @classmethod
+    def from_deployed(cls, words_table: list[str], suffix_table: list[str], lexicon_tsv_gz: Path) -> "HomophoneVocab":
+        """The vocabulary the browser builds: tables of the INT8 binary + the shipped lexical word list.
+
+        Must stay equivalent to `HomophoneBiGRU.attachLexicon` (js/homophone_bigru.mjs).
+        """
+        counts: dict[str, int] = {}
+        with gzip.open(lexicon_tsv_gz, "rt", encoding="utf-8") as f:
+            for line in f:
+                w, tab, c = line.rstrip("\n").partition("\t")
+                if w and tab and int(c) > 0:
+                    counts[unicodedata.normalize("NFC", w)] = int(c)
+        if any(w.endswith("'") for w in counts) or not any("'" in w for w in counts):
+            raise ValueError(f"{lexicon_tsv_gz} is an acoustic list; the Bi-GRU needs a lexical one (c'est, d'un)")
+        return cls._from_tables(words_table, suffix_table, sorted(counts.items(), key=lambda x: (-x[1], x[0])), 40, 12)
+
+    @classmethod
+    def _from_tables(cls, words_table, suffix_table, raw_rows, min_class_word_count, max_class_size) -> "HomophoneVocab":
+        lex_counts = dict(raw_rows)
+        total_count = sum(lex_counts.values())
         lex_log_uni = {w: math.log(max(c, 1) / max(total_count, 1)) for w, c in raw_rows}
 
         grouped: dict[str, list[tuple[str, int]]] = defaultdict(list)
@@ -668,6 +689,14 @@ def load_int8_binary(bin_path: Path) -> tuple[ClozeHomophoneBiGRU, list[str], li
     model.load_state_dict(sd)
     model.eval()
     return model, hdr["words"], hdr["suffixes"], hdr
+
+
+def check_same_tables(vocab: HomophoneVocab, words: list[str], suffixes: list[str]) -> None:
+    """Word and suffix ids are positions in these tables: a different table silently feeds wrong embeddings."""
+    for name, a, b in (("word", vocab.words_table, words), ("suffix", vocab.suffix_table, suffixes)):
+        if a != b:
+            at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            raise ValueError(f"Vocabulary and Bi-GRU binary have different {name} tables (first difference at {at})")
 
 
 def self_test_homophone_keys() -> None:

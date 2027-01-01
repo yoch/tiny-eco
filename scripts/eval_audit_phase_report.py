@@ -2,7 +2,7 @@
 """LOT E report: paired analysis of the 0..150 ms leading-shift study produced by eval_audit_phase.mjs.
 
 For every (graph, fill, decoder) and shift: WER macro/micro, paired delta vs 0 ms, word churn, words fixed/broken,
-errors on the first/last two reference words vs the interior. Canonical-cluster bootstrap with ONE shared set of
+errors on the first/last two reference words vs the interior. Stratified cluster bootstrap with ONE shared set of
 resamples, so the 95% bands below are also simultaneous over the 15 shifts (max-|t|). The phase question itself is a
 single contrast per class: mean WER of the shifts with a given (shift mod 40 ms) minus the mean over all phases,
 computed inside complete 40 ms blocks so that the amount of added lead-in does not confound it.
@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from eval_s2_bootstrap import align_words, canonical_cluster_key  # noqa: E402
+from eval_common import StratifiedBootstrap, read_jsonl  # noqa: E402
+from eval_s2_bootstrap import align_words  # noqa: E402
 
 EDGE = 2
 
@@ -49,7 +50,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
 
-    rows = [json.loads(ln) for p in args.inputs for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    rows = [r for p in args.inputs for r in read_jsonl(p)]
     for r in rows:
         r["i"] = f"{r['split']}|{r['id']}|{r['row_offset']}"  # stable across runs on different clip subsets
     clips = {r["i"]: r for r in rows}
@@ -58,27 +59,14 @@ def main() -> None:
     ref = {i: clips[i]["ref_lexical"].split() for i in ids}
     words = np.array([len(ref[i]) for i in ids], float)
     sp = np.array([splits.index(clips[i]["split"]) for i in ids])
-    ckeys = [canonical_cluster_key(clips[i]["split"], clips[i]["speaker_id"], str(clips[i]["id"]), clips[i]["row_offset"]) for i in ids]
-    cnames = sorted(set(ckeys))
-    cl = np.array([cnames.index(k) for k in ckeys])
-    C, S = len(cnames), len(splits)
-
-    def by_cluster(v: np.ndarray) -> np.ndarray:
-        m = np.zeros((C, S))
-        np.add.at(m, (cl, sp), v)
-        return m
-
-    rng = np.random.default_rng(args.seed)
-    weights = rng.multinomial(C, np.full(C, 1 / C), size=args.resamples).astype(float)
-    W = by_cluster(words)
-    Wb = weights @ W
+    strat = StratifiedBootstrap([clips[i] for i in ids], words, n_resamples=args.resamples, seed=args.seed)
+    by_cluster, W = strat.table, strat.W
 
     def macro(v: np.ndarray) -> float:
         return float(np.mean(100 * by_cluster(v).sum(0) / W.sum(0)))
 
     def macro_boot(v: np.ndarray) -> np.ndarray:
-        valid = Wb > 0
-        return np.where(valid, 100 * (weights @ by_cluster(v)) / np.maximum(Wb, 1), 0).sum(1) / valid.sum(1)
+        return (100 * (strat.draws @ by_cluster(v)) / strat.Wb).mean(1)
 
     hyps: dict[tuple, dict[str, str]] = defaultdict(dict)
     all_fills = sorted({r["fill"] for r in rows if r["shift_ms"]})
@@ -191,7 +179,7 @@ def main() -> None:
                     "mean_extra_delta_pp": round(float(np.mean([p["extra_delta_macro_pp"] for p in c])), 3),
                     "shifts_with_ci_excluding_0": sum(p["ci95_pp"][0] > 0 or p["ci95_pp"][1] < 0 for p in c), "by_shift": c}
 
-    report = {"schema": "tiny-eco-fr-audit-lot-e-phase-v1", "clips": len(ids), "clusters": C, "words": int(words.sum()),
+    report = {"schema": "tiny-eco-fr-audit-lot-e-phase-v2", "clips": len(ids), "clusters": strat.clusters, "bootstrap": strat.describe(), "words": int(words.sum()),
               "splits": {s: int((sp == j).sum()) for j, s in enumerate(splits)}, "resamples": args.resamples, "edge_words": EDGE,
               "series": series, "interactions": interactions}
     wave = [r for r in rows if r["domain"] == "wave"]

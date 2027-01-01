@@ -287,6 +287,70 @@ def evaluate(model, split, sp, mean, std, device, max_frames=120000, examples=0,
     return 100.0 * errors / words, shown
 
 
+# Options that do not change what is learned at a given step. Everything else must match on --resume.
+RUN_ONLY = {
+    "data", "out", "dev", "test", "show_dev_examples", "minutes", "steps", "stop_at", "eval_every", "eval_chunk", "device",
+    "loader_threads", "resume", "init_from", "transfer_from", "allow_schedule_change", "max_unsupervised_batches",
+    # compared by content (file hashes) or under another name
+    "train", "tokenizer", "tokenizer_file", "ipa_cache", "ipa_vocab", "mvq_codebooks",
+}
+# Options without effect while their switch is off.
+NEEDS = {
+    "kd": ("kd_format", "kd_layers", "kd_taps", "mask_teacher_padding"),
+    "augment": ("augment_strength", "tempo_prob", "tempo_mode", "band_limit", "gain_range", "noise"),
+    "streaming": ("chunks",),
+}
+SCHEDULE = ("lr", "warmup")
+MAX_EMPTY_BATCHES = 50
+
+
+def resume_options(args) -> dict:
+    """Every option that changes the updates: the model, optimizer, data order, augmentation and losses."""
+    off = {k for switch, names in NEEDS.items() if not getattr(args, switch) for k in names}
+    return {k: v for k, v in sorted(vars(args).items()) if k not in RUN_ONLY and k not in off}
+
+
+def check_resume(state: dict, current: dict, defaults, *, allow_schedule_change: bool = False) -> list[str]:
+    """Refuse an incompatible checkpoint. Returns why the continuation would not be exact (empty: it is).
+
+    Older checkpoints lack some fingerprints: their recorded `args` are then compared, seed included. An option that
+    was never recorded must have its default value. A file hash that was never recorded is reported.
+    """
+    saved = state.get("resume_fingerprints") or {}
+    saved_args = dict(state.get("args") or {})
+    saved_args.update({k: state[k] for k in ("seed", "batch_frames", "ordered_batches") if k in state})
+    train = state.get("train_specs") or saved_args.get("train")
+    inexact = []
+
+    def refuse(key, cur, old):
+        raise ValueError(f"Cannot --resume: mismatch on '{key}' (current={cur!r} vs saved={old!r}). "
+                         "Use --init-from to warm-start on a new corpus, tokenizer, stats, or schedule.")
+
+    if not saved:
+        inexact.append("legacy checkpoint without resume_fingerprints")
+    for key, cur in current.items():
+        if key == "options":
+            continue
+        if key in saved:
+            if saved[key] != cur:
+                refuse(key, cur, saved[key])
+        elif key == "train_specs" and train is not None:
+            if list(train) != list(cur):
+                refuse(key, cur, train)
+        elif cur is not None and key not in current["options"]:
+            inexact.append(f"{key} was not recorded")
+    known = {**saved_args, **{k: saved[k] for k in ("seed", "batch_frames", "ordered_batches") if k in saved}, **saved.get("options", {})}
+    for key, cur in current["options"].items():
+        old = known.get(key, defaults(key))
+        if old == cur:
+            continue
+        if key in SCHEDULE and allow_schedule_change:
+            inexact.append(f"--{key.replace('_', '-')} changed from {old} to {cur}")
+            continue
+        refuse(key, cur, old if key in known else f"{old} (default, not recorded)")
+    return inexact
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
@@ -358,6 +422,8 @@ def main():
     ap.add_argument("--eval-chunk", type=int, default=4, help="chunk size for the streaming score")
     ap.add_argument("--hard-cuts", action="store_true", help="on every second update, clips start or end in the middle of running speech (needs rapidfuzz)")
     ap.add_argument("--join-clips", action="store_true", help="on every fifth update, the clips of a batch are joined into long ones")
+    ap.add_argument("--max-unsupervised-batches", type=int, default=500,
+                    help="stop after this many batches in a row without one usable transcript, when the corpus has transcripts (0 = never)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="auto", choices=["auto", "cuda", "mps", "cpu"], help="compute device")
     args = ap.parse_args()
@@ -401,7 +467,7 @@ def main():
         shutil.copyfile(start_from["pieces"], data / target_sp_name)
         (data / "stats.json").write_text(json.dumps({"mean": start_from["mean"].tolist(), "std": start_from["std"].tolist()}))
     mvq_stages = 16
-    cb_path = args.mvq_codebooks or (data / "mvq_codebooks.npz")
+    cb_path = Path(args.mvq_codebooks or (data / "mvq_codebooks.npz"))
     if args.kd and args.kd_format == "mvq":
         if not cb_path.is_file():
             raise SystemExit(f"MVQ codebooks not found: {cb_path}")
@@ -410,6 +476,9 @@ def main():
         data, args.train, args.kd_layers if args.kd else (),
         mask_teacher_padding=args.mask_teacher_padding, kd_format=args.kd_format, mvq_stages=mvq_stages,
     )
+    has_transcripts = any(it.get("text") is not None and not it.get("unlabeled") for items in train.tagged for it in items)
+    if not has_transcripts and not (args.kd and any(part.teach is not None for part in train.parts)):
+        raise SystemExit("Nothing to learn from: the training sets have neither transcripts nor teacher targets in use.")
     if args.tokenizer:
         sp_path = Path(args.tokenizer)
         if not sp_path.is_file():
@@ -621,6 +690,10 @@ def main():
         "stats_sha256": _sha256_file(data / "stats.json"),
         "kd_format": args.kd_format if args.kd else None,
         "kd_meta_sha256": _sha256_file(kd_meta_path) if (kd_meta_path is not None and kd_meta_path.is_file()) else None,
+        "ipa_cache_sha256": _sha256_file(args.ipa_cache) if (args.ipa_weight > 0 and args.ipa_cache) else None,
+        "noise_sha256": _sha256_file(data / f"{args.noise}.mel.f16") if bank is not None else None,
+        "short_turns_sha256": _sha256_file(data / f"{args.short_turns}.index.json") if args.short_turns else None,
+        "options": resume_options(args),
     }
 
     budget = args.minutes * 60
@@ -635,6 +708,8 @@ def main():
     short_sum, short_count = 0.0, 0
     nonfinite_streak = 0
     nonfinite_total = 0
+    empty_streak = empty_total = 0  # batches without any usable loss
+    unsup_streak = unsup_longest = 0  # batches without a usable transcript (teacher-only batches included)
     loss_cov = {
         "clips_total": 0, "clips_labeled": 0, "clips_annotated_silence": 0, "clips_unlabeled": 0,
         "ctc_kept": 0, "inter_kept": 0,
@@ -664,28 +739,7 @@ def main():
         print(f"started from {args.init_from} (fresh optimizer & schedule)", flush=True)
     if args.resume:
         state = torch.load(args.resume, map_location=device, weights_only=False)
-        saved_fp = state.get("resume_fingerprints")
-        if saved_fp is not None:
-            for key in ("train_specs", "manifest_order_sha256", "seed", "batch_frames", "ordered_batches",
-                        "tokenizer_sha256", "stats_sha256", "kd_format", "kd_meta_sha256"):
-                if key in saved_fp and saved_fp[key] != resume_fingerprints[key]:
-                    raise ValueError(
-                        f"Cannot --resume: mismatch on '{key}' (current={resume_fingerprints[key]!r} vs saved={saved_fp[key]!r}). "
-                        "Use --init-from to warm-start on a new corpus, tokenizer, stats, or schedule."
-                    )
-        else:
-            print("[warn] legacy checkpoint without resume_fingerprints/rng_state: verifying basic args only", flush=True)
-            saved_train = state.get("train_specs") or state.get("args", {}).get("train")
-            if saved_train is not None and list(args.train) != list(saved_train):
-                raise ValueError(
-                    "Cannot --resume across a different --train corpus mix; use --init-from to warm-start on a new corpus with a fresh optimizer/schedule."
-                )
-            saved_bf = state.get("batch_frames", state.get("args", {}).get("batch_frames"))
-            if saved_bf is not None and int(args.batch_frames) != int(saved_bf):
-                raise ValueError(f"Cannot --resume with different --batch-frames ({args.batch_frames} vs saved {saved_bf}).")
-            saved_ordered = state.get("ordered_batches", state.get("args", {}).get("ordered_batches"))
-            if saved_ordered is not None and bool(args.ordered_batches) != bool(saved_ordered):
-                raise ValueError(f"Cannot --resume with different --ordered-batches ({args.ordered_batches} vs saved {saved_ordered}).")
+        inexact = check_resume(state, resume_fingerprints, ap.get_default, allow_schedule_change=args.allow_schedule_change)
         model.load_state_dict(state["model"])
         ema.load_state_dict(state["ema"])
         load_optimizer_state_compat(opt, state["opt"])
@@ -697,6 +751,8 @@ def main():
         short_count = int(state.get("short_count", 0))
         nonfinite_streak = int(state.get("nonfinite_streak", 0))
         nonfinite_total = int(state.get("nonfinite_total", 0))
+        empty_streak, empty_total = int(state.get("empty_streak", 0)), int(state.get("empty_total", 0))
+        unsup_streak, unsup_longest = int(state.get("unsup_streak", 0)), int(state.get("unsup_longest", 0))
         if "loss_cov" in state:
             loss_cov.update(state["loss_cov"])
         if kd_heads is not None and "kd_heads" in state:
@@ -704,7 +760,9 @@ def main():
             kd_opt.load_state_dict(state["kd_opt"])
             for g in kd_opt.param_groups:
                 g["lr_mult"] = kd_mult
-        if args.steps and total_steps is not None and args.steps != total_steps:
+        if total_steps is None:
+            total_steps = args.steps
+        if args.steps and args.steps != total_steps:
             old_lr = _lr_for_step(step + 1, total_steps)
             new_lr = _lr_for_step(step + 1, args.steps)
             ratio = new_lr / max(1e-12, old_lr)
@@ -715,6 +773,7 @@ def main():
                     "Use --init-from for a new corpus/schedule warm-start, or pass --allow-schedule-change explicitly."
                 )
             print(f"[warn] run length changed from {total_steps} to {args.steps} steps (LR ratio {ratio:.2f}x)", flush=True)
+            inexact.append(f"--steps changed from {total_steps} to {args.steps}")
             total_steps = args.steps
         rng_state = state.get("rng_state")
         if rng_state is not None:
@@ -726,8 +785,19 @@ def main():
                 torch.set_rng_state(rng_state["torch"].cpu())
             if device.type == "cuda" and rng_state.get("cuda") is not None:
                 torch.cuda.set_rng_state_all([s.cpu() for s in rng_state["cuda"]])
+            if device.type == "mps" and rng_state.get("mps") is not None:
+                torch.mps.set_rng_state(rng_state["mps"].cpu())
+            if device.type != "cpu" and rng_state.get(device.type) is None:
+                inexact.append(f"no saved {device.type} random state")
         else:
-            print("[warn] checkpoint has no saved rng_state; augmentation draws after resume will re-seed from current state", flush=True)
+            inexact.append("no saved rng_state: augmentation and dropout draws differ from an uninterrupted run")
+        if not args.ordered_batches:
+            inexact.append("without --ordered-batches the order of the clips is not reproducible")
+        if args.hard_cuts and "hard_cuts" not in state:
+            inexact.append("no saved state of --hard-cuts")
+        for why in inexact:
+            print(f"[warn] {why}", flush=True)
+        print("resume mode: " + ("approximate" if inexact else "exact (same clips, order, random draws and settings)"), flush=True)
         print(f"resumed at step {step} of {total_steps} (skip_batches={batches_consumed if args.ordered_batches else 0}, updates_applied={updates_applied})", flush=True)
     stream = train_stream(
         train, sp, args.batch_frames, prefetch=max(12, 2 * args.loader_threads),
@@ -739,13 +809,22 @@ def main():
     if args.hard_cuts:
         from tiny_eco.hard_cuts import HardCuts, move_teacher
         hard_cuts = HardCuts(sp, device)
+        if args.resume and "hard_cuts" in state:
+            hard_cuts.load_state(state["hard_cuts"])
         print(f"hard cuts on every {hard_cuts.period}. update: {hard_cuts.s}", flush=True)
     if args.join_clips:
         from tiny_eco.join_clips import SETTINGS as JOIN_SETTINGS, join
         print(f"joined clips on every {JOIN_SETTINGS['period']}. update: {JOIN_SETTINGS}", flush=True)
     probe_start, probe_step = None, step + 50
 
-    while True:
+    def finished(s: int) -> bool:
+        return (total_steps is not None and s >= total_steps) or (args.stop_at is not None and s >= args.stop_at)
+
+    if finished(step):
+        print(f"nothing left to train: step {step} already reaches the end of the run", flush=True)
+        torch.save({"model": ema.state_dict(), "args": vars(args), "step": step}, out / "last.pt")
+    # The end test and the checkpoint below are reached on every step, including those whose update is skipped.
+    while not finished(step):
         step += 1
         if step == probe_step:
             probe_start = time.time()
@@ -764,8 +843,7 @@ def main():
         join_ok, joined = None, False
         if args.join_clips and step % JOIN_SETTINGS["period"] == 0:
             # Before anything else: the clips of this batch become a few long clips.
-            x, n, tokens, teach, join_ok, joined = join(x, n, tokens, teach)
-            has_label = [len(t) > 0 for t in tokens]
+            x, n, tokens, has_label, teach, join_ok, joined = join(x, n, tokens, has_label, teach)
         cut_front = None
         if hard_cuts is not None and step % hard_cuts.period == 0:
             # On the clean clip, before any other change: the averaged weights say where the words are.
@@ -920,10 +998,17 @@ def main():
                     kd_loss = kd_loss + (distance * valid).sum() / valid.sum().clamp_min(1) / len(guesses)
                 loss = (args.kd * kd_loss) if loss is None else (loss + args.kd * kd_loss)
                 kd_running = kd_loss.item() if kd_running == 0.0 else 0.98 * kd_running + 0.02 * kd_loss.item()
+        unsup_streak = 0 if has_ctc_loss else unsup_streak + 1
+        unsup_longest = max(unsup_longest, unsup_streak)
+        if has_transcripts and 0 < args.max_unsupervised_batches <= unsup_streak:
+            raise SystemExit(f"Aborting at step {step}: {unsup_streak} batches in a row without a usable transcript, although the corpus has some")
+        empty_streak = empty_streak + 1 if loss is None else 0
         if loss is None:
-            print(f"[warn] step {step}: batch has zero valid CTC/IPA/KD samples; skipping update", flush=True)
-            continue
-        if views == 2:
+            empty_total += 1
+            print(f"[warn] step {step}: batch has zero valid CTC/IPA/KD samples; skipping update (streak={empty_streak})", flush=True)
+            if empty_streak >= MAX_EMPTY_BATCHES:
+                raise SystemExit(f"Aborting: {empty_streak} batches in a row without any usable loss at step {step}")
+        if loss is not None and views == 2:
             b = x.shape[0]
             logp = F.log_softmax(logits.float(), dim=-1)
             a, c = logp[:b], logp[b:]
@@ -931,7 +1016,7 @@ def main():
             kl = kl + F.kl_div(c, a.detach(), reduction="none", log_target=True).sum(-1)
             valid = torch.arange(logits.shape[1], device=device)[None, :] < out_len.to(device)[:, None]
             loss = loss + args.cr * 0.5 * (kl * valid).sum() / valid.sum()
-        if short_turns is not None and step % 32 == 0:
+        if loss is not None and short_turns is not None and step % 32 == 0:
             short_loss = short_turn_loss(model, short_turns, sp, mean, std, args.seed + step)
             loss = loss + 0.5 * short_loss
             short_sum += short_loss.detach().item()
@@ -939,39 +1024,37 @@ def main():
         opt.zero_grad(set_to_none=True)
         if kd_opt:
             kd_opt.zero_grad(set_to_none=True)
-        if not torch.isfinite(loss):
-            nonfinite_streak += 1
-            nonfinite_total += 1
-            print(f"[warn] step {step}: non-finite loss ({loss.item()}); skipping update (streak={nonfinite_streak})", flush=True)
-            if nonfinite_streak >= 10:
-                raise SystemExit(f"Aborting: {nonfinite_streak} consecutive non-finite loss steps at step {step}")
-            continue
-        loss.backward()
-        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip)
-        if not torch.isfinite(grad_norm):
-            opt.zero_grad(set_to_none=True)
+        applied = False
+        if loss is not None:
+            bad = None if torch.isfinite(loss) else f"loss ({loss.item()})"
+            if bad is None:
+                loss.backward()
+                grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip)
+                bad = None if torch.isfinite(grad_norm) else f"grad_norm ({grad_norm.item()})"
+            if bad is not None:
+                opt.zero_grad(set_to_none=True)
+                if kd_opt:
+                    kd_opt.zero_grad(set_to_none=True)
+                nonfinite_streak += 1
+                nonfinite_total += 1
+                print(f"[warn] step {step}: non-finite {bad}; skipping update (streak={nonfinite_streak})", flush=True)
+                if nonfinite_streak >= 10:
+                    raise SystemExit(f"Aborting: {nonfinite_streak} consecutive non-finite steps at step {step}")
+            applied = bad is None
+        if applied:
+            nonfinite_streak = 0
+            opt.step()
             if kd_opt:
-                kd_opt.zero_grad(set_to_none=True)
-            nonfinite_streak += 1
-            nonfinite_total += 1
-            print(f"[warn] step {step}: non-finite grad_norm ({grad_norm.item()}); skipping update (streak={nonfinite_streak})", flush=True)
-            if nonfinite_streak >= 10:
-                raise SystemExit(f"Aborting: {nonfinite_streak} consecutive non-finite grad steps at step {step}")
-            continue
-        nonfinite_streak = 0
-        opt.step()
-        if kd_opt:
-            kd_opt.step()
-        updates_applied += 1
+                kd_opt.step()
+            updates_applied += 1
+            with torch.no_grad():
+                d = min(args.ema, (1 + step) / (10 + step))
+                for pe, pm in zip(ema.parameters(), model.parameters()):
+                    pe.lerp_(pm, 1 - d)
+                for be, bm in zip(ema.buffers(), model.buffers()):
+                    be.copy_(bm)
 
-        with torch.no_grad():
-            d = min(args.ema, (1 + step) / (10 + step))
-            for pe, pm in zip(ema.parameters(), model.parameters()):
-                pe.lerp_(pm, 1 - d)
-            for be, bm in zip(ema.buffers(), model.buffers()):
-                be.copy_(bm)
-
-        shown = ctc_only if args.kd else (loss.item() if has_ctc_loss else None)
+        shown = (ctc_only if args.kd else (loss.item() if has_ctc_loss else None)) if applied else None
         if shown is not None:
             running = shown if running == 0.0 else 0.98 * running + 0.02 * shown
         if step % 50 == 0 and device.type == "mps":
@@ -979,14 +1062,14 @@ def main():
         if step % 200 == 0:
             extra = f" teacher {kd_running:.3f}" if args.kd else ""
             print(f"step {step} loss {running:.3f}{extra} lr {lr:.2e} min {(time.time() - start) / 60:.1f}", flush=True)
-        done = (total_steps is not None and step >= total_steps) or (args.stop_at is not None and step >= args.stop_at)
-        if step % args.eval_every == 0 or done:
+        if step % args.eval_every == 0 or finished(step):
             # Capture RNG states BEFORE evaluate() so exact resume reproduces identical random augmentation draws.
             rng_snapshot = {
                 "python": random.getstate(),
                 "numpy": np.random.get_state(),
                 "torch": torch.get_rng_state().cpu(),
                 "cuda": [s.cpu() for s in torch.cuda.get_rng_state_all()] if device.type == "cuda" else None,
+                "mps": torch.mps.get_rng_state().cpu() if device.type == "mps" else None,
             }
             row = {"step": step, "minutes": round((time.time() - start) / 60, 1), "loss": round(running, 3)}
             if loss_cov["ipa_labeled"] > 0:
@@ -1009,6 +1092,8 @@ def main():
                 "updates_applied": updates_applied, "log": log, "running": running,
                 "kd_running": kd_running, "short_sum": short_sum, "short_count": short_count,
                 "nonfinite_streak": nonfinite_streak, "nonfinite_total": nonfinite_total,
+                "empty_streak": empty_streak, "empty_total": empty_total,
+                "unsup_streak": unsup_streak, "unsup_longest": unsup_longest,
                 "loss_cov": dict(loss_cov), "rng_state": rng_snapshot,
                 "resume_fingerprints": resume_fingerprints,
                 "train_specs": list(args.train), "batch_frames": int(args.batch_frames),
@@ -1017,12 +1102,12 @@ def main():
             }
             if kd_heads is not None:
                 state["kd_heads"], state["kd_opt"] = kd_heads.state_dict(), kd_opt.state_dict()
+            if hard_cuts is not None:
+                state["hard_cuts"] = hard_cuts.state()
             torch.save(state, out / "ckpt.tmp")
             (out / "ckpt.tmp").replace(out / "ckpt.pt")
             if device.type == "mps":
                 torch.mps.empty_cache()
-        if done:
-            break
 
     final = {"params_m": round(params / 1e6, 2), "steps": step, "train_minutes": round((time.time() - start) / 60, 1)}
     for name in args.dev:
@@ -1036,7 +1121,8 @@ def main():
     (out / "results.json").write_text(json.dumps({
         "final": final, "log": log, "args": vars(args),
         "batches_consumed": batches_consumed, "updates_applied": updates_applied,
-        "nonfinite_skipped": nonfinite_total, "loss_coverage": loss_cov,
+        "nonfinite_skipped": nonfinite_total, "empty_batches_skipped": empty_total,
+        "longest_unsupervised_streak": unsup_longest, "loss_coverage": loss_cov,
         "resume_fingerprints": resume_fingerprints,
     }, indent=1, default=str))
     print("FINAL", json.dumps(final), flush=True)

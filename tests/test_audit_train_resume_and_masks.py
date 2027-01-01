@@ -143,6 +143,7 @@ class TestTrainResumeAndMasks(unittest.TestCase):
             )
             self.assertEqual(r_p2.returncode, 0, f"Part 2 (+227) failed:\n{r_p2.stdout}\n{r_p2.stderr}")
             self.assertIn("resumed at step 173 of 400 (skip_batches=173, updates_applied=173)", r_p2.stdout)
+            self.assertIn("resume mode: exact", r_p2.stdout)
 
             ck_a = torch.load(out_cont / "ckpt.pt", map_location="cpu", weights_only=False)
             ck_b = torch.load(out_split / "ckpt.pt", map_location="cpu", weights_only=False)
@@ -195,7 +196,9 @@ class TestTrainResumeAndMasks(unittest.TestCase):
                 capture_output=True, text=True,
             )
             self.assertEqual(r_leg.returncode, 0, f"Legacy resume failed:\n{r_leg.stdout}\n{r_leg.stderr}")
-            self.assertIn("legacy checkpoint without resume_fingerprints/rng_state", r_leg.stdout)
+            self.assertIn("legacy checkpoint without resume_fingerprints", r_leg.stdout)
+            self.assertIn("no saved rng_state", r_leg.stdout)
+            self.assertIn("resume mode: approximate", r_leg.stdout)
 
             # Simulate batches_consumed != step (e.g. 5 skipped nonfinite batches) -> skip_batches must equal batches_consumed!
             drift_ck = dict(ck_a)

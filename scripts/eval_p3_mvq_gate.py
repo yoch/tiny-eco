@@ -17,9 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import random
 import sys
-from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -29,7 +27,9 @@ import torch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "train"))
+sys.path.insert(0, str(ROOT / "scripts"))
 
+from eval_common import StratifiedBootstrap, attach_row_offsets, pair_by_clip, read_jsonl, rounded
 from tiny_eco.model import from_args
 from tiny_eco.text_fr import acoustic_to_lexical
 from train_encoder import Split, normalise
@@ -95,6 +95,7 @@ def infer_run_greedy(run_dir: Path, data_dir: Path, splits: list[str], max_clips
                 recs.append({
                     "split": sp_name,
                     "id": it["id"],
+                    "row_offset": it["off"],
                     "speaker_id": it.get("speaker_id") or spk_map.get(str(it["id"])),
                     "ref_lexical": acoustic_to_lexical(it["text"]),
                     "hyp_lexical": acoustic_to_lexical(raw_hyp),
@@ -103,69 +104,13 @@ def infer_run_greedy(run_dir: Path, data_dir: Path, splits: list[str], max_clips
 
 
 def paired_macro_micro_bootstrap(recs_a: list[dict], recs_b: list[dict], resamples: int = 2000, seed: int = 42) -> dict:
-    assert len(recs_a) == len(recs_b)
-    splits = sorted({r["split"] for r in recs_a})
-    by_sp = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
-    for idx, (ra, rb) in enumerate(zip(recs_a, recs_b)):
-        assert ra["split"] == rb["split"] and ra["id"] == rb["id"]
-        sp = ra["split"]
-        cid = f"{sp}:{ra.get('speaker_id')}" if ra.get("speaker_id") else f"{sp}:idx:{idx}"
-        rw = ra["ref_lexical"].split()
-        by_sp[sp][cid][0] += wed(rw, ra["hyp_lexical"].split())
-        by_sp[sp][cid][1] += wed(rw, rb["hyp_lexical"].split())
-        by_sp[sp][cid][2] += len(rw)
-    sp_lists = {sp: list(d.values()) for sp, d in by_sp.items()}
-
-    rng = random.Random(seed)
-    macro_deltas, micro_deltas = [], []
-    sp_deltas = {sp: [] for sp in splits}
-    for _ in range(resamples):
-        ma = mb = 0.0
-        tot_ea = tot_eb = tot_w = 0
-        for sp in splits:
-            cl = sp_lists[sp]
-            n = len(cl)
-            ea = eb = w = 0
-            for _ in range(n):
-                a, b, ww = cl[rng.randrange(n)]
-                ea += a; eb += b; w += ww
-            wa, wb = 100.0 * ea / w, 100.0 * eb / w
-            sp_deltas[sp].append(wb - wa)
-            ma += wa; mb += wb
-            tot_ea += ea; tot_eb += eb; tot_w += w
-        macro_deltas.append((mb - ma) / len(splits))
-        micro_deltas.append(100.0 * (tot_eb - tot_ea) / tot_w)
-
-    def summarize(deltas: list[float], pt_a: float, pt_b: float) -> dict:
-        ds = sorted(deltas)
-        lo, hi = ds[int(0.025 * resamples)], ds[int(0.975 * resamples)]
-        p = 2.0 * min(sum(d >= 0 for d in ds), sum(d <= 0 for d in ds)) / resamples
-        return {
-            "wer_a_pct": round(pt_a, 3),
-            "wer_b_pct": round(pt_b, 3),
-            "delta_pp": round(pt_b - pt_a, 3),
-            "ci95_low_pp": round(lo, 3),
-            "ci95_high_pp": round(hi, 3),
-            "two_sided_p": round(p, 4),
-        }
-
-    by_split_out = {}
-    pt_ma = pt_mb = 0.0
-    tot_a = tot_b = tot_w = 0
-    for sp in splits:
-        ea = sum(x[0] for x in sp_lists[sp])
-        eb = sum(x[1] for x in sp_lists[sp])
-        w = sum(x[2] for x in sp_lists[sp])
-        wa, wb = 100.0 * ea / w, 100.0 * eb / w
-        by_split_out[sp] = summarize(sp_deltas[sp], wa, wb)
-        pt_ma += wa; pt_mb += wb
-        tot_a += ea; tot_b += eb; tot_w += w
-
-    return {
-        "macro": summarize(macro_deltas, pt_ma / len(splits), pt_mb / len(splits)),
-        "micro": summarize(micro_deltas, 100.0 * tot_a / tot_w, 100.0 * tot_b / tot_w),
-        "by_split": by_split_out,
-    }
+    """Unrounded comparison of two result files, paired by (split, row_offset)."""
+    pairs = pair_by_clip(recs_a, recs_b)
+    refs = [a["ref_lexical"].split() for a, _ in pairs]
+    boot = StratifiedBootstrap([a for a, _ in pairs], [len(r) for r in refs], n_resamples=resamples, seed=seed)
+    out = boot.compare([wed(r, a["hyp_lexical"].split()) for r, (a, _) in zip(refs, pairs)],
+                       [wed(r, b["hyp_lexical"].split()) for r, (_, b) in zip(refs, pairs)])
+    return {**out, "bootstrap": boot.describe()}
 
 
 def main() -> None:
@@ -196,18 +141,19 @@ def main() -> None:
     recs_u8 = infer_run_greedy(args.u8_run, args.data, splits, args.max_clips, dev)
     recs_mvq = infer_run_greedy(args.mvq_run, args.data, splits, args.max_clips, dev)
     clip_digest = hashlib.sha256(
-        "\n".join(f"{r['split']}:{r['id']}" for r in recs_u8).encode("utf-8")
+        "\n".join(f"{r['split']}:{r['row_offset']}" for r in recs_u8).encode("utf-8")
     ).hexdigest()[:16]
     boot = paired_macro_micro_bootstrap(recs_u8, recs_mvq)
 
     full_stack_boot = None
     if args.u8_stack_clips and args.mvq_stack_clips:
         def _load_stack(p: Path) -> list[dict]:
-            rows = [json.loads(ln) for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            rows = attach_row_offsets(read_jsonl(p), args.data, to_lexical=acoustic_to_lexical)
             return [
                 {
                     "split": r["split"],
                     "id": r["id"],
+                    "row_offset": r["row_offset"],
                     "speaker_id": r.get("speaker_id"),
                     "ref_lexical": r["ref_lexical"],
                     "hyp_lexical": r["preds"]["full_stack_oof"],
@@ -226,19 +172,19 @@ def main() -> None:
     max_dom_loss = max(v["delta_pp"] for v in primary_boot["by_split"].values())
     gate_disk = mvq_mb_h <= 1.6
     gate_speed = overhead_pct <= 10.0
-    gate_macro = primary_boot["macro"]["ci95_high_pp"] <= 0.30
+    gate_macro = primary_boot["macro"]["ci95_pp"][1] <= 0.30
     gate_dom = max_dom_loss <= 0.50
 
     report = {
-        "schema": "tiny-eco-fr-p3-mvq-gate-v2",
+        "schema": "tiny-eco-fr-p3-mvq-gate-v3",
         "clips": len(recs_u8),
         "clip_list_sha256_16": clip_digest,
         "u8_run": str(args.u8_run),
         "mvq_run": str(args.mvq_run),
         "train_minutes": {"u8": t_u8, "mvq": t_mvq, "overhead_pct": overhead_pct},
         "mvq_mb_per_hour": mvq_mb_h,
-        "greedy_bootstrap_u8_to_mvq": boot,
-        "full_stack_bootstrap_u8_to_mvq": full_stack_boot,
+        "greedy_bootstrap_u8_to_mvq": rounded(boot),
+        "full_stack_bootstrap_u8_to_mvq": rounded(full_stack_boot),
         "phase3_mvq_gates": {
             "primary_metric": "full_stack_oof" if full_stack_boot is not None else "greedy_ctc",
             "disk_le_1_6_mb_h": gate_disk,

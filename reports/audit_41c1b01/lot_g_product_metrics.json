@@ -1,0 +1,841 @@
+{
+ "schema": "tiny-eco-fr-lot-g-product-metrics-v1",
+ "configuration": {
+  "bigru": "5fed35c25e888aa62b6f1b024b801da4bb94d6cd69b0491120232984a2648590",
+  "lexicon": {
+   "sha256": "cf0322334bc542548237885c24b279ae4c77a61235dfc875dd892989ef9c80cb",
+   "words": 39262
+  },
+  "weights": {
+   "w_hom": 0.0,
+   "w_gen": 0.5,
+   "w_fin": 0.3,
+   "tau": 2.5,
+   "min_word_count": 25
+  },
+  "nbest": 8
+ },
+ "clips": 972,
+ "comparisons": {
+  "int8_vs_fp16_c0_10m": {
+   "sys_a": "fp16_c0_10m",
+   "sys_b": "int8_c0_10m",
+   "errors_a": 3952,
+   "errors_b": 3962,
+   "words": 22889,
+   "macro": {
+    "wer_a_pct": 15.5997,
+    "wer_b_pct": 15.6748,
+    "delta_pp": 0.0751,
+    "ci95_pp": [
+     -0.08,
+     0.2437
+    ],
+    "two_sided_p": 0.377
+   },
+   "micro": {
+    "wer_a_pct": 17.2659,
+    "wer_b_pct": 17.3096,
+    "delta_pp": 0.0437,
+    "ci95_pp": [
+     -0.088,
+     0.1498
+    ],
+    "two_sided_p": 0.5082
+   },
+   "by_split": {
+    "cv_fr_dev-dev": {
+     "wer_a_pct": 19.0329,
+     "wer_b_pct": 19.0949,
+     "delta_pp": 0.062,
+     "ci95_pp": [
+      -0.4533,
+      0.5619
+     ],
+     "two_sided_p": 0.9064
+    },
+    "fleursval-dev": {
+     "wer_a_pct": 21.6757,
+     "wer_b_pct": 21.4363,
+     "delta_pp": -0.2394,
+     "ci95_pp": [
+      -0.551,
+      0.0647
+     ],
+     "two_sided_p": 0.1442
+    },
+    "mlsdev-dev": {
+     "wer_a_pct": 18.4467,
+     "wer_b_pct": 18.5306,
+     "delta_pp": 0.0838,
+     "ci95_pp": [
+      -0.0829,
+      0.13
+     ],
+     "two_sided_p": 0.2828
+    },
+    "vibravox_clean_dev_00-dev": {
+     "wer_a_pct": 11.9153,
+     "wer_b_pct": 12.0035,
+     "delta_pp": 0.0883,
+     "ci95_pp": [
+      -0.4869,
+      0.666
+     ],
+     "two_sided_p": 0.8748
+    },
+    "vibravox_noisy_dev_00-dev": {
+     "wer_a_pct": 9.5851,
+     "wer_b_pct": 9.8712,
+     "delta_pp": 0.2861,
+     "ci95_pp": [
+      0.0,
+      0.6954
+     ],
+     "two_sided_p": 0.2382
+    },
+    "voxpopuli_dev_00-dev": {
+     "wer_a_pct": 12.9427,
+     "wer_b_pct": 13.1123,
+     "delta_pp": 0.1696,
+     "ci95_pp": [
+      -0.1416,
+      0.4828
+     ],
+     "two_sided_p": 0.3152
+    }
+   },
+   "bootstrap": {
+    "method": "paired cluster bootstrap, stratified by domain, VibraVox speakers drawn jointly",
+    "clusters": 366,
+    "resamples": 10000,
+    "seed": 42,
+    "strata": [
+     {
+      "domains": [
+       "cv_fr_dev-dev"
+      ],
+      "clusters": 123,
+      "few_clusters": false
+     },
+     {
+      "domains": [
+       "fleursval-dev"
+      ],
+      "clusters": 107,
+      "few_clusters": false
+     },
+     {
+      "domains": [
+       "mlsdev-dev"
+      ],
+      "clusters": 3,
+      "few_clusters": true
+     },
+     {
+      "domains": [
+       "vibravox_clean_dev_00-dev",
+       "vibravox_noisy_dev_00-dev"
+      ],
+      "clusters": 18,
+      "few_clusters": false
+     },
+     {
+      "domains": [
+       "voxpopuli_dev_00-dev"
+      ],
+      "clusters": 115,
+      "few_clusters": false
+     }
+    ]
+   },
+   "former_unstratified_macro": {
+    "sys_a": "fp16_c0_10m",
+    "sys_b": "int8_c0_10m",
+    "macro_wer_a_pct": 15.6,
+    "macro_wer_b_pct": 15.675,
+    "delta_macro_pp": 0.075,
+    "ci95_low_pp": -0.083,
+    "ci95_high_pp": 0.244,
+    "two_sided_p": 0.385,
+    "significant_95": false,
+    "clusters": 366,
+    "splits": 6,
+    "resamples": 10000,
+    "seed": 42
+   },
+   "worst_domain": "vibravox_noisy_dev_00-dev",
+   "gate": {
+    "macro_ci95_high_max_pp": null,
+    "macro_delta_max_pp": 0.3,
+    "domain_delta_max_pp": 0.5,
+    "pass": true
+   },
+   "word_changes": {
+    "lost": 92,
+    "won": 86,
+    "lost_under_200": [
+     "hâtez",
+     "maîtrisez",
+     "proprioceptifs",
+     "spotify",
+     "l'informer",
+     "indifférente",
+     "touchait",
+     "périr",
+     "pâturage",
+     "instantanément",
+     "prononçant",
+     "crut",
+     "dégradée",
+     "espion",
+     "aromatiques",
+     "laver",
+     "dénouement",
+     "ordonna",
+     "concentrés",
+     "tronçon"
+    ],
+    "won_under_200": [
+     "aristarque",
+     "dansèrent",
+     "dolez",
+     "dédommagea",
+     "fascinant",
+     "l'apprendre",
+     "l'endiguer",
+     "mondialisées",
+     "nasardes",
+     "pivoines",
+     "ébranla",
+     "punit",
+     "schahriar",
+     "buffalo",
+     "l'autoroute",
+     "parla",
+     "retira",
+     "l'étang",
+     "déclarés",
+     "mosquées",
+     "spirale"
+    ]
+   }
+  },
+  "c0_8m8_vs_10m_int8": {
+   "sys_a": "int8_c0_10m",
+   "sys_b": "int8_c0_8m8",
+   "errors_a": 3962,
+   "errors_b": 3970,
+   "words": 22889,
+   "macro": {
+    "wer_a_pct": 15.6748,
+    "wer_b_pct": 15.6708,
+    "delta_pp": -0.004,
+    "ci95_pp": [
+     -0.06,
+     0.0494
+    ],
+    "two_sided_p": 0.9256
+   },
+   "micro": {
+    "wer_a_pct": 17.3096,
+    "wer_b_pct": 17.3446,
+    "delta_pp": 0.035,
+    "ci95_pp": [
+     -0.0167,
+     0.0908
+    ],
+    "two_sided_p": 0.1996
+   },
+   "by_split": {
+    "cv_fr_dev-dev": {
+     "wer_a_pct": 19.0949,
+     "wer_b_pct": 18.9709,
+     "delta_pp": -0.124,
+     "ci95_pp": [
+      -0.3199,
+      0.0
+     ],
+     "two_sided_p": 0.2584
+    },
+    "fleursval-dev": {
+     "wer_a_pct": 21.4363,
+     "wer_b_pct": 21.5452,
+     "delta_pp": 0.1088,
+     "ci95_pp": [
+      -0.0414,
+      0.2722
+     ],
+     "two_sided_p": 0.1868
+    },
+    "mlsdev-dev": {
+     "wer_a_pct": 18.5306,
+     "wer_b_pct": 18.5725,
+     "delta_pp": 0.0419,
+     "ci95_pp": [
+      0.0,
+      0.0918
+     ],
+     "two_sided_p": 0.0728
+    },
+    "vibravox_clean_dev_00-dev": {
+     "wer_a_pct": 12.0035,
+     "wer_b_pct": 11.9153,
+     "delta_pp": -0.0883,
+     "ci95_pp": [
+      -0.2742,
+      0.0
+     ],
+     "two_sided_p": 0.7136
+    },
+    "vibravox_noisy_dev_00-dev": {
+     "wer_a_pct": 9.8712,
+     "wer_b_pct": 9.8712,
+     "delta_pp": 0.0,
+     "ci95_pp": [
+      0.0,
+      0.0
+     ],
+     "two_sided_p": 1.0
+    },
+    "voxpopuli_dev_00-dev": {
+     "wer_a_pct": 13.1123,
+     "wer_b_pct": 13.15,
+     "delta_pp": 0.0377,
+     "ci95_pp": [
+      -0.107,
+      0.2133
+     ],
+     "two_sided_p": 0.7378
+    }
+   },
+   "bootstrap": {
+    "method": "paired cluster bootstrap, stratified by domain, VibraVox speakers drawn jointly",
+    "clusters": 366,
+    "resamples": 10000,
+    "seed": 42,
+    "strata": [
+     {
+      "domains": [
+       "cv_fr_dev-dev"
+      ],
+      "clusters": 123,
+      "few_clusters": false
+     },
+     {
+      "domains": [
+       "fleursval-dev"
+      ],
+      "clusters": 107,
+      "few_clusters": false
+     },
+     {
+      "domains": [
+       "mlsdev-dev"
+      ],
+      "clusters": 3,
+      "few_clusters": true
+     },
+     {
+      "domains": [
+       "vibravox_clean_dev_00-dev",
+       "vibravox_noisy_dev_00-dev"
+      ],
+      "clusters": 18,
+      "few_clusters": false
+     },
+     {
+      "domains": [
+       "voxpopuli_dev_00-dev"
+      ],
+      "clusters": 115,
+      "few_clusters": false
+     }
+    ]
+   },
+   "former_unstratified_macro": {
+    "sys_a": "int8_c0_10m",
+    "sys_b": "int8_c0_8m8",
+    "macro_wer_a_pct": 15.675,
+    "macro_wer_b_pct": 15.671,
+    "delta_macro_pp": -0.004,
+    "ci95_low_pp": -0.062,
+    "ci95_high_pp": 0.05,
+    "two_sided_p": 0.9074,
+    "significant_95": false,
+    "clusters": 366,
+    "splits": 6,
+    "resamples": 10000,
+    "seed": 42
+   },
+   "worst_domain": "fleursval-dev",
+   "gate": {
+    "macro_ci95_high_max_pp": 0.2,
+    "macro_delta_max_pp": null,
+    "domain_delta_max_pp": 0.5,
+    "pass": true
+   },
+   "word_changes": {
+    "lost": 27,
+    "won": 23,
+    "lost_under_200": [
+     "d'aires",
+     "ebola",
+     "galapagos"
+    ],
+    "won_under_200": [
+     "javanais",
+     "doumer",
+     "punit",
+     "sacrifier"
+    ]
+   }
+  },
+  "c0_7m0_vs_10m_int8": {
+   "sys_a": "int8_c0_10m",
+   "sys_b": "int8_c0_7m0",
+   "errors_a": 3962,
+   "errors_b": 3999,
+   "words": 22889,
+   "macro": {
+    "wer_a_pct": 15.6748,
+    "wer_b_pct": 15.7978,
+    "delta_pp": 0.123,
+    "ci95_pp": [
+     0.0404,
+     0.2063
+    ],
+    "two_sided_p": 0.0042
+   },
+   "micro": {
+    "wer_a_pct": 17.3096,
+    "wer_b_pct": 17.4713,
+    "delta_pp": 0.1616,
+    "ci95_pp": [
+     0.0952,
+     0.2361
+    ],
+    "two_sided_p": 0.0002
+   },
+   "by_split": {
+    "cv_fr_dev-dev": {
+     "wer_a_pct": 19.0949,
+     "wer_b_pct": 19.2188,
+     "delta_pp": 0.124,
+     "ci95_pp": [
+      -0.1938,
+      0.4899
+     ],
+     "two_sided_p": 0.6254
+    },
+    "fleursval-dev": {
+     "wer_a_pct": 21.4363,
+     "wer_b_pct": 21.7845,
+     "delta_pp": 0.3482,
+     "ci95_pp": [
+      0.1561,
+      0.5582
+     ],
+     "two_sided_p": 0.0006
+    },
+    "mlsdev-dev": {
+     "wer_a_pct": 18.5306,
+     "wer_b_pct": 18.6458,
+     "delta_pp": 0.1153,
+     "ci95_pp": [
+      0.0459,
+      0.1657
+     ],
+     "two_sided_p": 0.0
+    },
+    "vibravox_clean_dev_00-dev": {
+     "wer_a_pct": 12.0035,
+     "wer_b_pct": 12.0035,
+     "delta_pp": 0.0,
+     "ci95_pp": [
+      -0.2517,
+      0.2519
+     ],
+     "two_sided_p": 1.0
+    },
+    "vibravox_noisy_dev_00-dev": {
+     "wer_a_pct": 9.8712,
+     "wer_b_pct": 9.8712,
+     "delta_pp": 0.0,
+     "ci95_pp": [
+      0.0,
+      0.0
+     ],
+     "two_sided_p": 1.0
+    },
+    "voxpopuli_dev_00-dev": {
+     "wer_a_pct": 13.1123,
+     "wer_b_pct": 13.263,
+     "delta_pp": 0.1507,
+     "ci95_pp": [
+      -0.0207,
+      0.3487
+     ],
+     "two_sided_p": 0.1172
+    }
+   },
+   "bootstrap": {
+    "method": "paired cluster bootstrap, stratified by domain, VibraVox speakers drawn jointly",
+    "clusters": 366,
+    "resamples": 10000,
+    "seed": 42,
+    "strata": [
+     {
+      "domains": [
+       "cv_fr_dev-dev"
+      ],
+      "clusters": 123,
+      "few_clusters": false
+     },
+     {
+      "domains": [
+       "fleursval-dev"
+      ],
+      "clusters": 107,
+      "few_clusters": false
+     },
+     {
+      "domains": [
+       "mlsdev-dev"
+      ],
+      "clusters": 3,
+      "few_clusters": true
+     },
+     {
+      "domains": [
+       "vibravox_clean_dev_00-dev",
+       "vibravox_noisy_dev_00-dev"
+      ],
+      "clusters": 18,
+      "few_clusters": false
+     },
+     {
+      "domains": [
+       "voxpopuli_dev_00-dev"
+      ],
+      "clusters": 115,
+      "few_clusters": false
+     }
+    ]
+   },
+   "former_unstratified_macro": {
+    "sys_a": "int8_c0_10m",
+    "sys_b": "int8_c0_7m0",
+    "macro_wer_a_pct": 15.675,
+    "macro_wer_b_pct": 15.798,
+    "delta_macro_pp": 0.123,
+    "ci95_low_pp": 0.038,
+    "ci95_high_pp": 0.211,
+    "two_sided_p": 0.0048,
+    "significant_95": true,
+    "clusters": 366,
+    "splits": 6,
+    "resamples": 10000,
+    "seed": 42
+   },
+   "worst_domain": "fleursval-dev",
+   "gate": {
+    "macro_ci95_high_max_pp": 0.2,
+    "macro_delta_max_pp": null,
+    "domain_delta_max_pp": 0.5,
+    "pass": false
+   },
+   "word_changes": {
+    "lost": 57,
+    "won": 31,
+    "lost_under_200": [
+     "d'aires",
+     "dolez",
+     "galapagos",
+     "punit",
+     "faveurs",
+     "l'étang",
+     "demeura",
+     "pêcheur",
+     "indiquée",
+     "formats"
+    ],
+    "won_under_200": [
+     "doumer",
+     "sectaire",
+     "indifférente",
+     "habillée",
+     "dénouement",
+     "sacrifier"
+    ]
+   }
+  }
+ },
+ "rare_words": {
+  "definition": "fewer than 200 occurrences in the shipped lexical list",
+  "systems": {
+   "fp16_c0_10m": {
+    "all": {
+     "rare_word_wer_pct": 37.179,
+     "rare_errors": 999,
+     "rare_words": 2687,
+     "next_after_rare_wer_pct": 18.174,
+     "next_errors": 436,
+     "next_words": 2399
+    },
+    "cv_fr_dev-dev": {
+     "rare_word_wer_pct": 59.434,
+     "rare_errors": 126,
+     "rare_words": 212,
+     "next_after_rare_wer_pct": 16.667,
+     "next_errors": 21,
+     "next_words": 126
+    },
+    "fleursval-dev": {
+     "rare_word_wer_pct": 52.121,
+     "rare_errors": 258,
+     "rare_words": 495,
+     "next_after_rare_wer_pct": 30.243,
+     "next_errors": 137,
+     "next_words": 453
+    },
+    "mlsdev-dev": {
+     "rare_word_wer_pct": 30.589,
+     "rare_errors": 431,
+     "rare_words": 1409,
+     "next_after_rare_wer_pct": 15.982,
+     "next_errors": 214,
+     "next_words": 1339
+    },
+    "vibravox_clean_dev_00-dev": {
+     "rare_word_wer_pct": 38.217,
+     "rare_errors": 60,
+     "rare_words": 157,
+     "next_after_rare_wer_pct": 22.5,
+     "next_errors": 27,
+     "next_words": 120
+    },
+    "vibravox_noisy_dev_00-dev": {
+     "rare_word_wer_pct": 33.333,
+     "rare_errors": 26,
+     "rare_words": 78,
+     "next_after_rare_wer_pct": 8.333,
+     "next_errors": 5,
+     "next_words": 60
+    },
+    "voxpopuli_dev_00-dev": {
+     "rare_word_wer_pct": 29.167,
+     "rare_errors": 98,
+     "rare_words": 336,
+     "next_after_rare_wer_pct": 10.631,
+     "next_errors": 32,
+     "next_words": 301
+    }
+   },
+   "int8_c0_10m": {
+    "all": {
+     "rare_word_wer_pct": 37.142,
+     "rare_errors": 998,
+     "rare_words": 2687,
+     "next_after_rare_wer_pct": 18.508,
+     "next_errors": 444,
+     "next_words": 2399
+    },
+    "cv_fr_dev-dev": {
+     "rare_word_wer_pct": 58.491,
+     "rare_errors": 124,
+     "rare_words": 212,
+     "next_after_rare_wer_pct": 17.46,
+     "next_errors": 22,
+     "next_words": 126
+    },
+    "fleursval-dev": {
+     "rare_word_wer_pct": 52.121,
+     "rare_errors": 258,
+     "rare_words": 495,
+     "next_after_rare_wer_pct": 30.905,
+     "next_errors": 140,
+     "next_words": 453
+    },
+    "mlsdev-dev": {
+     "rare_word_wer_pct": 30.66,
+     "rare_errors": 432,
+     "rare_words": 1409,
+     "next_after_rare_wer_pct": 16.057,
+     "next_errors": 215,
+     "next_words": 1339
+    },
+    "vibravox_clean_dev_00-dev": {
+     "rare_word_wer_pct": 38.217,
+     "rare_errors": 60,
+     "rare_words": 157,
+     "next_after_rare_wer_pct": 23.333,
+     "next_errors": 28,
+     "next_words": 120
+    },
+    "vibravox_noisy_dev_00-dev": {
+     "rare_word_wer_pct": 33.333,
+     "rare_errors": 26,
+     "rare_words": 78,
+     "next_after_rare_wer_pct": 8.333,
+     "next_errors": 5,
+     "next_words": 60
+    },
+    "voxpopuli_dev_00-dev": {
+     "rare_word_wer_pct": 29.167,
+     "rare_errors": 98,
+     "rare_words": 336,
+     "next_after_rare_wer_pct": 11.296,
+     "next_errors": 34,
+     "next_words": 301
+    }
+   },
+   "int8_c0_8m8": {
+    "all": {
+     "rare_word_wer_pct": 37.105,
+     "rare_errors": 997,
+     "rare_words": 2687,
+     "next_after_rare_wer_pct": 18.466,
+     "next_errors": 443,
+     "next_words": 2399
+    },
+    "cv_fr_dev-dev": {
+     "rare_word_wer_pct": 58.019,
+     "rare_errors": 123,
+     "rare_words": 212,
+     "next_after_rare_wer_pct": 17.46,
+     "next_errors": 22,
+     "next_words": 126
+    },
+    "fleursval-dev": {
+     "rare_word_wer_pct": 52.525,
+     "rare_errors": 260,
+     "rare_words": 495,
+     "next_after_rare_wer_pct": 30.905,
+     "next_errors": 140,
+     "next_words": 453
+    },
+    "mlsdev-dev": {
+     "rare_word_wer_pct": 30.518,
+     "rare_errors": 430,
+     "rare_words": 1409,
+     "next_after_rare_wer_pct": 15.982,
+     "next_errors": 214,
+     "next_words": 1339
+    },
+    "vibravox_clean_dev_00-dev": {
+     "rare_word_wer_pct": 38.217,
+     "rare_errors": 60,
+     "rare_words": 157,
+     "next_after_rare_wer_pct": 23.333,
+     "next_errors": 28,
+     "next_words": 120
+    },
+    "vibravox_noisy_dev_00-dev": {
+     "rare_word_wer_pct": 33.333,
+     "rare_errors": 26,
+     "rare_words": 78,
+     "next_after_rare_wer_pct": 8.333,
+     "next_errors": 5,
+     "next_words": 60
+    },
+    "voxpopuli_dev_00-dev": {
+     "rare_word_wer_pct": 29.167,
+     "rare_errors": 98,
+     "rare_words": 336,
+     "next_after_rare_wer_pct": 11.296,
+     "next_errors": 34,
+     "next_words": 301
+    }
+   },
+   "int8_c0_7m0": {
+    "all": {
+     "rare_word_wer_pct": 37.291,
+     "rare_errors": 1002,
+     "rare_words": 2687,
+     "next_after_rare_wer_pct": 18.716,
+     "next_errors": 449,
+     "next_words": 2399
+    },
+    "cv_fr_dev-dev": {
+     "rare_word_wer_pct": 58.491,
+     "rare_errors": 124,
+     "rare_words": 212,
+     "next_after_rare_wer_pct": 17.46,
+     "next_errors": 22,
+     "next_words": 126
+    },
+    "fleursval-dev": {
+     "rare_word_wer_pct": 52.525,
+     "rare_errors": 260,
+     "rare_words": 495,
+     "next_after_rare_wer_pct": 31.126,
+     "next_errors": 141,
+     "next_words": 453
+    },
+    "mlsdev-dev": {
+     "rare_word_wer_pct": 30.802,
+     "rare_errors": 434,
+     "rare_words": 1409,
+     "next_after_rare_wer_pct": 16.355,
+     "next_errors": 219,
+     "next_words": 1339
+    },
+    "vibravox_clean_dev_00-dev": {
+     "rare_word_wer_pct": 38.217,
+     "rare_errors": 60,
+     "rare_words": 157,
+     "next_after_rare_wer_pct": 23.333,
+     "next_errors": 28,
+     "next_words": 120
+    },
+    "vibravox_noisy_dev_00-dev": {
+     "rare_word_wer_pct": 33.333,
+     "rare_errors": 26,
+     "rare_words": 78,
+     "next_after_rare_wer_pct": 8.333,
+     "next_errors": 5,
+     "next_words": 60
+    },
+    "voxpopuli_dev_00-dev": {
+     "rare_word_wer_pct": 29.167,
+     "rare_errors": 98,
+     "rare_words": 336,
+     "next_after_rare_wer_pct": 11.296,
+     "next_errors": 34,
+     "next_words": 301
+    }
+   }
+  }
+ },
+ "python_js_identity": {
+  "fp16_c0_10m": {
+   "clips": 972,
+   "identical": 972,
+   "smallest_rerank_margin": 0.0009876383430551527,
+   "differences": []
+  },
+  "int8_c0_10m": {
+   "clips": 972,
+   "identical": 972,
+   "smallest_rerank_margin": 0.004147338867184658,
+   "differences": []
+  },
+  "int8_c0_8m8": {
+   "clips": 972,
+   "identical": 972,
+   "smallest_rerank_margin": 0.001972175749813232,
+   "differences": []
+  },
+  "int8_c0_7m0": {
+   "clips": 972,
+   "identical": 972,
+   "smallest_rerank_margin": 0.004147338867184658,
+   "differences": []
+  }
+ },
+ "limits": [
+  "weights were chosen on these clips; the unbiased figure is the out-of-fold one",
+  "MLS has 3 speakers: its interval, and its share of the macro interval, are not reliable"
+ ]
+}

@@ -32,6 +32,13 @@ class HardCuts:
         self.joined = [0, 0, 0]  # joined clips seen, cut, and cut ones that keep 20 s or more
         self.reported = False
 
+    def state(self):
+        return dict(rng=self.rng.getstate(), seen=list(self.seen), joined=list(self.joined), reported=self.reported)
+
+    def load_state(self, state):
+        self.rng.setstate(state["rng"])
+        self.seen, self.joined, self.reported = list(state["seen"]), list(state["joined"]), state["reported"]
+
     def report(self, step):
         clips, usable, tail, front, kept, changed = self.seen
         self.seen = [0, 0, 0, 0, 0, 0]

@@ -278,6 +278,8 @@ async function main() {
         nbestLines.push(JSON.stringify({
           split: sp,
           id: it.id,
+          row_offset: it.off,
+          n_frames: it.n,
           speaker_id: it.speaker_id ?? spkMap.get(String(it.id)) ?? null,
           ref_lexical: refLex,
           systems: nbestBySys,

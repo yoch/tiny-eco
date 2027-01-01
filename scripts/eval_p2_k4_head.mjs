@@ -175,7 +175,8 @@ async function main() {
     for (const ln of fs.readFileSync(cfg.basePerClip, "utf8").split("\n")) {
       if (!ln.trim()) continue;
       const o = JSON.parse(ln);
-      baseByKey.set(`${o.split}:${o.id}`, o);
+      if (!Number.isInteger(o.row_offset)) throw new Error(`${cfg.basePerClip}: row without row_offset (${o.split}, ${o.id})`);
+      baseByKey.set(`${o.split}:${o.row_offset}`, o);
     }
   }
 
@@ -223,15 +224,16 @@ async function main() {
       bTop1Err += bE;
       o8Err += minE;
 
-      const baseRec = baseByKey.get(`${sp}:${it.id}`);
+      const baseRec = baseByKey.get(`${sp}:${it.off}`);
+      if (baseRec && (String(baseRec.id) !== String(it.id) || baseRec.ref_lexical !== refLex)) throw new Error(`${sp}: offset ${it.off} is another clip in ${cfg.basePerClip}`);
       const rec = baseRec
         ? { ...baseRec, preds: { ...baseRec.preds, k4_c0_10m: hypLex } }
-        : { split: sp, id: it.id, ref_lexical: refLex, preds: { k4_c0_10m: hypLex } };
+        : { split: sp, id: it.id, row_offset: it.off, ref_lexical: refLex, preds: { k4_c0_10m: hypLex } };
       mergedLines.push(JSON.stringify(rec));
 
       if (cfg.nbestOut) {
         nbestLines.push(JSON.stringify({
-          split: sp, id: it.id, speaker_id: baseRec?.speaker_id ?? null, ref_lexical: refLex,
+          split: sp, id: it.id, row_offset: it.off, n_frames: it.n, speaker_id: baseRec?.speaker_id ?? null, ref_lexical: refLex,
           systems: {
             k4_c0_10m: {
               final_text: hypLex,

@@ -1,8 +1,8 @@
 // Shared helpers for the 41c1b01 audit evaluators (frozen logits, lots B/C, lot E phase study).
 //
 // Clip identity: FLEURS ids are SENTENCE ids (several speakers read the same sentence: 200 dev clips, 107 ids).
-// Looking a clip up by id alone silently returns the LAST recording of that sentence. Clips must be resolved by
-// `row_offset` (unique mel offset); without one, the k-th row of an id maps to the k-th index entry of that id.
+// A clip is therefore identified by (split, row_offset). Nothing is guessed: an id shared by several recordings needs an
+// explicit offset, its own or that of a verified companion file.
 import fs from "node:fs";
 import path from "node:path";
 import { acousticToLexical } from "../js/text_fr.mjs";
@@ -51,46 +51,92 @@ export function f16ToF32(h) {
   return (s ? -1 : 1) * Math.pow(2, e - 15) * (1 + f / 1024);
 }
 
-/** Map every evaluation row to its exact index entry; throws instead of guessing when identity is ambiguous. */
-export function resolveIndexEntries(rows, index, { split = "", offsets = null } = {}) {
-  const byOff = new Map(index.map((it) => [it.off, it]));
+const offsetOf = (v, where) => {
+  if (v === undefined || v === null) return null;
+  if (!Number.isInteger(v) || v < 0) throw new Error(`${where}: invalid row_offset ${v}`);
+  return v;
+};
+
+/** Offsets of an index must be unique, in bounds and must not overlap. */
+export function checkIndex(index, { split = "", melRows = null } = {}) {
+  const byOff = new Map();
+  for (const it of index) {
+    const off = offsetOf(it.off, `${split} index`);
+    if (off === null || !Number.isInteger(it.n) || it.n <= 0) throw new Error(`${split} index: clip ${it.id} has no valid offset and length`);
+    if (byOff.has(off)) throw new Error(`${split} index: duplicated offset ${off}`);
+    byOff.set(off, it);
+  }
+  let end = 0;
+  for (const off of [...byOff.keys()].sort((x, y) => x - y)) {
+    if (off < end) throw new Error(`${split} index: clip at offset ${off} overlaps the previous one`);
+    end = off + byOff.get(off).n;
+  }
+  if (melRows !== null && end > melRows) throw new Error(`${split} index: clips end at row ${end}, features have ${melRows} rows`);
+  return byOff;
+}
+
+/**
+ * The exact index entry of every row. `companion` holds one record per row, in the same order; for an id shared by several
+ * recordings it must also carry the row's own prediction (`preds[s]` against `systems[s].final_text`), as order proves nothing.
+ * Same rules as `resolve_clips` in scripts/eval_common.py: anything ambiguous or contradictory throws.
+ */
+export function resolveIndexEntries(rows, index, { split = "", companion = null, melRows = null } = {}) {
+  const byOff = checkIndex(index, { split, melRows });
   const byId = new Map();
   for (const it of index) {
     const k = String(it.id);
     if (!byId.has(k)) byId.set(k, []);
     byId.get(k).push(it);
   }
-  const taken = new Map();
+  if (companion && companion.length !== rows.length) throw new Error(`${split}: companion file has ${companion.length} rows, expected ${rows.length}`);
   const used = new Set();
   return rows.map((r, i) => {
     const id = String(r.id);
-    const occurrence = taken.get(id) ?? 0;
-    taken.set(id, occurrence + 1);
-    const off = r.row_offset ?? offsets?.[i] ?? null;
-    const it = off !== null ? byOff.get(off) : byId.get(id)?.[occurrence];
-    if (!it || String(it.id) !== id) throw new Error(`${split}: cannot resolve clip ${id} (offset ${off}, occurrence ${occurrence})`);
-    if (used.has(it.off)) throw new Error(`${split}: clip ${id} at offset ${it.off} resolved twice`);
-    if (r.ref_lexical !== undefined && it.text !== undefined && acousticToLexical(it.text) !== r.ref_lexical) {
-      throw new Error(`${split}: reference mismatch for clip ${id} at offset ${it.off}`);
+    const where = `${split} row ${i} (id ${id})`;
+    const own = offsetOf(r.row_offset, where);
+    const c = companion?.[i];
+    if (c) {
+      if (String(c.id) !== id || (c.split ?? split) !== split) throw new Error(`${where}: companion row is another clip (${c.split}, ${c.id})`);
+      if (c.ref_lexical != null && r.ref_lexical != null && c.ref_lexical !== r.ref_lexical) throw new Error(`${where}: companion reference differs`);
     }
+    const other = c ? offsetOf(c.row_offset, `${where}, companion`) : null;
+    if (c) {
+      const shared = Object.keys(r.systems ?? {}).filter((s) => c.preds?.[s] !== undefined);
+      if (shared.some((s) => r.systems[s].final_text !== c.preds[s])) throw new Error(`${where}: companion prediction differs, the two files are not aligned`);
+      const same = byId.get(id)?.length ?? 0;
+      if (own === null && !shared.length && same > 1) throw new Error(`${where}: ${same} recordings share this id and the companion has no common prediction to prove the match`);
+    }
+    if (own !== null && other !== null && own !== other) throw new Error(`${where}: row_offset ${own} contradicts companion offset ${other}`);
+    const off = own ?? other;
+    let it;
+    if (off === null) {
+      const found = byId.get(id) ?? [];
+      if (found.length > 1) throw new Error(`${where}: ${found.length} recordings share this id, row_offset is required`);
+      if (!found.length) throw new Error(`${where}: not in the index`);
+      it = found[0];
+    } else {
+      it = byOff.get(off);
+      if (!it) throw new Error(`${where}: no clip starts at offset ${off}`);
+      if (String(it.id) !== id) throw new Error(`${where}: offset ${off} belongs to id ${it.id}`);
+    }
+    if (used.has(it.off)) throw new Error(`${where}: offset ${it.off} is used twice`);
     used.add(it.off);
+    for (const src of c ? [r, c] : [r]) {
+      if (src.n_frames != null && src.n_frames !== it.n) throw new Error(`${where}: length ${src.n_frames} differs from the index (${it.n})`);
+      const wrongText = (src.ref_acoustic != null && src.ref_acoustic !== it.text)
+        || (src.ref_lexical != null && it.text != null && acousticToLexical(it.text) !== src.ref_lexical);
+      if (wrongText) throw new Error(`${where}: reference differs from the index`);
+    }
     return it;
   });
 }
 
-/** Load the clips of an N-best JSONL with their mels. `perClipPath` (same order) supplies row offsets if absent;
- * `perSplit` / `skipPerSplit` select rows of every split. */
+/** Load the clips of an N-best JSONL with their mels. `perClipPath` is a companion file (same rows, same order) that
+ * supplies the offsets of an older N-best; `perSplit` / `skipPerSplit` select rows of every split. */
 export function loadClips(nbestPath, featsDir, { perClipPath = null, perSplit = Infinity, skipPerSplit = 0 } = {}) {
   const rows = readJsonl(nbestPath);
-  let offsets = null;
-  if (perClipPath) {
-    const pc = readJsonl(perClipPath);
-    if (pc.length !== rows.length) throw new Error("per-clip and N-best files differ in length");
-    offsets = pc.map((p, i) => {
-      if (p.split !== rows[i].split || String(p.id) !== String(rows[i].id)) throw new Error(`per-clip row ${i} is not aligned`);
-      return p.row_offset;
-    });
-  }
+  const companion = perClipPath ? readJsonl(perClipPath) : null;
+  if (companion && companion.length !== rows.length) throw new Error("per-clip and N-best files differ in length");
   const bySplit = new Map();
   rows.forEach((r, i) => {
     if (!bySplit.has(r.split)) bySplit.set(r.split, []);
@@ -99,11 +145,12 @@ export function loadClips(nbestPath, featsDir, { perClipPath = null, perSplit = 
   const clips = new Array(rows.length);
   for (const [split, list] of bySplit) {
     const index = JSON.parse(fs.readFileSync(path.join(featsDir, `${split}.index.json`), "utf8"));
-    // Resolve the whole split before selecting, so that the k-th occurrence of an id stays the same clip.
-    const entries = resolveIndexEntries(list.map((i) => rows[i]), index, { split, offsets: offsets && list.map((i) => offsets[i]) });
     const u8Path = path.join(featsDir, `${split}.mel.u8`);
     const isU8 = fs.existsSync(u8Path);
     const buf = fs.readFileSync(isU8 ? u8Path : path.join(featsDir, `${split}.mel.f16`));
+    const entries = resolveIndexEntries(list.map((i) => rows[i]), index, {
+      split, companion: companion && list.map((i) => companion[i]), melRows: Math.floor(buf.length / (N_MELS * (isU8 ? 1 : 2))),
+    });
     const u16 = isU8 ? null : new Uint16Array(whole(buf));
     list.forEach((i, k) => {
       if (k < skipPerSplit || k >= skipPerSplit + perSplit) return;
@@ -130,12 +177,11 @@ export function summarize(clips, hyps) {
     if (!byS.has(c.split)) byS.set(c.split, [0, 0]);
     const st = byS.get(c.split); st[0] += e; st[1] += c.ref.length;
   });
-  const sp = {};
-  for (const [s, [e, w]] of [...byS.entries()].sort()) sp[s] = Number((100 * e / Math.max(1, w)).toFixed(3));
-  const vals = Object.values(sp);
+  const exact = [...byS.entries()].sort().map(([k, [e, w]]) => [k, 100 * e / Math.max(1, w)]);
+  const round = (x) => Number(x.toFixed(3)); // for display: the macro average uses the exact values
   return {
-    macro_wer_pct: Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(3)),
-    micro_wer_pct: Number((100 * te / Math.max(1, tw)).toFixed(3)),
-    errors: te, words: tw, by_split: sp,
+    macro_wer_pct: round(exact.reduce((a, [, x]) => a + x, 0) / exact.length),
+    micro_wer_pct: round(100 * te / Math.max(1, tw)),
+    errors: te, words: tw, by_split: Object.fromEntries(exact.map(([k, x]) => [k, round(x)])),
   };
 }

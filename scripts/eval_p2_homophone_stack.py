@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from eval_common import attach_row_offsets, read_jsonl, rounded, row_cluster
 from eval_fr_error_diag import align_words, fr_phonetic_key
 from tiny_eco.homophone_fr import (
     BOS_ID,
@@ -39,8 +40,10 @@ from tiny_eco.homophone_fr import (
     PAD_ID,
     ClozeHomophoneBiGRU,
     HomophoneVocab,
+    check_same_tables,
     load_int8_binary,
 )
+from tiny_eco.text_fr import acoustic_to_lexical
 
 
 def word_edits(ref: list[str], hyp: list[str]) -> int:
@@ -293,33 +296,8 @@ class BiGRUScorer:
         return out
 
 
-def canonical_cluster_key(split: str, speaker_id: str | None, clip_id: str) -> str:
-    """Canonical speaker/document cluster key preventing cross-fold leakage.
-
-    Crucially, VibraVox clean and noisy dev splits share the exact same speakers
-    (`id = <speaker_hash>_<utt_id>`); omitting the split prefix guarantees both clean
-    and noisy recordings of a speaker land in the same fold and bootstrap cluster.
-    """
-    cid = str(clip_id)
-    if speaker_id:
-        return f"{split}:spk:{speaker_id}"
-    if split.startswith("vibravox_"):
-        spk = cid.rsplit("_", 1)[0] if "_" in cid else cid
-        return f"vibravox_shared_spk:{spk}"
-    if split.startswith("mls"):
-        spk = cid.split("_", 1)[0] if "_" in cid else cid
-        return f"mls_spk:{spk}"
-    if split.startswith("voxpopuli"):
-        sess = cid.split("_", 1)[0] if "_" in cid else cid
-        return f"vox_sess:{sess}"
-    if split.startswith("fleurs"):
-        return f"fleurs_sent:{cid}"
-    return f"{split}:clip:{cid}"
-
-
-def assign_fold(split: str, speaker_id: str | None, clip_id: str, n_folds: int = 5) -> int:
-    key = canonical_cluster_key(split, speaker_id, clip_id)
-    return int(hashlib.sha256(key.encode("utf-8")).hexdigest()[:8], 16) % n_folds
+def assign_fold(rec: dict, n_folds: int = 5) -> int:
+    return int(hashlib.sha256(row_cluster(rec).encode("utf-8")).hexdigest()[:8], 16) % n_folds
 
 
 def compute_wer_stats(rows: list[dict], hyps: list[str]) -> dict:
@@ -334,9 +312,9 @@ def compute_wer_stats(rows: list[dict], hyps: list[str]) -> dict:
         by_split[r["split"]][1] += w
         tot_e += e
         tot_w += w
-    sp_wer = {sp: round(100.0 * e / max(1, w), 3) for sp, (e, w) in sorted(by_split.items())}
-    macro = round(sum(sp_wer.values()) / max(1, len(sp_wer)), 3)
-    micro = round(100.0 * tot_e / max(1, tot_w), 3)
+    sp_wer = {sp: 100.0 * e / max(1, w) for sp, (e, w) in sorted(by_split.items())}  # exact: rounded in the report only
+    macro = sum(sp_wer.values()) / max(1, len(sp_wer))
+    micro = 100.0 * tot_e / max(1, tot_w)
     return {"macro_wer_pct": macro, "micro_wer_pct": micro, "errors": tot_e, "words": tot_w, "by_split": sp_wer}
 
 
@@ -354,10 +332,10 @@ def homophone_error_pp(rows: list[dict], hyps: list[str]) -> dict:
         by_split[r["split"]][1] += len(ref_w)
         tot_h += hc
         tot_w += len(ref_w)
-    sp_pp = {sp: round(100.0 * h / max(1, w), 3) for sp, (h, w) in sorted(by_split.items())}
+    sp_pp = {sp: 100.0 * h / max(1, w) for sp, (h, w) in sorted(by_split.items())}
     return {
-        "macro_hom_pp": round(sum(sp_pp.values()) / max(1, len(sp_pp)), 3),
-        "micro_hom_pp": round(100.0 * tot_h / max(1, tot_w), 3),
+        "macro_hom_pp": sum(sp_pp.values()) / max(1, len(sp_pp)),
+        "micro_hom_pp": 100.0 * tot_h / max(1, tot_w),
         "hom_errors": tot_h,
         "by_split": sp_pp,
     }
@@ -367,8 +345,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--nbest", type=Path, required=True, help="p2_nbest8_972.jsonl")
     ap.add_argument("--bigru", type=Path, default=Path("runs/v2_p2_homophone_bigru/homophone_bigru.int8.bin"))
-    ap.add_argument("--vocab", type=Path, default=Path("runs/v2_p2_homophone_bigru/homophone_vocab.json.gz"))
-    ap.add_argument("--words", type=Path, default=Path("runs/s2_200h_lm/words.tsv.gz"))
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--bigru-lexicon", type=Path, help="word list shipped with the product (e.g. ge25.tsv.gz): same vocabulary as the browser")
+    src.add_argument("--vocab", type=Path, help="training vocabulary (homophone_vocab.json.gz)")
+    ap.add_argument("--feats", type=Path, default=Path("feats/s2_fr"), help="folder of the split indexes, to verify clip identities")
+    ap.add_argument("--companion", type=Path, help="per-clip JSONL with the row_offset of an older N-best (same rows, same order)")
     ap.add_argument("--system", default="head2_c0_10m", help="Base system key inside p2_nbest8_972.jsonl")
     ap.add_argument("--out", type=Path, default=Path("reports/v2_phase2/p2_homophone_stack.json"))
     ap.add_argument("--per-clip-out", type=Path, required=True)
@@ -376,13 +357,15 @@ def main() -> None:
     args = ap.parse_args()
 
     t0 = time.time()
-    vocab = HomophoneVocab.load_vocab(args.vocab) if args.vocab.is_file() else HomophoneVocab.from_words_tsv(args.words)
-    model, _, _, hdr = load_int8_binary(args.bigru)
+    model, bin_words, bin_suffixes, _ = load_int8_binary(args.bigru)
+    vocab = HomophoneVocab.load_vocab(args.vocab) if args.vocab else HomophoneVocab.from_deployed(bin_words, bin_suffixes, args.bigru_lexicon)
+    check_same_tables(vocab, bin_words, bin_suffixes)
     scorer = BiGRUScorer(model, vocab, torch.device(args.device))
 
-    rows = [json.loads(ln) for ln in args.nbest.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    cluster_keys = [canonical_cluster_key(r["split"], r.get("speaker_id"), str(r["id"])) for r in rows]
-    folds = [assign_fold(r["split"], r.get("speaker_id"), str(r["id"]), 5) for r in rows]
+    rows = attach_row_offsets(read_jsonl(args.nbest), args.feats, to_lexical=acoustic_to_lexical,
+                              companion=read_jsonl(args.companion) if args.companion else None)
+    cluster_keys = [row_cluster(r) for r in rows]
+    folds = [assign_fold(r) for r in rows]
     cluster_summary = {
         "total_unique_clusters": len(set(cluster_keys)),
         "by_split": {},
@@ -634,12 +617,12 @@ def main() -> None:
     # Oracle@8 micro gap recovery (strict beam_top1 -> nbest8_beam_rerank_oof vs beam_top1 -> oracle8)
     o8_gap_micro = wer_summary["beam_top1"]["micro_wer_pct"] - wer_summary["oracle8"]["micro_wer_pct"]
     beam_rr_gain_micro = wer_summary["beam_top1"]["micro_wer_pct"] - wer_summary["nbest8_beam_rerank_oof"]["micro_wer_pct"]
-    o8_recovery_pct = round(100.0 * beam_rr_gain_micro / max(1e-9, o8_gap_micro), 2)
+    o8_recovery_pct = 100.0 * beam_rr_gain_micro / max(1e-9, o8_gap_micro)
 
     # Also compute gap recovery from base_final -> full_stack vs base_final -> oracle8
-    hom_removed_macro_pp = round(hom_summary["base_final"]["macro_hom_pp"] - hom_summary["full_stack_oof"]["macro_hom_pp"], 3)
-    wer_gain_macro_pp = round(wer_summary["base_final"]["macro_wer_pct"] - wer_summary["full_stack_oof"]["macro_wer_pct"], 3)
-    wer_gain_micro_pp = round(wer_summary["base_final"]["micro_wer_pct"] - wer_summary["full_stack_oof"]["micro_wer_pct"], 3)
+    hom_removed_macro_pp = hom_summary["base_final"]["macro_hom_pp"] - hom_summary["full_stack_oof"]["macro_hom_pp"]
+    wer_gain_macro_pp = wer_summary["base_final"]["macro_wer_pct"] - wer_summary["full_stack_oof"]["macro_wer_pct"]
+    wer_gain_micro_pp = wer_summary["base_final"]["micro_wer_pct"] - wer_summary["full_stack_oof"]["micro_wer_pct"]
 
     # Custom domain-term protection unit check
     prot_sent = ["le", "système", "vibravox", "a", "son", "propre", "capteur", "et", "il", "et", "prêt"]
@@ -653,6 +636,8 @@ def main() -> None:
             rec = {
                 "split": r["split"],
                 "id": r["id"],
+                "row_offset": r["row_offset"],
+                "n_frames": r["n_frames"],
                 "speaker_id": r.get("speaker_id"),
                 "ref_lexical": r["ref_lexical"],
                 "preds": {k: systems_hyps[k][i] for k in systems_hyps},
@@ -660,9 +645,10 @@ def main() -> None:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
     report = {
-        "schema": "tiny-eco-fr-p2-homophone-stack-v2",
+        "schema": "tiny-eco-fr-p2-homophone-stack-v3",
         "base_system": args.system,
         "bigru_bin": str(args.bigru),
+        "vocabulary": str(args.vocab or args.bigru_lexicon),
         "bigru_bytes": args.bigru.stat().st_size,
         "clips": len(rows),
         "cluster_grouping": cluster_summary,
@@ -682,8 +668,9 @@ def main() -> None:
         "wer": wer_summary,
         "homophone_errors": hom_summary,
         "phase2_gates": {
-            "oracle8_micro_gap_pp": round(o8_gap_micro, 3),
-            "nbest8_beam_gain_micro_pp": round(beam_rr_gain_micro, 3),
+            "status": "historical targets, diagnostic only on later phases (never changed after the fact)",
+            "oracle8_micro_gap_pp": o8_gap_micro,
+            "nbest8_beam_gain_micro_pp": beam_rr_gain_micro,
             "oracle8_micro_recovery_pct": o8_recovery_pct,
             "gate_oracle8_recovery_ge_30pct": o8_recovery_pct >= 30.0,
             "homophones_removed_macro_pp": hom_removed_macro_pp,
@@ -697,6 +684,7 @@ def main() -> None:
             "protection_example": {"in": " ".join(prot_sent), "out": " ".join(out_prot), "edits": edits_prot},
         },
     }
+    report = rounded(report)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2, ensure_ascii=False))

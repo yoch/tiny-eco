@@ -2,7 +2,7 @@
 """S2 paired cluster bootstrap (95% CI), rare-word & next-word-after-rare WER analysis.
 
 Implements Cahier des charges Section 5 & Section 7 evaluation rigor:
-  - Paired cluster bootstrap (clustered by speaker_id / recording_id if present, else clip_id)
+  - Paired cluster bootstrap, stratified by domain (rules in scripts/eval_common.py),
     with B=2000 seeded resamples reporting exact delta_pp, 95% CI [low, high], and two-sided p-value.
   - Global micro & macro lexical WER + CER across splits.
   - Rare-word WER and next-word-after-rare WER using optimal Levenshtein word alignment
@@ -15,14 +15,15 @@ import argparse
 import gzip
 import json
 import sys
-from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
 
+from eval_common import StratifiedBootstrap, rounded, row_cluster
 from tiny_eco.scoring_fr import edit_counts
 
 
@@ -128,98 +129,49 @@ def rare_and_next_word_stats(
     }
 
 
-def canonical_cluster_key(split: str, speaker_id: str | None, clip_id: str, row_offset: int | None = None) -> str:
-    """Canonical speaker/document cluster key aligning clean/noisy VibraVox speakers across splits."""
-    cid = str(clip_id)
-    if speaker_id:
-        return f"{split}:spk:{speaker_id}"
-    if split.startswith("vibravox_"):
-        spk = cid.rsplit("_", 1)[0] if "_" in cid else cid
-        return f"vibravox_shared_spk:{spk}"
-    if split.startswith("mls"):
-        spk = cid.split("_", 1)[0] if "_" in cid else cid
-        return f"mls_spk:{spk}"
-    if split.startswith("voxpopuli"):
-        sess = cid.split("_", 1)[0] if "_" in cid else cid
-        return f"vox_sess:{sess}"
-    if split.startswith("fleurs"):
-        return f"fleurs_sent:{cid}"
-    return f"{split}:off_{row_offset}" if row_offset is not None else f"{split}:clip:{cid}"
-
-
-def paired_cluster_bootstrap(
-    records: list[dict],
-    sys_a: str,
-    sys_b: str,
-    *,
-    n_resamples: int = 2000,
-    seed: int = 42,
-) -> dict:
-    """Compute paired cluster bootstrap 95% CI for micro WER(sys_b) - WER(sys_a) in percentage points.
-
-    Negative delta_pp means `sys_b` improves (reduces WER) over `sys_a`.
-    Groups clips by canonical speaker/session/sentence cluster (merging VibraVox clean & noisy speakers).
-    """
-    clusters: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])  # [err_a, err_b, words]
+def _scored(records: list[dict], *systems: str) -> tuple[list[dict], list[int], list[list[int]]]:
+    """Records with a non-empty reference, their word counts and the error counts of every system."""
+    kept, words, errs = [], [], [[] for _ in systems]
     for idx, rec in enumerate(records):
         preds = rec.get("preds")
-        if not isinstance(preds, dict) or sys_a not in preds or sys_b not in preds:
-            raise KeyError(
-                f"Record {idx} (id={rec.get('id')!r}) missing required comparison key(s): "
-                f"need {sys_a!r} and {sys_b!r}, got {sorted(preds) if isinstance(preds, dict) else type(preds).__name__}"
-            )
+        missing = [s for s in systems if not isinstance(preds, dict) or s not in preds]
+        if missing:
+            raise KeyError(f"Record {idx} (id={rec.get('id')!r}) has no prediction for {missing}")
         ref = (rec.get("ref_lexical") or "").split()
         if not ref:
             continue
-        ha = (preds[sys_a] or "").split()
-        hb = (preds[sys_b] or "").split()
-        ea = edit_counts(ref, ha).errors
-        eb = edit_counts(ref, hb).errors
-        key = canonical_cluster_key(str(rec.get("split", "")), rec.get("speaker_id"), str(rec.get("id", "")), rec.get("row_offset"))
-        c = clusters[key]
-        c[0] += ea
-        c[1] += eb
-        c[2] += len(ref)
-
-    if not clusters:
+        kept.append(rec)
+        words.append(len(ref))
+        for e, s in zip(errs, systems):
+            e.append(edit_counts(ref, (preds[s] or "").split()).errors)
+    if not kept:
         raise ValueError("No valid records for paired bootstrap")
+    return kept, words, errs
 
-    arr = np.array(list(clusters.values()), dtype=np.float64)  # (C, 3)
-    tot_a, tot_b, tot_w = arr.sum(axis=0)
-    wer_a = 100.0 * tot_a / tot_w
-    wer_b = 100.0 * tot_b / tot_w
-    obs_delta = wer_b - wer_a
 
-    rng = np.random.default_rng(seed)
-    c_count = len(arr)
-    idx = rng.integers(0, c_count, size=(n_resamples, c_count))
-    sampled = arr[idx].sum(axis=1)  # (B, 3)
-    deltas = 100.0 * (sampled[:, 1] - sampled[:, 0]) / np.maximum(sampled[:, 2], 1.0)
-    lo, hi = np.percentile(deltas, [2.5, 97.5])
-    # Two-sided sign-flip / percentile p-value against H0: delta == 0
-    p_le = float(np.mean(deltas <= 0.0))
-    p_ge = float(np.mean(deltas >= 0.0))
-    p_two_sided = min(1.0, 2.0 * min(p_le, p_ge))
+def paired_bootstrap(records: list[dict], sys_a: str, sys_b: str, *, n_resamples: int = 2000, seed: int = 42) -> dict:
+    """Unrounded macro, micro and per-domain comparison (`eval_common.StratifiedBootstrap`)."""
+    kept, words, (ea, eb) = _scored(records, sys_a, sys_b)
+    boot = StratifiedBootstrap(kept, words, n_resamples=n_resamples, seed=seed)
+    return {"sys_a": sys_a, "sys_b": sys_b, **boot.compare(ea, eb), "bootstrap": boot.describe()}
 
+
+def paired_cluster_bootstrap(records: list[dict], sys_a: str, sys_b: str, *, n_resamples: int = 2000, seed: int = 42) -> dict:
+    """Micro WER(sys_b) - WER(sys_a) with its 95% interval. A negative delta_pp means `sys_b` is better."""
+    full = paired_bootstrap(records, sys_a, sys_b, n_resamples=n_resamples, seed=seed)
+    m = full["micro"]
+    lo, hi = m["ci95_pp"]
     return {
-        "sys_a": sys_a,
-        "sys_b": sys_b,
-        "wer_a_pct": round(float(wer_a), 3),
-        "wer_b_pct": round(float(wer_b), 3),
-        "delta_pp": round(float(obs_delta), 3),
-        "ci95_low_pp": round(float(lo), 3),
-        "ci95_high_pp": round(float(hi), 3),
-        "two_sided_p": round(float(p_two_sided), 4),
+        "sys_a": sys_a, "sys_b": sys_b,
+        "wer_a_pct": round(m["wer_a_pct"], 3), "wer_b_pct": round(m["wer_b_pct"], 3), "delta_pp": round(m["delta_pp"], 3),
+        "ci95_low_pp": round(lo, 3), "ci95_high_pp": round(hi, 3), "two_sided_p": round(m["two_sided_p"], 4),
         "significant_95": bool(lo > 0.0 or hi < 0.0),
-        "clusters": c_count,
-        "clips": len(records),
-        "words": int(tot_w),
-        "resamples": n_resamples,
-        "seed": seed,
+        "clusters": full["bootstrap"]["clusters"], "clips": len(records), "words": full["words"],
+        "resamples": n_resamples, "seed": seed,
     }
 
 
-def paired_macro_cluster_bootstrap(
+def unstratified_macro_bootstrap(
     records: list[dict],
     sys_a: str,
     sys_b: str,
@@ -227,29 +179,19 @@ def paired_macro_cluster_bootstrap(
     n_resamples: int = 2000,
     seed: int = 42,
 ) -> dict:
-    """Paired cluster bootstrap 95% CI for MACRO WER(sys_b) - MACRO WER(sys_a) across all splits.
+    """Former macro bootstrap, kept only to compare with results published before the stratified one.
 
-    Each canonical cluster (e.g. a shared VibraVox clean+noisy speaker) carries its per-split
-    (err_a, err_b, words) vector so clean & noisy recordings of the same speaker are ALWAYS
-    resampled together.
+    All clusters are drawn together, so a small domain (MLS: 3 speakers) is absent from some replicates and those
+    average fewer domains than the reported WER.
     """
     splits = sorted({str(r["split"]) for r in records})
     sp_idx = {s: i for i, s in enumerate(splits)}
     S = len(splits)
+    kept, words, (errs_a, errs_b) = _scored(records, sys_a, sys_b)
     clusters: dict[str, np.ndarray] = {}
-    for rec in records:
-        ref = (rec.get("ref_lexical") or "").split()
-        if not ref:
-            continue
-        ea = edit_counts(ref, (rec["preds"][sys_a] or "").split()).errors
-        eb = edit_counts(ref, (rec["preds"][sys_b] or "").split()).errors
-        key = canonical_cluster_key(str(rec.get("split", "")), rec.get("speaker_id"), str(rec.get("id", "")), rec.get("row_offset"))
-        if key not in clusters:
-            clusters[key] = np.zeros((S, 3), dtype=np.float64)
-        si = sp_idx[str(rec["split"])]
-        clusters[key][si, 0] += ea
-        clusters[key][si, 1] += eb
-        clusters[key][si, 2] += len(ref)
+    for rec, w, ea, eb in zip(kept, words, errs_a, errs_b):
+        row = clusters.setdefault(row_cluster(rec), np.zeros((S, 3), dtype=np.float64))
+        row[sp_idx[str(rec["split"])]] += (ea, eb, w)
 
     arr = np.stack(list(clusters.values()), axis=0)  # (C, S, 3)
     tot = arr.sum(axis=0)  # (S, 3)
@@ -334,14 +276,9 @@ def main():
         a, _, b = pair.partition(":")
         if not a or not b:
             raise SystemExit(f"Invalid --compare pair {pair!r}; expected SYS_A:SYS_B")
-        comparisons[pair] = {
-            "overall_macro": paired_macro_cluster_bootstrap(records, a, b, n_resamples=args.resamples, seed=args.seed),
-            "overall_micro": paired_cluster_bootstrap(records, a, b, n_resamples=args.resamples, seed=args.seed),
-            "by_split": {
-                sp: paired_cluster_bootstrap([r for r in records if r["split"] == sp], a, b, n_resamples=args.resamples, seed=args.seed)
-                for sp in splits
-            },
-        }
+        full = paired_bootstrap(records, a, b, n_resamples=args.resamples, seed=args.seed)
+        former = unstratified_macro_bootstrap(records, a, b, n_resamples=args.resamples, seed=args.seed)
+        comparisons[pair] = {**rounded(full), "former_unstratified_macro": former}
 
     rare_report = None
     if args.words is not None:
