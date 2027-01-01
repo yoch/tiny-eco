@@ -1,0 +1,32 @@
+{
+ "schema": "tiny-eco-fr-audit-lot-d-v1",
+ "clips": 972,
+ "nbest": "p3_mvq_20k_nbest.jsonl",
+ "modes": {
+  "D0_before": {
+   "ms": 38096.9,
+   "speedup": 1.0,
+   "texts_different_from_before": 0
+  },
+  "D1_js": {
+   "ms": 18937.1,
+   "speedup": 2.01,
+   "texts_different_from_before": 0
+  },
+  "D1_D2_js_trie": {
+   "ms": 11575.4,
+   "speedup": 3.29,
+   "texts_different_from_before": 0
+  },
+  "D1_D2_D3_wasm_trie": {
+   "ms": 2568.8,
+   "speedup": 14.83,
+   "texts_different_from_before": 0
+  },
+  "wasm_trie_nbest4": {
+   "ms": 1643.1,
+   "speedup": 23.19,
+   "texts_different_from_before": 104
+  }
+ }
+}

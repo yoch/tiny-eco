@@ -160,6 +160,68 @@ if [ -f "$BEAM_SRC" ]; then
   echo "Built $BEAM_OUT ($(wc -c < "$BEAM_OUT" | tr -d ' ') bytes)"
 fi
 
+# Build WASM SIMD128 Cloze Homophone Bi-GRU kernel (GRU trie step + ctx MLP + 128-anchor scoring)
+BIGRU_SRC="$ROOT/js/homophone_bigru.c"
+BIGRU_OUT="$OUT_DIR/homophone_bigru.wasm"
+if [ -f "$BIGRU_SRC" ]; then
+  BIGRU_EXPORTS=(
+    abi_version
+    wasm_alloc
+    wasm_heap_bytes
+    init_model
+    ptr_fwd_wih0
+    ptr_fwd_whh0
+    ptr_fwd_bih0
+    ptr_fwd_bhh0
+    ptr_fwd_wih1
+    ptr_fwd_whh1
+    ptr_fwd_bih1
+    ptr_fwd_bhh1
+    ptr_bwd_wih0
+    ptr_bwd_whh0
+    ptr_bwd_bih0
+    ptr_bwd_bhh0
+    ptr_bwd_wih1
+    ptr_bwd_whh1
+    ptr_bwd_bih1
+    ptr_bwd_bhh1
+    ptr_fc1_w
+    ptr_fc1_b
+    ptr_fc2_w
+    ptr_fc2_b
+    ptr_anc_w
+    ptr_anc_b
+    ptr_x
+    ptr_f_slots
+    ptr_b_slots
+    ptr_own_vec
+    ptr_own_bias
+    ptr_q_out
+    get_max_nodes
+    get_max_len
+    trie_step
+    ctx_and_anchors
+  )
+  BIGRU_LD_ARGS=()
+  for fn in "${BIGRU_EXPORTS[@]}"; do
+    BIGRU_LD_ARGS+=("--export=$fn")
+  done
+  "$CLANG" \
+    --target=wasm32 \
+    -msimd128 \
+    -O3 \
+    -ffp-contract=off \
+    -fno-fast-math \
+    -c "$BIGRU_SRC" -o "$TMP_DIR/homophone_bigru.o"
+  "$WASM_LD" \
+    --no-entry \
+    --export-memory \
+    --strip-all \
+    "${BIGRU_LD_ARGS[@]}" \
+    "$TMP_DIR/homophone_bigru.o" -o "$BIGRU_OUT"
+  echo "Built $BIGRU_OUT ($(wc -c < "$BIGRU_OUT" | tr -d ' ') bytes)"
+fi
+
 CLANG_VER="$("$CLANG" --version | head -n 1)"
 LD_VER="$("$WASM_LD" --version | head -n 1)"
 

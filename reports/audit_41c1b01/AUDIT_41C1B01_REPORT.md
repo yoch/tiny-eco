@@ -1,11 +1,15 @@
 # Audit externe `41c1b01` — Rapport Avant/Après & Porte Phase 5
 
-*Date : 2026-12-31 · Référence auditée : `41c1b01` (`fr/sprint-0`) · Correctifs isolés dans la branche/worktree dédiée `fr/audit-41c1b01` (`/Users/yoch/dev/tiny-eco-audit-fix`).*
+*Date : 2026-12-31, mis à jour le 2027-01-01 (Lots B à E, section 2 bis) · Référence auditée : `41c1b01` (`fr/sprint-0`) · Correctifs isolés dans la branche/worktree dédiée `fr/audit-41c1b01` (`/Users/yoch/dev/tiny-eco-audit-fix`).*
 *Continuité Phase 4 respectée à 100 % : aucun run actif, checkpoint, manifeste, cache ou script Colab n'a été arrêté, redémarré ni modifié.*
+
+> **Correction du 2027-01-01.** Les évaluateurs JS de cet audit retrouvaient les clips par `id`. Or les ids FLEURS sont des ids de *phrase* (200 clips, 107 ids) : **129 clips FLEURS sur 200 étaient évalués sur l'enregistrement d'un autre locuteur**. Le balayage `C0`, la perte INT8 et l'étude de phase publiés le 31/12 étaient donc faux ; ils sont recalculés ci-dessous. Les évaluations Python (Phase 2/3, point 3, `MBR@8`) ne sont pas touchées.
 
 ---
 
 ## 1. État immédiat des risques pour les runs Phase 4 actifs (Colab L4)
+
+*Relevé du 31/12, avant la déconnexion de la L4. Depuis : `p4_d192_ff35_60k_s42` est arrêté avec un checkpoint sûr au pas `24 000` (17,21 % macro greedy) et `p4_d160_60k_s42` n'a pas démarré. La reprise doit utiliser le `train_encoder.py` durci (`9ae0a05`).*
 
 ### Relevé exact de provenance (lecture seule sur Colab L4)
 - **Code Colab vs `41c1b01` :**
@@ -61,7 +65,7 @@
 | | | **`full_stack_oof` macro / micro** | `15,726 %` / `17,445 %` | **`15,762 %` / `17,406 %`** | `+0,036` / **`−0,039 pp`** |
 | | | Récupération `Oracle@8` micro *(porte ≥ 30 %)* | `34,86 %` | **`32,93 %`** *(PASS)* | `−1,93 pp` |
 
-- **Conclusion Point 3 :** l'anomalie était bien réelle (`~5,8–6,0 %` des clips), son impact net est faible (`+0,03 pp` macro, `−0,04 pp` micro) et **toutes les portes Phase 2/3 restent validées** (`MVQ-KD` bat toujours `PCA-u8` : `15,735 %` vs `15,762 %` macro et `17,310 %` vs `17,406 %` micro).
+- **Conclusion Point 3 :** l'anomalie était bien réelle (`~5,8–6,0 %` des clips), son impact net est faible (`+0,03 pp` macro, `−0,04 pp` micro) et **toutes les portes Phase 2/3 restent validées avec ce découpage** *(ce n'est plus vrai pour Oracle@8 avec les clusters canoniques, voir Lot B)* (`MVQ-KD` bat toujours `PCA-u8` : `15,735 %` vs `15,762 %` macro et `17,310 %` vs `17,406 %` micro).
 
 ### Point 4 — Vrai produit pure-CTC INT8 (`worker.js`, `eco.js`, `live.js`, `tiny-eco.mjs`, `homophone_bigru.mjs`, `fetch_assets.sh`)
 - **Bugs corrigés :**
@@ -79,34 +83,100 @@
    - `p3_mvq_20k` : `beam_top1 17,288 %` → `mbr8_oof 17,311 %` (`+0,023 pp` macro, `+0,004 pp` micro).
    - `p3_u8_20k` : `beam_top1 17,171 %` → `mbr8_oof 17,166 %` (`−0,005 pp` macro, `−0,004 pp` micro).
    - **Verdict :** neutre/négatif (`~0,00 pp`), nettement dominé par le reranking + passage homophones Bi-GRU (`−1,13 pp`).
-2. **Balayage `C0` (`10 / 8,8 / 7 / 5 Mo`) sur logits INT8 gelés (`p3_mvq_20k`, `972` clips, même chaîne complète) :**
+2. **Balayage `C0` sur logits INT8 gelés (972 clips, chiffres corrigés) :**
 
-| Table `C0` | Taille exacte | `beam + C0` macro / micro | **Chaîne complète INT8 + Bi-GRU** macro / micro | `RTFx` 1t WASM complet |
-|---|---:|---:|---:|---:|
-| **`10,0 Mo`** | `10 000 Ko` | `17,085 %` / `18,262 %` | `16,064 %` / `17,624 %` | `69,2×` |
-| **`8,8 Mo`** *(optimal)* | **`8 800 Ko`** | **`17,056 %` / `18,258 %`** | **`16,033 %` / `17,633 %`** | **`69,4×`** |
-| `7,0 Mo` | `7 000 Ko` | `17,089 %` / `18,293 %` | `16,200 %` / `17,764 %` | `69,1×` |
-| `5,0 Mo` | `5 000 Ko` | `17,104 %` / `18,314 %` | `16,217 %` / `17,808 %` | `69,2×` |
+| Table `C0` | `beam + C0` macro / micro | **Chaîne complète INT8 + Bi-GRU** macro / micro | Erreurs |
+|---|---:|---:|---:|
+| `10,0 Mo` | `16,915 %` / `18,057 %` | `15,893 %` / `17,419 %` | `3 987` |
+| **`8,8 Mo`** | `16,882 %` / `18,048 %` | **`15,877 %` / `17,445 %`** | `3 993` |
+| `7,0 Mo` | `16,919 %` / `18,087 %` | `16,018 %` / `17,546 %` | `4 016` |
+| `5,0 Mo` | `16,933 %` / `18,109 %` | `16,018 %` / `17,567 %` | `4 021` |
 
-   - **Verdict :** **`C0 8,8 Mo`** gagne `1,20 Mo` avec **0 perte (`−0,031 pp` macro, `+0,009 pp` micro)**, libérant exactement la marge nécessaire pour `d=192 ff=3.5` (`14,07 Mo`) + Bi-GRU multifonction (`≤ 1 Mo`) sous le plafond `25,0 Mo`. La perte INT8 mesurée vs FP16 est de **`+0,219 pp` macro / `+0,245 pp` micro** (dans la porte `≤ 0,30 pp`).
-3. **Sensibilité de phase `40/80 ms` (`0..70 ms` sur `180` clips stratifiés 6 domaines, logits INT8) :**
-   - `0 ms` (`p40=0`): `17,030 %` (`0 %` churn) · `40 ms` (`p40=0`): `17,035 %` (`+0,005 pp`, `6,98 %` churn)
-   - `20 ms` (`p40=2`): **`16,854 %` (`−0,176 pp` macro / `−0,343 pp` micro)** · `60 ms` (`p40=2`): `16,989 %` (`−0,041 pp`)
-   - `10 ms` (`p40=1`): `17,424 %` (`+0,394 pp`) · **`50 ms` (`p40=1`): `17,779 %` (`+0,749 pp` macro / `+0,872 pp` micro, `10,08 %` churn)**
-   - **Explication structurelle :** `augment.edges()` coupe/padde le début par multiples stricts de `8` trames (`80 ms`) pour garder l'alignement enseignant, créant une sensibilité périodique modulo `40 ms` (`p40=1` pire, `p40=2` meilleur).
+3. **Sensibilité de phase :** la conclusion du 31/12 (« sensibilité périodique modulo 40 ms » due à `augment.edges()`) est **retirée** ; voir Lot E. `frozen_phase_40_80ms.json` ne contient que des WER nuls et ne doit pas être utilisé.
+
+---
+
+## 2 bis. Lots B à E
+
+### Lot B — Réconciliation des mesures (972 clips, 22 889 mots, poids gelés `0,0 / 0,5 / 0,3 / 2,5`)
+
+| Chaîne | Lexique du Bi-GRU | Macro / micro | Erreurs |
+|---|---|---:|---:|
+| FP16 Python, poids calibrés hors pli (clusters canoniques) | lexical | `15,705 %` / `17,414 %` | `3 986` |
+| FP16 Python, poids gelés | lexical | `15,589 %` / `17,235 %` | `3 945` |
+| FP16 JS complet | lexical | `15,589 %` / `17,235 %` | `3 945` |
+| FP16 JS complet | acoustique (`words.tsv.gz`, livré) | `15,794 %` / `17,393 %` | `3 981` |
+| INT8 JS complet | acoustique (livré) | `15,893 %` / `17,419 %` | `3 987` |
+| INT8 JS complet | lexical | `15,698 %` / `17,323 %` | `3 965` |
+
+- **Plus aucun écart inexpliqué :** Python et JS donnent le même total d'erreurs à lexique égal. Les poids gelés ont été choisis sur ces mêmes clips : le chiffre non biaisé reste le hors pli (`15,705 %`).
+- **Perte INT8 corrigée : `+0,099 pp` macro** (IC95 `−0,066 ; +0,276`), `+0,026 pp` micro. L'ancien `+0,219 / +0,245 pp` est caduc : il reposait sur les mauvais enregistrements FLEURS.
+- **Porte Oracle@8 non tenue :** avec les clusters canoniques, la récupération micro est de **`28,05 %`** en FP16 et `28,66 %` en INT8, sous le seuil de `30 %` (`32,19 %` avant regroupement).
+- **Porte homophones Phase 2 (`≥ 0,75 pp`) non tenue sur Phase 3 :** `0,598 pp` retirés en FP16, l'acoustique MVQ-KD ayant déjà réduit les homophones de `4,83` à `3,97 pp`.
+
+**Bug produit : le Bi-GRU lexical reçoit la liste acoustique.** `words.tsv.gz` sépare `c'` et `est` ; `c'est`, `d'un`, `qu'il`, `l'a` n'y ont aucun compte, sont notés hors vocabulaire et sortent des classes d'homophones. Corrections mesurées en INT8 (macro / micro) :
+
+| Lexique fourni au Bi-GRU | Poids ajouté | `C0 10 Mo` | `C0 8,8 Mo` |
+|---|---:|---:|---:|
+| `words.tsv.gz` (actuel) | 0 | `15,893` / `17,419` | `15,877` / `17,445` |
+| Lexical complet | `1 496 Ko` | `15,698` / `17,323` | `15,704` / `17,362` |
+| **Lexical, ≥ 25 occurrences** | **`196 Ko`** | **`15,675` / `17,310`** | **`15,671` / `17,345`** |
+| Actuel + formes élidées, ≥ 5 occurrences | `44 Ko` | `15,769` / `17,305` | `15,766` / `17,331` |
+
+Gain du lexique lexical complet : `−0,196 pp` macro (IC95 `−0,347 ; −0,067`). **Plan de correction proposé, non appliqué :**
+1. Livrer la liste « ≥ 25 occurrences » et la déclarer dans la carte (`homophone_bigru.lexicon` : fichier, taille, SHA-256) ; la charger dans `js/tiny-eco.mjs` et `web/public/worker.js` à la place de `words.tsv.gz`.
+2. Faire écrire le bloc `homophone_bigru` par `train/export.py`. **Aujourd'hui il ne l'écrit pas** : un bundle exporté n'active pas le Bi-GRU, et sans poids déclarés le produit utilise `0,6 / 0,2 / 0,6 / 1,5` au lieu des poids gelés.
+3. Budget estimé pour `d=192` INT8 + `C0 8,8 Mo` + ce lexique : environ `24,3 Mo` sur `25`.
+4. Cette liste vient du même corpus que le Bi-GRU prototype (Wikipédia CC-BY-SA compris) : à régénérer avec le corpus permissif prévu en Phase 5.
+
+### Lot C — Qualification de `C0` (bootstrap groupé, 366 clusters, `B = 2000`)
+
+| Comparé à `10,0 Mo` | Δ macro (IC95) | Δ micro (IC95) | Pire domaine | Mots perdus / gagnés | dont < 200 occurrences | Porte |
+|---|---|---|---|---:|---:|---|
+| **`8,8 Mo`** | `−0,016` (`−0,093 ; +0,041`) | `+0,026` (`−0,041 ; +0,082`) | FLEURS `+0,109` | `25 / 27` | `1 / 5` | **PASS** |
+| `7,0 Mo` | `+0,125` (`+0,015 ; +0,248`) | `+0,127` (`+0,054 ; +0,232`) | FLEURS `+0,283` | `53 / 40` | `11 / 7` | **FAIL** |
+
+- Porte : borne haute IC95 macro `≤ 0,20 pp` et aucun domaine `> 0,50 pp`. Verdicts identiques avec le lexique corrigé (bornes hautes `+0,038` et `+0,229 pp`).
+- Noms propres (relevés à la main, références sans majuscules) : `8,8 Mo` perd `galapagos` ; `7,0 Mo` perd `galapagos` et `dolez`. WER des mots rares : `73,8 %` (`10 Mo`), `74,2 %` (`8,8` et `7,0 Mo`), soit une erreur d'écart sur 260 mots.
+- Recalibrer les poids par table n'apporte rien : hors pli `15,748 / 15,727 / 15,915 %` contre `15,698 / 15,704 / 15,813 %` en poids gelés (`10 / 8,8 / 7 Mo`, lexique lexical). **Garder les poids gelés.**
+- Limite : MLS dev n'a que 3 locuteurs, son intervalle par domaine n'est pas fiable.
+
+### Lot D — Bi-GRU (972 clips, temps de la passe Bi-GRU seule)
+
+| Version | Temps | Gain | Textes différents |
+|---|---:|---:|---:|
+| Avant | `38 097 ms` | `×1` | — |
+| D1 (JS, caches et matrice d'ancres) | `18 937 ms` | `×2,0` | `0` |
+| D1 + D2 (tries préfixes / suffixes) | `11 575 ms` | `×3,3` | `0` |
+| **D1 + D2 + D3 (WASM SIMD)** | **`2 569 ms`** | **`×14,8`** | **`0`** |
+| Idem, 4 candidats au lieu de 8 | `1 643 ms` | `×23,2` | `104` |
+
+- Chaîne complète INT8 depuis Mel : **`99,4×`** temps réel en 1 thread (`69,4×` avant). Garder 8 candidats.
+- Chrome 159 réel : `bigruWasmActive = true`, `82–88×` PCM vers texte, `0` requête externe, `0` erreur console ; **4/4 sorties identiques à Node**.
+
+### Lot E — Décalage initial `0..150 ms`
+Protocole : 16 décalages, FP16 et INT8, greedy et chaîne complète, silence numérique et fond acoustique, sur 180 clips stratifiés ; puis extension à 286 **nouveaux** clips (fond acoustique) ; 63 WAV (3 réels, 60 synthétiques) pour comparer onde et Mel. Intervalles groupés, corrigés pour les 15 décalages.
+
+- **Aucun effet systématique sur le WER.** Sur les 466 clips, aucun décalage n'est significatif ; la chaîne complète INT8 varie de `−0,27` à `+0,31 pp`, moyenne `−0,02 pp`.
+- **Le signal des 180 premiers clips ne s'est pas confirmé :** en greedy INT8, `30` et `110 ms` y coûtaient `+1,56` et `+1,60 pp` (significatif) ; sur les 286 nouveaux clips, `+0,32` et `+0,24 pp` (non significatif).
+- **La phase change les sorties, pas leur qualité :** en chaîne complète INT8, `2,5 %` des mots changent à `80 ms` (pas interne du modèle), `7 %` à `40 ms`, `8 à 11 %` ailleurs, avec autant de mots corrigés (`3 500`) que dégradés (`3 393`).
+- **Greedy :** tout décalage hors multiple de `80 ms` coûte environ `+0,5 pp` en moyenne, tendance non significative décalage par décalage ; la chaîne complète l'absorbe.
+- **INT8 contre FP16 :** pas de sensibilité propre à INT8 (`−0,04 pp` en chaîne complète). **Silence contre fond :** `≤ 0,07 pp`. **Onde contre Mel :** seules les 2 trames de jonction diffèrent.
+- **Bords :** aucun excès d'erreurs sur les 2 premiers ou 2 derniers mots.
+- **Décision :** ne pas modifier `step=8` dans `augment.edges()` (d'ailleurs inactif dans ce run, `--edges 0.0`) et ne pas ajouter de gigue temporelle sur la base de cette étude.
+- Limite : 3 WAV réels seulement ; le bras onde valide l'équivalence Mel, pas un WER.
 
 ---
 
 ## 3. Suite de tests & données manquantes
 
-- **Tests exécutés sur `fr/audit-41c1b01` :**
-  - Python : **`64 / 64 OK`** (incluant `test_audit_train_resume_and_masks.py` et `test_audit_eval_and_worker.py`).
-  - JS FR : **`24 / 24 PASS`** (incluant `pure_ctc_product.test.mjs`).
-  - Parité upstream : `npm run check` → **`ALL SAME`**.
-  - QA Chrome 159 headless & Node sur bundle pure-CTC INT8 + Bi-GRU : **100 % PASS, parité exacte fichier + live**.
+- **Tests exécutés sur `fr/audit-41c1b01` (2027-01-01) :**
+  - Python : **`64` tests, `0` échec, `1` ignoré** · JS FR : **`28 / 28`, aucun ignoré** (dont la parité WASM du Bi-GRU et l'identité des clips, `audit_common.test.mjs`) · `npm run check` : **`ALL SAME`**.
+  - QA Chrome 159 sur bundle pure-CTC INT8 + Bi-GRU WASM : **PASS**. Le bloc `homophone_bigru` de la carte a été ajouté à la main (voir plan de correction).
+  - `scripts/verify_node_fr.mjs` (S1.3) ne s'applique pas aux cartes pure-CTC : il ouvre le modèle sans contexte, ce que le produit refuse volontairement.
 - **Données encore manquantes avant le Go Phase 5 :**
-  1. Fin des deux runs Phase 4 `60k` sur L4 (`p4_d192_ff35_60k_s42` actuellement à ~22k/60k, puis `p4_d160_60k_s42`).
-  2. Export INT8 (`14,07 Mo`) + qualification complète Node/Chrome (`RTFx`, pic RAM `< 75 MiB`, perte INT8 `≤ 0,30 pp`) + ré-exécution `C0 10 / 8,8 / 7 / 5 Mo` et `MBR@8` directement sur les logits gelés du **`d=192 ff=3.5` `60k`** (ce qui mesurera aussi si le Bi-GRU JS doit passer en WASM pour garder `≥ 50×` sur `d=192`).
+  1. Fin des deux runs Phase 4 `60k` sur L4 (`p4_d192_ff35_60k_s42` à reprendre au pas 24 000, puis `p4_d160_60k_s42`).
+  2. Export INT8 (`14,07 Mo`) + qualification complète Node/Chrome (`RTFx`, pic RAM `< 75 MiB`, perte INT8 `≤ 0,30 pp`) + ré-exécution `C0 10 / 8,8 / 7 / 5 Mo` et `MBR@8` directement sur les logits gelés du **`d=192 ff=3.5` `60k`**.
   3. Recalcul `eval_p2_homophone_stack.py` v2 sur le N-best historique S2 (`p2_nbest8_972.jsonl`, déjà purgé localement après Phase 2 — non bloquant car Phase 3 `p3_mvq_20k` et `p3_u8_20k` ont été recalculés intégralement).
   4. Audit de licence/déduplication avant ingestion Phase 5 (remplacement du Bi-GRU prototype Phase 2 contenant Wikipédia CC-BY-SA par le Bi-GRU multifonction 100 % permissif).
 
@@ -118,4 +188,5 @@
 - **Conditions exactes pour basculer en `GO Phase 5` :**
   1. Laisser terminer proprement `p4_d192_ff35_60k_s42` et `p4_d160_60k_s42` sur la L4 (puis libérer immédiatement la L4).
   2. Fusionner les correctifs vérifiés de `fr/audit-41c1b01` dans `fr/sprint-0` avant toute exécution Phase 5 (garantissant reprise exacte, garde LR, 4 masques KD-only, évaluation OOF sans fuite et worker pure-CTC INT8 complet).
-  3. Qualifier le vrai produit `d=192 ff=3.5` `60k` INT8 (`14,07 Mo`) + `C0 8,8 Mo` + `WasmBeam` + `Bi-GRU` en Node & Chrome (`≤ 25 Mo`, `< 75 MiB` RAM, perte INT8 `≤ 0,30 pp`, `≥ 45–50×` RTFx sur la chaîne complète — en portant le scoring Bi-GRU en WASM si besoin de récupérer les ~38 s de JS pur).
+  3. Appliquer le plan de correction du lexique Bi-GRU et de l'export (Lot B), et trancher sur les deux portes Phase 2 non tenues en Phase 3 (Oracle@8 `28 %`, homophones `0,60 pp`).
+  4. Qualifier le vrai produit `d=192 ff=3.5` `60k` INT8 (`14,07 Mo`) + `C0 8,8 Mo` + `WasmBeam` + `Bi-GRU` en Node & Chrome (`≤ 25 Mo`, `< 75 MiB` RAM, perte INT8 `≤ 0,30 pp`, `≥ 45–50×` RTFx sur la chaîne complète).

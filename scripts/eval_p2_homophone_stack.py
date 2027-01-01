@@ -293,8 +293,32 @@ class BiGRUScorer:
         return out
 
 
+def canonical_cluster_key(split: str, speaker_id: str | None, clip_id: str) -> str:
+    """Canonical speaker/document cluster key preventing cross-fold leakage.
+
+    Crucially, VibraVox clean and noisy dev splits share the exact same speakers
+    (`id = <speaker_hash>_<utt_id>`); omitting the split prefix guarantees both clean
+    and noisy recordings of a speaker land in the same fold and bootstrap cluster.
+    """
+    cid = str(clip_id)
+    if speaker_id:
+        return f"{split}:spk:{speaker_id}"
+    if split.startswith("vibravox_"):
+        spk = cid.rsplit("_", 1)[0] if "_" in cid else cid
+        return f"vibravox_shared_spk:{spk}"
+    if split.startswith("mls"):
+        spk = cid.split("_", 1)[0] if "_" in cid else cid
+        return f"mls_spk:{spk}"
+    if split.startswith("voxpopuli"):
+        sess = cid.split("_", 1)[0] if "_" in cid else cid
+        return f"vox_sess:{sess}"
+    if split.startswith("fleurs"):
+        return f"fleurs_sent:{cid}"
+    return f"{split}:clip:{cid}"
+
+
 def assign_fold(split: str, speaker_id: str | None, clip_id: str, n_folds: int = 5) -> int:
-    key = f"{split}:{speaker_id}" if speaker_id else f"{split}:clip:{clip_id}"
+    key = canonical_cluster_key(split, speaker_id, clip_id)
     return int(hashlib.sha256(key.encode("utf-8")).hexdigest()[:8], 16) % n_folds
 
 
@@ -357,7 +381,25 @@ def main() -> None:
     scorer = BiGRUScorer(model, vocab, torch.device(args.device))
 
     rows = [json.loads(ln) for ln in args.nbest.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    cluster_keys = [canonical_cluster_key(r["split"], r.get("speaker_id"), str(r["id"])) for r in rows]
     folds = [assign_fold(r["split"], r.get("speaker_id"), str(r["id"]), 5) for r in rows]
+    cluster_summary = {
+        "total_unique_clusters": len(set(cluster_keys)),
+        "by_split": {},
+    }
+    by_sp_clusters: dict[str, set[str]] = defaultdict(set)
+    by_sp_folds: dict[str, dict[str, int]] = defaultdict(dict)
+    for r, ck, fl in zip(rows, cluster_keys, folds):
+        by_sp_clusters[r["split"]].add(ck)
+        by_sp_folds[r["split"]][ck] = fl
+    for sp, cset in sorted(by_sp_clusters.items()):
+        cluster_summary["by_split"][sp] = len(cset)
+    # Explicitly verify VibraVox clean & noisy shared speakers land in identical folds
+    vc_map = by_sp_folds.get("vibravox_clean_dev_00-dev", {})
+    vn_map = by_sp_folds.get("vibravox_noisy_dev_00-dev", {})
+    shared_vv = sorted(set(vc_map) & set(vn_map))
+    cluster_summary["vibravox_shared_speakers"] = len(shared_vv)
+    cluster_summary["vibravox_shared_same_fold_all"] = all(vc_map[k] == vn_map[k] for k in shared_vv)
 
     # Precompute Bi-GRU features for every N-best candidate while STRICTLY preserving raw beam scores.
     # Fix audit #3: never overwrite a rank>=2 beam candidate's score with rank-1's score when final_text collides!
@@ -566,6 +608,14 @@ def main() -> None:
             picked = pick_rerank(cand_feats[i], wh_s, wg_s, wf_s)
             oof_full_stack[i] = guarded_text_cache[(picked, tau_s)]
 
+    # Also evaluate frozen production coefficients (w_hom=0.0, w_gen=0.5, w_fin=0.3, tau=2.5)
+    # for controlled calibration-vs-runtime reconciliation (LOT B).
+    fixed_prod_hyps = [
+        guarded_text_cache[(pick_rerank(cand_feats[i], 0.0, 0.5, 0.3), 2.5)]
+        for i in range(len(rows))
+    ]
+    fixed_prod_rerank_only = [pick_rerank(cand_feats[i], 0.0, 0.5, 0.3) for i in range(len(rows))]
+
     # Compute full metrics & Phase 2 Go Gate verification
     systems_hyps = {
         "base_final": base_final,
@@ -575,6 +625,8 @@ def main() -> None:
         "nbest8_prod_rerank_oof": oof_prod_rerank,
         "guarded_hom_top1_oof": oof_guarded_top1,
         "full_stack_oof": oof_full_stack,
+        "full_stack_fixed_prod_0_05_03_25": fixed_prod_hyps,
+        "rerank_fixed_prod_0_05_03": fixed_prod_rerank_only,
     }
     wer_summary = {k: compute_wer_stats(rows, h) for k, h in systems_hyps.items()}
     hom_summary = {k: homophone_error_pp(rows, h) for k, h in systems_hyps.items()}
@@ -613,6 +665,7 @@ def main() -> None:
         "bigru_bin": str(args.bigru),
         "bigru_bytes": args.bigru.stat().st_size,
         "clips": len(rows),
+        "cluster_grouping": cluster_summary,
         "collision_audit": collision_stats,
         "timing": {
             "total_cands_scored": total_cands_scored,

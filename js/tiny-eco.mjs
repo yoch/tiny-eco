@@ -210,6 +210,16 @@ export async function open(
         throw new Error("Inconsistent model files: homophone_bigru checksum mismatch");
       }
       homophoneBigru = new HomophoneBiGRU(bgBytes, parseWordsTsvCounts(wordsTsv));
+      if (simd) {
+        const bigruWasmUrl = new URL("./homophone_bigru.wasm", import.meta.url);
+        if (fs.existsSync(bigruWasmUrl)) {
+          try {
+            homophoneBigru.attachWasm(fs.readFileSync(bigruWasmUrl));
+          } catch (e) {
+            if (!(e instanceof WebAssembly.CompileError)) throw e;
+          }
+        }
+      }
       bigruCfg = card.homophone_bigru;
     }
   }
@@ -236,6 +246,8 @@ export async function open(
         wasmBeamActive: Boolean(fileHead?.prefix?.wasmBeam),
         wasmBeamStats: fileHead?.prefix?.wasmBeam?.stats ?? null,
         bigruActive: Boolean(homophoneBigru),
+        bigruWasmActive: Boolean(homophoneBigru?.wasmActive),
+        bigruStats: homophoneBigru?.stats ?? null,
         bigruEditsTotal,
       };
     },

@@ -1,0 +1,432 @@
+{
+  "schema": "tiny-eco-fr-p2-homophone-stack-v2",
+  "base_system": "int8_js_c0_7m0",
+  "bigru_bin": "/Users/yoch/dev/tiny-eco/runs/v2_p2_homophone_bigru/homophone_bigru.int8.bin",
+  "bigru_bytes": 431129,
+  "clips": 972,
+  "cluster_grouping": {
+    "total_unique_clusters": 366,
+    "by_split": {
+      "cv_fr_dev-dev": 123,
+      "fleursval-dev": 107,
+      "mlsdev-dev": 3,
+      "vibravox_clean_dev_00-dev": 18,
+      "vibravox_noisy_dev_00-dev": 17,
+      "voxpopuli_dev_00-dev": 115
+    },
+    "vibravox_shared_speakers": 17,
+    "vibravox_shared_same_fold_all": true
+  },
+  "collision_audit": {
+    "clips": 972,
+    "fin_matches_rank0": 622,
+    "fin_collides_rank2plus": 61,
+    "fin_not_in_beam": 289,
+    "mean_rank2plus_score_delta": 1.3732,
+    "max_rank2plus_score_delta": 4.7315
+  },
+  "timing": {
+    "total_cands_scored": 8059,
+    "score_ms_per_clip_cpu": 12.7,
+    "guard_ms_per_clip_cpu": 5.64,
+    "elapsed_s": 141.7
+  },
+  "cv_params": {
+    "beam_rerank": [
+      {
+        "fold": 0,
+        "w_hom": 0.6,
+        "w_gen": 0.5
+      },
+      {
+        "fold": 1,
+        "w_hom": 0.6,
+        "w_gen": 0.5
+      },
+      {
+        "fold": 2,
+        "w_hom": 0.8,
+        "w_gen": 0.35
+      },
+      {
+        "fold": 3,
+        "w_hom": 0.6,
+        "w_gen": 0.5
+      },
+      {
+        "fold": 4,
+        "w_hom": 0.6,
+        "w_gen": 0.5
+      }
+    ],
+    "prod_rerank": [
+      {
+        "fold": 0,
+        "w_hom": 1.3,
+        "w_gen": 0.7,
+        "w_fin": 1.5
+      },
+      {
+        "fold": 1,
+        "w_hom": 0.4,
+        "w_gen": 0.5,
+        "w_fin": 1.0
+      },
+      {
+        "fold": 2,
+        "w_hom": 1.0,
+        "w_gen": 0.5,
+        "w_fin": 1.0
+      },
+      {
+        "fold": 3,
+        "w_hom": 0.6,
+        "w_gen": 0.35,
+        "w_fin": 0.3
+      },
+      {
+        "fold": 4,
+        "w_hom": 0.6,
+        "w_gen": 0.5,
+        "w_fin": 0.0
+      }
+    ],
+    "guarded_taus": [
+      {
+        "fold": 0,
+        "tau_top1": 2.5,
+        "tau_stack": 2.5
+      },
+      {
+        "fold": 1,
+        "tau_top1": 2.5,
+        "tau_stack": 2.5
+      },
+      {
+        "fold": 2,
+        "tau_top1": 1.5,
+        "tau_stack": 1.5
+      },
+      {
+        "fold": 3,
+        "tau_top1": 2.0,
+        "tau_stack": 2.5
+      },
+      {
+        "fold": 4,
+        "tau_top1": 2.5,
+        "tau_stack": 2.5
+      }
+    ],
+    "joint_full_stack": [
+      {
+        "fold": 0,
+        "w_hom": 0.0,
+        "w_gen": 0.7,
+        "w_fin": 1.5,
+        "tau": 2.5
+      },
+      {
+        "fold": 1,
+        "w_hom": 0.0,
+        "w_gen": 0.7,
+        "w_fin": 1.5,
+        "tau": 2.5
+      },
+      {
+        "fold": 2,
+        "w_hom": 0.0,
+        "w_gen": 0.35,
+        "w_fin": 0.3,
+        "tau": 1.5
+      },
+      {
+        "fold": 3,
+        "w_hom": 0.0,
+        "w_gen": 0.7,
+        "w_fin": 1.5,
+        "tau": 2.5
+      },
+      {
+        "fold": 4,
+        "w_hom": 0.0,
+        "w_gen": 0.7,
+        "w_fin": 1.5,
+        "tau": 2.5
+      }
+    ]
+  },
+  "wer": {
+    "base_final": {
+      "macro_wer_pct": 16.919,
+      "micro_wer_pct": 18.087,
+      "errors": 4140,
+      "words": 22889,
+      "by_split": {
+        "cv_fr_dev-dev": 20.397,
+        "fleursval-dev": 22.633,
+        "mlsdev-dev": 18.793,
+        "vibravox_clean_dev_00-dev": 13.769,
+        "vibravox_noisy_dev_00-dev": 12.017,
+        "voxpopuli_dev_00-dev": 13.904
+      }
+    },
+    "beam_top1": {
+      "macro_wer_pct": 17.31,
+      "micro_wer_pct": 18.498,
+      "errors": 4234,
+      "words": 22889,
+      "by_split": {
+        "cv_fr_dev-dev": 20.397,
+        "fleursval-dev": 23.308,
+        "mlsdev-dev": 19.243,
+        "vibravox_clean_dev_00-dev": 14.21,
+        "vibravox_noisy_dev_00-dev": 12.589,
+        "voxpopuli_dev_00-dev": 14.111
+      }
+    },
+    "oracle8": {
+      "macro_wer_pct": 13.657,
+      "micro_wer_pct": 16.012,
+      "errors": 3665,
+      "words": 22889,
+      "by_split": {
+        "cv_fr_dev-dev": 15.561,
+        "fleursval-dev": 20.544,
+        "mlsdev-dev": 17.524,
+        "vibravox_clean_dev_00-dev": 9.62,
+        "vibravox_noisy_dev_00-dev": 6.581,
+        "voxpopuli_dev_00-dev": 12.114
+      }
+    },
+    "nbest8_beam_rerank_oof": {
+      "macro_wer_pct": 16.204,
+      "micro_wer_pct": 17.764,
+      "errors": 4066,
+      "words": 22889,
+      "by_split": {
+        "cv_fr_dev-dev": 18.971,
+        "fleursval-dev": 22.35,
+        "mlsdev-dev": 18.772,
+        "vibravox_clean_dev_00-dev": 12.798,
+        "vibravox_noisy_dev_00-dev": 10.73,
+        "voxpopuli_dev_00-dev": 13.602
+      }
+    },
+    "nbest8_prod_rerank_oof": {
+      "macro_wer_pct": 16.067,
+      "micro_wer_pct": 17.615,
+      "errors": 4032,
+      "words": 22889,
+      "by_split": {
+        "cv_fr_dev-dev": 19.095,
+        "fleursval-dev": 22.242,
+        "mlsdev-dev": 18.562,
+        "vibravox_clean_dev_00-dev": 12.268,
+        "vibravox_noisy_dev_00-dev": 10.73,
+        "voxpopuli_dev_00-dev": 13.508
+      }
+    },
+    "guarded_hom_top1_oof": {
+      "macro_wer_pct": 16.512,
+      "micro_wer_pct": 17.921,
+      "errors": 4102,
+      "words": 22889,
+      "by_split": {
+        "cv_fr_dev-dev": 19.777,
+        "fleursval-dev": 22.263,
+        "mlsdev-dev": 19.013,
+        "vibravox_clean_dev_00-dev": 12.886,
+        "vibravox_noisy_dev_00-dev": 11.588,
+        "voxpopuli_dev_00-dev": 13.546
+      }
+    },
+    "full_stack_oof": {
+      "macro_wer_pct": 15.915,
+      "micro_wer_pct": 17.541,
+      "errors": 4015,
+      "words": 22889,
+      "by_split": {
+        "cv_fr_dev-dev": 19.219,
+        "fleursval-dev": 21.85,
+        "mlsdev-dev": 18.845,
+        "vibravox_clean_dev_00-dev": 11.915,
+        "vibravox_noisy_dev_00-dev": 10.587,
+        "voxpopuli_dev_00-dev": 13.075
+      }
+    },
+    "full_stack_fixed_prod_0_05_03_25": {
+      "macro_wer_pct": 15.813,
+      "micro_wer_pct": 17.476,
+      "errors": 4000,
+      "words": 22889,
+      "by_split": {
+        "cv_fr_dev-dev": 19.343,
+        "fleursval-dev": 21.763,
+        "mlsdev-dev": 18.656,
+        "vibravox_clean_dev_00-dev": 12.004,
+        "vibravox_noisy_dev_00-dev": 9.871,
+        "voxpopuli_dev_00-dev": 13.244
+      }
+    },
+    "rerank_fixed_prod_0_05_03": {
+      "macro_wer_pct": 16.018,
+      "micro_wer_pct": 17.62,
+      "errors": 4033,
+      "words": 22889,
+      "by_split": {
+        "cv_fr_dev-dev": 19.653,
+        "fleursval-dev": 22.024,
+        "mlsdev-dev": 18.625,
+        "vibravox_clean_dev_00-dev": 12.268,
+        "vibravox_noisy_dev_00-dev": 10.014,
+        "voxpopuli_dev_00-dev": 13.527
+      }
+    }
+  },
+  "homophone_errors": {
+    "base_final": {
+      "macro_hom_pp": 4.01,
+      "micro_hom_pp": 3.596,
+      "hom_errors": 823,
+      "by_split": {
+        "cv_fr_dev-dev": 4.898,
+        "fleursval-dev": 4.875,
+        "mlsdev-dev": 3.123,
+        "vibravox_clean_dev_00-dev": 4.766,
+        "vibravox_noisy_dev_00-dev": 3.72,
+        "voxpopuli_dev_00-dev": 2.675
+      }
+    },
+    "beam_top1": {
+      "macro_hom_pp": 4.178,
+      "micro_hom_pp": 3.639,
+      "hom_errors": 833,
+      "by_split": {
+        "cv_fr_dev-dev": 5.208,
+        "fleursval-dev": 4.766,
+        "mlsdev-dev": 3.092,
+        "vibravox_clean_dev_00-dev": 5.207,
+        "vibravox_noisy_dev_00-dev": 4.006,
+        "voxpopuli_dev_00-dev": 2.788
+      }
+    },
+    "oracle8": {
+      "macro_hom_pp": 2.825,
+      "micro_hom_pp": 2.792,
+      "hom_errors": 639,
+      "by_split": {
+        "cv_fr_dev-dev": 3.41,
+        "fleursval-dev": 3.656,
+        "mlsdev-dev": 2.683,
+        "vibravox_clean_dev_00-dev": 3.266,
+        "vibravox_noisy_dev_00-dev": 1.86,
+        "voxpopuli_dev_00-dev": 2.072
+      }
+    },
+    "nbest8_beam_rerank_oof": {
+      "macro_hom_pp": 3.57,
+      "micro_hom_pp": 3.259,
+      "hom_errors": 746,
+      "by_split": {
+        "cv_fr_dev-dev": 4.03,
+        "fleursval-dev": 4.331,
+        "mlsdev-dev": 2.945,
+        "vibravox_clean_dev_00-dev": 4.413,
+        "vibravox_noisy_dev_00-dev": 3.29,
+        "voxpopuli_dev_00-dev": 2.411
+      }
+    },
+    "nbest8_prod_rerank_oof": {
+      "macro_hom_pp": 3.512,
+      "micro_hom_pp": 3.211,
+      "hom_errors": 735,
+      "by_split": {
+        "cv_fr_dev-dev": 4.092,
+        "fleursval-dev": 4.374,
+        "mlsdev-dev": 2.851,
+        "vibravox_clean_dev_00-dev": 4.237,
+        "vibravox_noisy_dev_00-dev": 3.147,
+        "voxpopuli_dev_00-dev": 2.374
+      }
+    },
+    "guarded_hom_top1_oof": {
+      "macro_hom_pp": 3.621,
+      "micro_hom_pp": 3.447,
+      "hom_errors": 789,
+      "by_split": {
+        "cv_fr_dev-dev": 4.34,
+        "fleursval-dev": 4.505,
+        "mlsdev-dev": 3.354,
+        "vibravox_clean_dev_00-dev": 3.883,
+        "vibravox_noisy_dev_00-dev": 3.29,
+        "voxpopuli_dev_00-dev": 2.355
+      }
+    },
+    "full_stack_oof": {
+      "macro_hom_pp": 3.388,
+      "micro_hom_pp": 3.233,
+      "hom_errors": 740,
+      "by_split": {
+        "cv_fr_dev-dev": 3.844,
+        "fleursval-dev": 4.222,
+        "mlsdev-dev": 3.228,
+        "vibravox_clean_dev_00-dev": 3.795,
+        "vibravox_noisy_dev_00-dev": 3.147,
+        "voxpopuli_dev_00-dev": 2.091
+      }
+    },
+    "full_stack_fixed_prod_0_05_03_25": {
+      "macro_hom_pp": 3.369,
+      "micro_hom_pp": 3.159,
+      "hom_errors": 723,
+      "by_split": {
+        "cv_fr_dev-dev": 3.968,
+        "fleursval-dev": 4.135,
+        "mlsdev-dev": 3.008,
+        "vibravox_clean_dev_00-dev": 4.06,
+        "vibravox_noisy_dev_00-dev": 2.861,
+        "voxpopuli_dev_00-dev": 2.185
+      }
+    },
+    "rerank_fixed_prod_0_05_03": {
+      "macro_hom_pp": 3.55,
+      "micro_hom_pp": 3.264,
+      "hom_errors": 747,
+      "by_split": {
+        "cv_fr_dev-dev": 4.216,
+        "fleursval-dev": 4.44,
+        "mlsdev-dev": 2.903,
+        "vibravox_clean_dev_00-dev": 4.325,
+        "vibravox_noisy_dev_00-dev": 3.004,
+        "voxpopuli_dev_00-dev": 2.411
+      }
+    }
+  },
+  "phase2_gates": {
+    "oracle8_micro_gap_pp": 2.486,
+    "nbest8_beam_gain_micro_pp": 0.734,
+    "oracle8_micro_recovery_pct": 29.53,
+    "gate_oracle8_recovery_ge_30pct": false,
+    "homophones_removed_macro_pp": 0.622,
+    "gate_homophones_removed_ge_0_75pp": false,
+    "full_stack_macro_wer_pct": 15.915,
+    "full_stack_gain_macro_pp": 1.004,
+    "full_stack_gain_micro_pp": 0.546,
+    "gate_final_le_21_07pct": true,
+    "gate_bigru_le_500kb": true,
+    "custom_domain_term_protection_ok": true,
+    "protection_example": {
+      "in": "le système vibravox a son propre capteur et il et prêt",
+      "out": "le système vibravox a son propre capteur et il est prêt",
+      "edits": [
+        [
+          9,
+          "et",
+          "est",
+          10.746
+        ]
+      ]
+    }
+  }
+}

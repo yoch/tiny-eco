@@ -217,6 +217,15 @@ async function load({ graph = null } = {}) {
         throw new Error("Inconsistent model files: homophone_bigru checksum mismatch");
       }
       activeBigru = new HomophoneBiGRU(fetched.bigru, parseWordsTsvCounts(list));
+      try {
+        const bgWasmResp = await fetch(new URL("./js/homophone_bigru.wasm", import.meta.url));
+        if (bgWasmResp.ok) {
+          const bgMod = await WebAssembly.compile(await bgWasmResp.arrayBuffer());
+          activeBigru.attachWasm(bgMod);
+        }
+      } catch (err) {
+        if (!(err instanceof WebAssembly.CompileError)) throw err;
+      }
       activeBigruCfg = card.homophone_bigru;
     }
   }
@@ -238,6 +247,7 @@ async function load({ graph = null } = {}) {
       wasmBeamActive: Boolean(fileHead?.prefix?.wasmBeam),
       wasmBeamStats: fileHead?.prefix?.wasmBeam?.stats ?? null,
       bigruActive: Boolean(activeBigru),
+      bigruWasmActive: Boolean(activeBigru?.wasmActive),
     },
     projectionStats: {
       file: fileHead?.prefix?.projectionStats ?? null,
@@ -328,6 +338,8 @@ async function run({ id, wave, punct }) {
       wasmBeamActive: Boolean(activeFileHead?.prefix?.wasmBeam),
       wasmBeamStats: activeFileHead?.prefix?.wasmBeam?.stats ?? null,
       bigruActive: Boolean(activeBigru),
+      bigruWasmActive: Boolean(activeBigru?.wasmActive),
+      bigruStats: activeBigru?.stats ?? null,
       bigruEditsTotal,
     },
     projectionStats: activeFileHead?.prefix?.projectionStats ?? null,

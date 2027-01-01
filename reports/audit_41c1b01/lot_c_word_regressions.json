@@ -1,0 +1,885 @@
+{
+ "note": "reference words right with C0 10.0 MB and wrong with the smaller table (lost), and the reverse (won)",
+ "8m8": {
+  "lost": [
+   {
+    "word": "galapagos",
+    "count": 5,
+    "split": "fleursval-dev",
+    "id": "1605"
+   },
+   {
+    "word": "duré",
+    "count": 249,
+    "split": "fleursval-dev",
+    "id": "1636"
+   },
+   {
+    "word": "chaos",
+    "count": 378,
+    "split": "fleursval-dev",
+    "id": "1579"
+   },
+   {
+    "word": "maîtresse",
+    "count": 392,
+    "split": "mlsdev-dev",
+    "id": "1770_1028_000016"
+   },
+   {
+    "word": "amené",
+    "count": 414,
+    "split": "mlsdev-dev",
+    "id": "1770_1028_000012"
+   },
+   {
+    "word": "sachant",
+    "count": 445,
+    "split": "fleursval-dev",
+    "id": "1592"
+   },
+   {
+    "word": "vacances",
+    "count": 635,
+    "split": "fleursval-dev",
+    "id": "1624"
+   },
+   {
+    "word": "verre",
+    "count": 849,
+    "split": "mlsdev-dev",
+    "id": "1770_1028_000038"
+   },
+   {
+    "word": "poissons",
+    "count": 972,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000100"
+   },
+   {
+    "word": "peur",
+    "count": 1256,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000043"
+   },
+   {
+    "word": "médecin",
+    "count": 1297,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000022"
+   },
+   {
+    "word": "fit",
+    "count": 2636,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000054"
+   },
+   {
+    "word": "adopté",
+    "count": 3018,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20090422-0900-PLENARY-18-fr_20090422-21:21:49_1"
+   },
+   {
+    "word": "réponse",
+    "count": 4726,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000030"
+   },
+   {
+    "word": "bonne",
+    "count": 6918,
+    "split": "mlsdev-dev",
+    "id": "1770_1028_000016"
+   },
+   {
+    "word": "qu'ils",
+    "count": 8303,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20171212-0900-PLENARY-16-fr_20171212-17:19:45_12"
+   },
+   {
+    "word": "fut",
+    "count": 17949,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000054"
+   },
+   {
+    "word": "sans",
+    "count": 26304,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000002"
+   },
+   {
+    "word": "très",
+    "count": 35818,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000038"
+   },
+   {
+    "word": "c'est",
+    "count": 44141,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20090310-0900-PLENARY-12-fr_20090310-15:09:51_14"
+   },
+   {
+    "word": "même",
+    "count": 47125,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000030"
+   },
+   {
+    "word": "que",
+    "count": 293729,
+    "split": "fleursval-dev",
+    "id": "1592"
+   },
+   {
+    "word": "à",
+    "count": 601995,
+    "split": "fleursval-dev",
+    "id": "1527"
+   },
+   {
+    "word": "la",
+    "count": 1035477,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000030"
+   },
+   {
+    "word": "de",
+    "count": 1682592,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000080"
+   }
+  ],
+  "won": [
+   {
+    "word": "perfide",
+    "count": 16,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000082"
+   },
+   {
+    "word": "javanais",
+    "count": 24,
+    "split": "fleursval-dev",
+    "id": "1620"
+   },
+   {
+    "word": "punit",
+    "count": 42,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000064"
+   },
+   {
+    "word": "divertissement",
+    "count": 182,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000026"
+   },
+   {
+    "word": "vizir",
+    "count": 189,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000026"
+   },
+   {
+    "word": "démocraties",
+    "count": 292,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20141022-0900-PLENARY-4-fr_20141022-12:24:10_10"
+   },
+   {
+    "word": "comportements",
+    "count": 436,
+    "split": "fleursval-dev",
+    "id": "1632"
+   },
+   {
+    "word": "l'appui",
+    "count": 463,
+    "split": "mlsdev-dev",
+    "id": "10177_10625_000010"
+   },
+   {
+    "word": "park",
+    "count": 533,
+    "split": "fleursval-dev",
+    "id": "1527"
+   },
+   {
+    "word": "précieux",
+    "count": 535,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000038"
+   },
+   {
+    "word": "introduit",
+    "count": 1338,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000082"
+   },
+   {
+    "word": "l'ai",
+    "count": 1343,
+    "split": "cv_fr_dev-dev",
+    "id": "common_voice_fr_17950631"
+   },
+   {
+    "word": "tôt",
+    "count": 1727,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000064"
+   },
+   {
+    "word": "faite",
+    "count": 1824,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000035"
+   },
+   {
+    "word": "palais",
+    "count": 2199,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000114"
+   },
+   {
+    "word": "tard",
+    "count": 7140,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000064"
+   },
+   {
+    "word": "nos",
+    "count": 19295,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20141022-0900-PLENARY-4-fr_20141022-12:24:10_10"
+   },
+   {
+    "word": "lui",
+    "count": 30991,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000003"
+   },
+   {
+    "word": "bien",
+    "count": 34527,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000035"
+   },
+   {
+    "word": "ce",
+    "count": 160891,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20170118-0900-PLENARY-9-fr_20170118-12:34:36_0"
+   },
+   {
+    "word": "il",
+    "count": 266729,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000037"
+   },
+   {
+    "word": "il",
+    "count": 266729,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000107"
+   },
+   {
+    "word": "un",
+    "count": 288080,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000032"
+   },
+   {
+    "word": "en",
+    "count": 474577,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000032"
+   },
+   {
+    "word": "en",
+    "count": 474577,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000045"
+   },
+   {
+    "word": "en",
+    "count": 474577,
+    "split": "cv_fr_dev-dev",
+    "id": "common_voice_fr_17436958"
+   },
+   {
+    "word": "et",
+    "count": 717928,
+    "split": "fleursval-dev",
+    "id": "1592"
+   }
+  ]
+ },
+ "7m0": {
+  "lost": [
+   {
+    "word": "douta",
+    "count": 3,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000040"
+   },
+   {
+    "word": "galapagos",
+    "count": 5,
+    "split": "fleursval-dev",
+    "id": "1605"
+   },
+   {
+    "word": "dolez",
+    "count": 10,
+    "split": "cv_fr_dev-dev",
+    "id": "common_voice_fr_17537765"
+   },
+   {
+    "word": "n'eût",
+    "count": 13,
+    "split": "mlsdev-dev",
+    "id": "10177_10625_000024"
+   },
+   {
+    "word": "casserole",
+    "count": 22,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000094"
+   },
+   {
+    "word": "punit",
+    "count": 42,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000065"
+   },
+   {
+    "word": "faveurs",
+    "count": 99,
+    "split": "mlsdev-dev",
+    "id": "1770_1028_000030"
+   },
+   {
+    "word": "l'étang",
+    "count": 109,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000023"
+   },
+   {
+    "word": "demeura",
+    "count": 115,
+    "split": "mlsdev-dev",
+    "id": "1770_1028_000029"
+   },
+   {
+    "word": "pêcheur",
+    "count": 131,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000012"
+   },
+   {
+    "word": "formats",
+    "count": 189,
+    "split": "fleursval-dev",
+    "id": "1533"
+   },
+   {
+    "word": "duré",
+    "count": 249,
+    "split": "fleursval-dev",
+    "id": "1636"
+   },
+   {
+    "word": "pourrais",
+    "count": 362,
+    "split": "mlsdev-dev",
+    "id": "10177_10625_000010"
+   },
+   {
+    "word": "chaos",
+    "count": 378,
+    "split": "fleursval-dev",
+    "id": "1579"
+   },
+   {
+    "word": "téléphone",
+    "count": 445,
+    "split": "fleursval-dev",
+    "id": "1573"
+   },
+   {
+    "word": "sachant",
+    "count": 445,
+    "split": "fleursval-dev",
+    "id": "1592"
+   },
+   {
+    "word": "vacances",
+    "count": 635,
+    "split": "fleursval-dev",
+    "id": "1624"
+   },
+   {
+    "word": "établit",
+    "count": 925,
+    "split": "fleursval-dev",
+    "id": "1619"
+   },
+   {
+    "word": "poissons",
+    "count": 972,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000100"
+   },
+   {
+    "word": "arrivée",
+    "count": 1256,
+    "split": "mlsdev-dev",
+    "id": "1770_1028_000047"
+   },
+   {
+    "word": "humaines",
+    "count": 1260,
+    "split": "cv_fr_dev-dev",
+    "id": "common_voice_fr_18064574"
+   },
+   {
+    "word": "médecin",
+    "count": 1297,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000022"
+   },
+   {
+    "word": "grec",
+    "count": 1602,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000033"
+   },
+   {
+    "word": "quelle",
+    "count": 3008,
+    "split": "cv_fr_dev-dev",
+    "id": "common_voice_fr_17526230"
+   },
+   {
+    "word": "adopté",
+    "count": 3018,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20090422-0900-PLENARY-18-fr_20090422-21:21:49_1"
+   },
+   {
+    "word": "réponse",
+    "count": 4726,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000030"
+   },
+   {
+    "word": "garantir",
+    "count": 4832,
+    "split": "fleursval-dev",
+    "id": "1579"
+   },
+   {
+    "word": "plutôt",
+    "count": 5281,
+    "split": "mlsdev-dev",
+    "id": "10177_10625_000019"
+   },
+   {
+    "word": "présente",
+    "count": 6281,
+    "split": "vibravox_clean_dev_00-dev",
+    "id": "OOmVAx_eTd_3564"
+   },
+   {
+    "word": "qu'ils",
+    "count": 8303,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20171212-0900-PLENARY-16-fr_20171212-17:19:45_12"
+   },
+   {
+    "word": "pourquoi",
+    "count": 9468,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000093"
+   },
+   {
+    "word": "vie",
+    "count": 14237,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000076"
+   },
+   {
+    "word": "encore",
+    "count": 22850,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000119"
+   },
+   {
+    "word": "sans",
+    "count": 26304,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000002"
+   },
+   {
+    "word": "très",
+    "count": 35818,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000038"
+   },
+   {
+    "word": "c'est",
+    "count": 44141,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20090310-0900-PLENARY-12-fr_20090310-15:09:51_14"
+   },
+   {
+    "word": "même",
+    "count": 47125,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000030"
+   },
+   {
+    "word": "ses",
+    "count": 53100,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20170213-0900-PLENARY-11-fr_20170213-18:22:18_3"
+   },
+   {
+    "word": "dix",
+    "count": 60458,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000042"
+   },
+   {
+    "word": "ces",
+    "count": 61470,
+    "split": "cv_fr_dev-dev",
+    "id": "common_voice_fr_18064574"
+   },
+   {
+    "word": "plus",
+    "count": 129943,
+    "split": "fleursval-dev",
+    "id": "1570"
+   },
+   {
+    "word": "a",
+    "count": 148826,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000104"
+   },
+   {
+    "word": "il",
+    "count": 266729,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000100"
+   },
+   {
+    "word": "il",
+    "count": 266729,
+    "split": "vibravox_clean_dev_00-dev",
+    "id": "OOmVAx_eTd_3564"
+   },
+   {
+    "word": "un",
+    "count": 288080,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000019"
+   },
+   {
+    "word": "que",
+    "count": 293729,
+    "split": "fleursval-dev",
+    "id": "1592"
+   },
+   {
+    "word": "des",
+    "count": 526887,
+    "split": "vibravox_clean_dev_00-dev",
+    "id": "eBcSAlTEbF_19979"
+   },
+   {
+    "word": "les",
+    "count": 584969,
+    "split": "fleursval-dev",
+    "id": "1557"
+   },
+   {
+    "word": "à",
+    "count": 601995,
+    "split": "fleursval-dev",
+    "id": "1527"
+   },
+   {
+    "word": "à",
+    "count": 601995,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000074"
+   },
+   {
+    "word": "la",
+    "count": 1035477,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000030"
+   },
+   {
+    "word": "de",
+    "count": 1682592,
+    "split": "fleursval-dev",
+    "id": "1591"
+   },
+   {
+    "word": "de",
+    "count": 1682592,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000080"
+   }
+  ],
+  "won": [
+   {
+    "word": "glacées",
+    "count": 16,
+    "split": "fleursval-dev",
+    "id": "1640"
+   },
+   {
+    "word": "perfide",
+    "count": 16,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000082"
+   },
+   {
+    "word": "sectaire",
+    "count": 33,
+    "split": "fleursval-dev",
+    "id": "1579"
+   },
+   {
+    "word": "dénouement",
+    "count": 98,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000031"
+   },
+   {
+    "word": "jure",
+    "count": 136,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000075"
+   },
+   {
+    "word": "divertissement",
+    "count": 182,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000026"
+   },
+   {
+    "word": "vizir",
+    "count": 189,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000026"
+   },
+   {
+    "word": "démocraties",
+    "count": 292,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20141022-0900-PLENARY-4-fr_20141022-12:24:10_10"
+   },
+   {
+    "word": "l'appui",
+    "count": 463,
+    "split": "mlsdev-dev",
+    "id": "10177_10625_000010"
+   },
+   {
+    "word": "ta",
+    "count": 547,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000057"
+   },
+   {
+    "word": "poissons",
+    "count": 972,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000016"
+   },
+   {
+    "word": "introduit",
+    "count": 1338,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000082"
+   },
+   {
+    "word": "l'ai",
+    "count": 1343,
+    "split": "cv_fr_dev-dev",
+    "id": "common_voice_fr_17950631"
+   },
+   {
+    "word": "faite",
+    "count": 1824,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000035"
+   },
+   {
+    "word": "palais",
+    "count": 2199,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000114"
+   },
+   {
+    "word": "nuit",
+    "count": 2870,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000042"
+   },
+   {
+    "word": "derniers",
+    "count": 3737,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000056"
+   },
+   {
+    "word": "femme",
+    "count": 5452,
+    "split": "mlsdev-dev",
+    "id": "1770_1028_000024"
+   },
+   {
+    "word": "t",
+    "count": 6126,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000004"
+   },
+   {
+    "word": "fonds",
+    "count": 8337,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000075"
+   },
+   {
+    "word": "vie",
+    "count": 14237,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000057"
+   },
+   {
+    "word": "nos",
+    "count": 19295,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20141022-0900-PLENARY-4-fr_20141022-12:24:10_10"
+   },
+   {
+    "word": "lui",
+    "count": 30991,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000003"
+   },
+   {
+    "word": "bien",
+    "count": 34527,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000035"
+   },
+   {
+    "word": "d'une",
+    "count": 47013,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20110926-0900-PLENARY-12-fr_20110926-19:04:46_10"
+   },
+   {
+    "word": "ses",
+    "count": 53100,
+    "split": "voxpopuli_dev_00-dev",
+    "id": "20110926-0900-PLENARY-12-fr_20110926-19:04:46_10"
+   },
+   {
+    "word": "ces",
+    "count": 61470,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000014"
+   },
+   {
+    "word": "ces",
+    "count": 61470,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000057"
+   },
+   {
+    "word": "il",
+    "count": 266729,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000037"
+   },
+   {
+    "word": "il",
+    "count": 266729,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000107"
+   },
+   {
+    "word": "un",
+    "count": 288080,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000032"
+   },
+   {
+    "word": "en",
+    "count": 474577,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000032"
+   },
+   {
+    "word": "en",
+    "count": 474577,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000045"
+   },
+   {
+    "word": "en",
+    "count": 474577,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000094"
+   },
+   {
+    "word": "les",
+    "count": 584969,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000016"
+   },
+   {
+    "word": "et",
+    "count": 717928,
+    "split": "fleursval-dev",
+    "id": "1592"
+   },
+   {
+    "word": "et",
+    "count": 717928,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000038"
+   },
+   {
+    "word": "le",
+    "count": 737663,
+    "split": "mlsdev-dev",
+    "id": "1770_1028_000040"
+   },
+   {
+    "word": "de",
+    "count": 1682592,
+    "split": "mlsdev-dev",
+    "id": "1591_1028_000056"
+   },
+   {
+    "word": "de",
+    "count": 1682592,
+    "split": "cv_fr_dev-dev",
+    "id": "common_voice_fr_18094690"
+   }
+  ]
+ }
+}

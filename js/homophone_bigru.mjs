@@ -1,9 +1,13 @@
-// Zero-dependency JS runtime for tiny-eco-fr Cloze Homophone Bi-GRU (`ECOHBG01`, <= 0.50 MB INT8).
+// Zero-dependency JS + optional WASM SIMD128 runtime for tiny-eco-fr Cloze Homophone Bi-GRU (`ECOHBG01`, <= 0.50 MB INT8).
 // Exact mathematical parity with Python `src/tiny_eco/homophone_fr.py`:
 //   - Same `frHomophoneKey` precision-audited French homophone equivalence classes
 //   - Same 16 deterministic morphological flags + longest-match suffix table (512) + top-2048 word table
 //   - Zero-leakage 2-layer causal Forward GRU + 2-layer causal Backward GRU (h=96)
-//   - Supports BOTH frozen N-best reranking AND guarded top-1 homophone substitution protecting custom domain terms.
+//   - Optimizations (LOT D, bit-exact / <1e-5 parity, all 128 anchors & full N-best preserved):
+//       D1: Precompiled contiguous 128-anchor matrix + bias, cached token features, precomputed BOS/EOS GRU states,
+//           elimination of unused final step L, reusable scratch buffers, pass-0 Q reuse in guarded resolve.
+//       D2: Exact forward-prefix & backward-suffix GRU trie state sharing across N-best hypotheses.
+//       D3: Optional WASM SIMD128 kernel (`homophone_bigru.wasm`, ~13 KB) with automatic pure-JS D1+D2 fallback.
 
 const MAGIC = "ECOHBG01";
 const PAD_ID = 0;
@@ -199,34 +203,52 @@ function readF32(bytes, off, len) {
   return out;
 }
 
-function gruLayer(xSeq, L, dIn, H, wIH, wHH, bIH, bHH) {
-  const out = new Float32Array(L * H);
-  const hPrev = new Float32Array(H);
-  const gatesI = new Float32Array(3 * H);
-  const gatesH = new Float32Array(3 * H);
-  for (let t = 0; t < L; t++) {
-    const xBase = t * dIn;
-    for (let g = 0; g < 3 * H; g++) {
-      let si = bIH[g];
-      const wiBase = g * dIn;
-      for (let c = 0; c < dIn; c++) si += wIH[wiBase + c] * xSeq[xBase + c];
-      gatesI[g] = si;
-      let sh = bHH[g];
-      const whBase = g * H;
-      for (let c = 0; c < H; c++) sh += wHH[whBase + c] * hPrev[c];
-      gatesH[g] = sh;
+// 4-row blocked matvec in JS (rows & cols divisible by 4, with scalar tail fallback)
+function matvecAddBiasJs(W, x, xOff, bias, out, rows, cols) {
+  let r = 0;
+  const r4 = rows & ~3;
+  const c4 = cols & ~3;
+  for (; r < r4; r += 4) {
+    let s0 = bias[r], s1 = bias[r + 1], s2 = bias[r + 2], s3 = bias[r + 3];
+    let b0 = r * cols, b1 = b0 + cols, b2 = b1 + cols, b3 = b2 + cols;
+    let c = 0;
+    for (; c < c4; c += 4) {
+      const x0 = x[xOff + c], x1 = x[xOff + c + 1], x2 = x[xOff + c + 2], x3 = x[xOff + c + 3];
+      s0 += W[b0 + c] * x0 + W[b0 + c + 1] * x1 + W[b0 + c + 2] * x2 + W[b0 + c + 3] * x3;
+      s1 += W[b1 + c] * x0 + W[b1 + c + 1] * x1 + W[b1 + c + 2] * x2 + W[b1 + c + 3] * x3;
+      s2 += W[b2 + c] * x0 + W[b2 + c + 1] * x1 + W[b2 + c + 2] * x2 + W[b2 + c + 3] * x3;
+      s3 += W[b3 + c] * x0 + W[b3 + c + 1] * x1 + W[b3 + c + 2] * x2 + W[b3 + c + 3] * x3;
     }
-    const oBase = t * H;
-    for (let j = 0; j < H; j++) {
-      const r = sigmoid(gatesI[j] + gatesH[j]);
-      const z = sigmoid(gatesI[H + j] + gatesH[H + j]);
-      const n = Math.tanh(gatesI[2 * H + j] + r * gatesH[2 * H + j]);
-      const hNew = (1 - z) * n + z * hPrev[j];
-      hPrev[j] = hNew;
-      out[oBase + j] = hNew;
+    for (; c < cols; c++) {
+      const xv = x[xOff + c];
+      s0 += W[b0 + c] * xv;
+      s1 += W[b1 + c] * xv;
+      s2 += W[b2 + c] * xv;
+      s3 += W[b3 + c] * xv;
     }
+    out[r] = s0;
+    out[r + 1] = s1;
+    out[r + 2] = s2;
+    out[r + 3] = s3;
   }
-  return out;
+  for (; r < rows; r++) {
+    let s = bias[r];
+    const base = r * cols;
+    for (let c = 0; c < cols; c++) s += W[base + c] * x[xOff + c];
+    out[r] = s;
+  }
+}
+
+function gruStepJs(x, xOff, dIn, hPrev, hPrevOff, hOut, hOutOff, H, wIH, wHH, bIH, bHH, gatesI, gatesH) {
+  const H3 = 3 * H;
+  matvecAddBiasJs(wIH, x, xOff, bIH, gatesI, H3, dIn);
+  matvecAddBiasJs(wHH, hPrev, hPrevOff, bHH, gatesH, H3, H);
+  for (let j = 0; j < H; j++) {
+    const r = sigmoid(gatesI[j] + gatesH[j]);
+    const z = sigmoid(gatesI[H + j] + gatesH[H + j]);
+    const n = Math.tanh(gatesI[2 * H + j] + r * gatesH[2 * H + j]);
+    hOut[hOutOff + j] = (1 - z) * n + z * hPrev[hPrevOff + j];
+  }
 }
 
 export class HomophoneBiGRU {
@@ -262,18 +284,208 @@ export class HomophoneBiGRU {
     this.dIn = this.cfg.word_dim + this.cfg.suf_dim + this.cfg.morph_dim;
     this.alpha = this.t["log_uni_alpha"][0];
 
-    // Precompute anchor candidate features (top-128 words) for general cloze scoring
+    // Anchor words (top-128 words) for general cloze scoring
     this._anchorWords = this.wordsTable.slice(4, 132);
     this._morphTmp = new Float32Array(NUM_MORPH);
     this._featTmp = new Float32Array(this.dIn);
+    this._zeroMorph = new Float32Array(NUM_MORPH);
     this._candProjCache = new Map();
+    this._tokFeatCache = new Map();
+
+    // D1: Reusable scratch buffers (zero steady-state TypedArray allocations)
+    const H = this.cfg.hidden_dim;
+    const M = this.cfg.ctx_mlp_dim;
+    const P = this.cfg.proj_dim;
+    this._gatesI = new Float32Array(3 * H);
+    this._gatesH = new Float32Array(3 * H);
+    this._zeroH = new Float32Array(H);
+    this._ctxIn = new Float32Array(2 * H);
+    this._hid = new Float32Array(M);
+    this._ancScores = new Float64Array(this._anchorWords.length);
+    this._homScores = new Float64Array(32);
+
+    // Precompute BOS/EOS input features and step-0 forward/backward GRU hidden states ONCE!
+    this._bosFeat = new Float32Array(this.dIn);
+    this._eosFeat = new Float32Array(this.dIn);
+    this._writeTokenFeat(BOS_ID, 0, this._zeroMorph, this._bosFeat, 0);
+    this._writeTokenFeat(EOS_ID, 0, this._zeroMorph, this._eosFeat, 0);
+
+    this._bosF0 = new Float32Array(H);
+    this._bosF1 = new Float32Array(H);
+    this._eosB0 = new Float32Array(H);
+    this._eosB1 = new Float32Array(H);
+    gruStepJs(this._bosFeat, 0, this.dIn, this._zeroH, 0, this._bosF0, 0, H,
+      this.t["fwd_gru.weight_ih_l0"], this.t["fwd_gru.weight_hh_l0"], this.t["fwd_gru.bias_ih_l0"], this.t["fwd_gru.bias_hh_l0"],
+      this._gatesI, this._gatesH);
+    gruStepJs(this._bosF0, 0, H, this._zeroH, 0, this._bosF1, 0, H,
+      this.t["fwd_gru.weight_ih_l1"], this.t["fwd_gru.weight_hh_l1"], this.t["fwd_gru.bias_ih_l1"], this.t["fwd_gru.bias_hh_l1"],
+      this._gatesI, this._gatesH);
+    gruStepJs(this._eosFeat, 0, this.dIn, this._zeroH, 0, this._eosB0, 0, H,
+      this.t["bwd_gru.weight_ih_l0"], this.t["bwd_gru.weight_hh_l0"], this.t["bwd_gru.bias_ih_l0"], this.t["bwd_gru.bias_hh_l0"],
+      this._gatesI, this._gatesH);
+    gruStepJs(this._eosB0, 0, H, this._zeroH, 0, this._eosB1, 0, H,
+      this.t["bwd_gru.weight_ih_l1"], this.t["bwd_gru.weight_hh_l1"], this.t["bwd_gru.bias_ih_l1"], this.t["bwd_gru.bias_hh_l1"],
+      this._gatesI, this._gatesH);
+
+    // Reusable sequence & trie pools for JS D1/D2
+    this._seqCap = 0;
+    this._f0Buf = null; this._f1Buf = null; this._b0Buf = null; this._b1Buf = null; this._qBuf = null;
+    this._ensureSeqCap(64);
+
+    this._trieCap = 0;
+    this._fwdPoolH0 = null; this._fwdPoolH1 = null; this._fwdChildren = [];
+    this._bwdPoolH0 = null; this._bwdPoolH1 = null; this._bwdChildren = [];
+    this._ensureTrieCap(256);
+
+    // Precompiled contiguous 128-anchor matrix + bias
+    this._anchorMat = new Float32Array(this._anchorWords.length * P);
+    this._anchorBias = new Float32Array(this._anchorWords.length);
+
+    // Optional WASM SIMD128 backend
+    this._wasm = null;
+    this.stats = {
+      fwdStepsComputed: 0,
+      fwdStepsShared: 0,
+      bwdStepsComputed: 0,
+      bwdStepsShared: 0,
+      wasmCalls: 0,
+      jsFallbackCalls: 0,
+    };
 
     // Optional homophone classes & log-unigram map (can be attached via attachLexicon)
     this.lexLogUni = new Map();
     this.lexCounts = new Map();
     this.classes = new Map();
     this.wordToKey = new Map();
-    if (lexCounts) this.attachLexicon(lexCounts);
+    if (lexCounts) {
+      this.attachLexicon(lexCounts);
+    } else {
+      this._rebuildAnchorMatrix();
+    }
+  }
+
+  _ensureSeqCap(L) {
+    if (L <= this._seqCap) return;
+    const cap = Math.max(L, this._seqCap * 2, 64);
+    const H = this.cfg.hidden_dim;
+    const P = this.cfg.proj_dim;
+    this._seqCap = cap;
+    this._f0Buf = new Float32Array(cap * H);
+    this._f1Buf = new Float32Array(cap * H);
+    this._b0Buf = new Float32Array(cap * H);
+    this._b1Buf = new Float32Array(cap * H);
+    this._qBuf = new Float32Array(cap * P);
+  }
+
+  _ensureTrieCap(n) {
+    if (n <= this._trieCap) return;
+    const cap = Math.max(n, this._trieCap * 2, 256);
+    const H = this.cfg.hidden_dim;
+    const oldF0 = this._fwdPoolH0, oldF1 = this._fwdPoolH1;
+    const oldB0 = this._bwdPoolH0, oldB1 = this._bwdPoolH1;
+    this._fwdPoolH0 = new Float32Array(cap * H);
+    this._fwdPoolH1 = new Float32Array(cap * H);
+    this._bwdPoolH0 = new Float32Array(cap * H);
+    this._bwdPoolH1 = new Float32Array(cap * H);
+    if (oldF0) {
+      this._fwdPoolH0.set(oldF0);
+      this._fwdPoolH1.set(oldF1);
+      this._bwdPoolH0.set(oldB0);
+      this._bwdPoolH1.set(oldB1);
+    }
+    while (this._fwdChildren.length < cap) {
+      this._fwdChildren.push(new Map());
+      this._bwdChildren.push(new Map());
+    }
+    this._trieCap = cap;
+  }
+
+  _rebuildAnchorMatrix() {
+    const P = this.cfg.proj_dim;
+    const anc = this._anchorWords;
+    for (let a = 0; a < anc.length; a++) {
+      const { vec, bias } = this._candRep(anc[a]);
+      this._anchorMat.set(vec, a * P);
+      this._anchorBias[a] = bias;
+    }
+    this._syncWasmAnchors();
+  }
+
+  _syncWasmAnchors() {
+    if (!this._wasm) return;
+    const { ex, mem } = this._wasm;
+    new Float32Array(mem.buffer, ex.ptr_anc_w(), this._anchorMat.length).set(this._anchorMat);
+    new Float32Array(mem.buffer, ex.ptr_anc_b(), this._anchorBias.length).set(this._anchorBias);
+  }
+
+  /**
+   * Attach compiled WASM SIMD128 kernel (`homophone_bigru.wasm` Module or ArrayBuffer/Uint8Array).
+   * Returns true if active, false if dimensions are incompatible (gracefully keeps JS D1+D2 fallback).
+   */
+  attachWasm(wasmModuleOrBytes, { maxNodes = 1024, maxLen = 256 } = {}) {
+    const mod = wasmModuleOrBytes instanceof WebAssembly.Module
+      ? wasmModuleOrBytes
+      : new WebAssembly.Module(wasmModuleOrBytes);
+    const inst = new WebAssembly.Instance(mod, {});
+    const ex = inst.exports;
+    if (typeof ex.abi_version !== "function" || ex.abi_version() !== 1) {
+      throw new Error(`Unsupported homophone_bigru.wasm ABI: ${ex.abi_version?.()}`);
+    }
+    const ok = ex.init_model(
+      this.dIn,
+      this.cfg.hidden_dim,
+      this.cfg.ctx_mlp_dim,
+      this.cfg.proj_dim,
+      this._anchorWords.length,
+      maxNodes,
+      maxLen
+    );
+    if (!ok) return false;
+    const mem = ex.memory;
+    const copy = (ptrFn, arr) => new Float32Array(mem.buffer, ex[ptrFn](), arr.length).set(arr);
+    copy("ptr_fwd_wih0", this.t["fwd_gru.weight_ih_l0"]);
+    copy("ptr_fwd_whh0", this.t["fwd_gru.weight_hh_l0"]);
+    copy("ptr_fwd_bih0", this.t["fwd_gru.bias_ih_l0"]);
+    copy("ptr_fwd_bhh0", this.t["fwd_gru.bias_hh_l0"]);
+    copy("ptr_fwd_wih1", this.t["fwd_gru.weight_ih_l1"]);
+    copy("ptr_fwd_whh1", this.t["fwd_gru.weight_hh_l1"]);
+    copy("ptr_fwd_bih1", this.t["fwd_gru.bias_ih_l1"]);
+    copy("ptr_fwd_bhh1", this.t["fwd_gru.bias_hh_l1"]);
+    copy("ptr_bwd_wih0", this.t["bwd_gru.weight_ih_l0"]);
+    copy("ptr_bwd_whh0", this.t["bwd_gru.weight_hh_l0"]);
+    copy("ptr_bwd_bih0", this.t["bwd_gru.bias_ih_l0"]);
+    copy("ptr_bwd_bhh0", this.t["bwd_gru.bias_hh_l0"]);
+    copy("ptr_bwd_wih1", this.t["bwd_gru.weight_ih_l1"]);
+    copy("ptr_bwd_whh1", this.t["bwd_gru.weight_hh_l1"]);
+    copy("ptr_bwd_bih1", this.t["bwd_gru.bias_ih_l1"]);
+    copy("ptr_bwd_bhh1", this.t["bwd_gru.bias_hh_l1"]);
+    copy("ptr_fc1_w", this.t["ctx_fc1.weight"]);
+    copy("ptr_fc1_b", this.t["ctx_fc1.bias"]);
+    copy("ptr_fc2_w", this.t["ctx_fc2.weight"]);
+    copy("ptr_fc2_b", this.t["ctx_fc2.bias"]);
+    this._wasm = {
+      ex,
+      mem,
+      maxNodes: ex.get_max_nodes(),
+      maxLen: ex.get_max_len(),
+      xPtr: ex.ptr_x(),
+      fSlotsPtr: ex.ptr_f_slots(),
+      bSlotsPtr: ex.ptr_b_slots(),
+      ownVecPtr: ex.ptr_own_vec(),
+      ownBiasPtr: ex.ptr_own_bias(),
+      qOutPtr: ex.ptr_q_out(),
+    };
+    this._syncWasmAnchors();
+    // Precompute BOS -> fwd slot 0, EOS -> bwd slot 0 once in WASM linear memory!
+    new Float32Array(mem.buffer, this._wasm.xPtr, this.dIn).set(this._bosFeat);
+    ex.trie_step(0, -1, 0);
+    new Float32Array(mem.buffer, this._wasm.xPtr, this.dIn).set(this._eosFeat);
+    ex.trie_step(1, -1, 0);
+    return true;
+  }
+
+  get wasmActive() {
+    return this._wasm !== null;
   }
 
   attachLexicon(lexCountsObj, { minClassCount = 40, maxClassSize = 12 } = {}) {
@@ -307,6 +519,7 @@ export class HomophoneBiGRU {
       }
     }
     this._candProjCache.clear();
+    this._rebuildAnchorMatrix();
   }
 
   _lookupSuf(word) {
@@ -336,13 +549,24 @@ export class HomophoneBiGRU {
     }
   }
 
+  _tokenFeat(word) {
+    let f = this._tokFeatCache.get(word);
+    if (f) return f;
+    const wid = this.wordToId.get(word) ?? UNK_ID;
+    const sid = this._lookupSuf(word);
+    extractMorphFlags(word, this._morphTmp, 0);
+    f = new Float32Array(this.dIn);
+    this._writeTokenFeat(wid, sid, this._morphTmp, f, 0);
+    if (this._tokFeatCache.size < 20000) this._tokFeatCache.set(word, f);
+    return f;
+  }
+
   _candRep(word) {
     let cached = this._candProjCache.get(word);
     if (cached) return cached;
     const wid = this.wordToId.get(word) ?? UNK_ID;
     const sid = this._lookupSuf(word);
-    extractMorphFlags(word, this._morphTmp, 0);
-    this._writeTokenFeat(wid, sid, this._morphTmp, this._featTmp, 0);
+    const feat = this._tokenFeat(word);
     const P = this.cfg.proj_dim;
     const D = this.dIn;
     const cpW = this.t["cand_proj.weight"];
@@ -351,7 +575,7 @@ export class HomophoneBiGRU {
     for (let p = 0; p < P; p++) {
       let s = cpB[p];
       const base = p * D;
-      for (let d = 0; d < D; d++) s += cpW[base + d] * this._featTmp[d];
+      for (let d = 0; d < D; d++) s += cpW[base + d] * feat[d];
       vec[p] = s;
     }
     const luni = this.lexLogUni.get(word) ?? -16.0;
@@ -361,63 +585,36 @@ export class HomophoneBiGRU {
     return cached;
   }
 
-  encodeCloze(words) {
-    const L = words.length;
-    const D = this.dIn;
+  _ctxProjectOneJs(f1Arr, fOff, b1Arr, bOff, qOut, qOff) {
     const H = this.cfg.hidden_dim;
     const M = this.cfg.ctx_mlp_dim;
     const P = this.cfg.proj_dim;
-    const T = L + 2;
-    const feats = new Float32Array(T * D);
-    const zeroMorph = new Float32Array(NUM_MORPH);
-    this._writeTokenFeat(BOS_ID, 0, zeroMorph, feats, 0);
-    for (let i = 0; i < L; i++) {
-      const w = words[i];
-      const wid = this.wordToId.get(w) ?? UNK_ID;
-      const sid = this._lookupSuf(w);
-      extractMorphFlags(w, this._morphTmp, 0);
-      this._writeTokenFeat(wid, sid, this._morphTmp, feats, (i + 1) * D);
+    const ctxIn = this._ctxIn;
+    for (let j = 0; j < H; j++) {
+      ctxIn[j] = f1Arr[fOff + j];
+      ctxIn[H + j] = b1Arr[bOff + j];
     }
-    this._writeTokenFeat(EOS_ID, 0, zeroMorph, feats, (L + 1) * D);
-
-    // Forward 2-layer GRU on [BOS, w_0, ..., w_{L-1}]
-    const fwdIn = feats.subarray(0, (L + 1) * D);
-    const f0 = gruLayer(fwdIn, L + 1, D, H, this.t["fwd_gru.weight_ih_l0"], this.t["fwd_gru.weight_hh_l0"], this.t["fwd_gru.bias_ih_l0"], this.t["fwd_gru.bias_hh_l0"]);
-    const f1 = gruLayer(f0, L + 1, H, H, this.t["fwd_gru.weight_ih_l1"], this.t["fwd_gru.weight_hh_l1"], this.t["fwd_gru.bias_ih_l1"], this.t["fwd_gru.bias_hh_l1"]);
-
-    // Backward 2-layer GRU on [EOS, w_{L-1}, ..., w_0]
-    const bwdIn = new Float32Array((L + 1) * D);
-    for (let k = 0; k <= L; k++) {
-      const src = (L + 1 - k) * D;
-      bwdIn.set(feats.subarray(src, src + D), k * D);
-    }
-    const b0 = gruLayer(bwdIn, L + 1, D, H, this.t["bwd_gru.weight_ih_l0"], this.t["bwd_gru.weight_hh_l0"], this.t["bwd_gru.bias_ih_l0"], this.t["bwd_gru.bias_hh_l0"]);
-    const b1 = gruLayer(b0, L + 1, H, H, this.t["bwd_gru.weight_ih_l1"], this.t["bwd_gru.weight_hh_l1"], this.t["bwd_gru.bias_ih_l1"], this.t["bwd_gru.bias_hh_l1"]);
-
-    // Cloze query q[i] = ctx_fc2(tanh(ctx_fc1([f1[i], b1[L-1-i]])))
-    const q = new Float32Array(L * P);
-    const fc1W = this.t["ctx_fc1.weight"], fc1B = this.t["ctx_fc1.bias"];
-    const fc2W = this.t["ctx_fc2.weight"], fc2B = this.t["ctx_fc2.bias"];
-    const hid = new Float32Array(M);
-    for (let i = 0; i < L; i++) {
-      const fBase = i * H;
-      const bBase = (L - 1 - i) * H;
-      for (let m = 0; m < M; m++) {
-        let s = fc1B[m];
-        const wBase = m * 2 * H;
-        for (let j = 0; j < H; j++) s += fc1W[wBase + j] * f1[fBase + j];
-        for (let j = 0; j < H; j++) s += fc1W[wBase + H + j] * b1[bBase + j];
-        hid[m] = Math.tanh(s);
+    const hid = this._hid;
+    matvecAddBiasJs(this.t["ctx_fc1.weight"], ctxIn, 0, this.t["ctx_fc1.bias"], hid, M, 2 * H);
+    for (let m = 0; m < M; m++) hid[m] = Math.tanh(hid[m]);
+    const fc2W = this.t["ctx_fc2.weight"];
+    const fc2B = this.t["ctx_fc2.bias"];
+    const m4 = M & ~3;
+    for (let p = 0; p < P; p += 4) {
+      let s0 = fc2B[p], s1 = fc2B[p + 1], s2 = fc2B[p + 2], s3 = fc2B[p + 3];
+      const b0 = p * M, b1 = b0 + M, b2 = b1 + M, b3 = b2 + M;
+      for (let m = 0; m < m4; m += 4) {
+        const h0 = hid[m], h1 = hid[m + 1], h2 = hid[m + 2], h3 = hid[m + 3];
+        s0 += fc2W[b0 + m] * h0 + fc2W[b0 + m + 1] * h1 + fc2W[b0 + m + 2] * h2 + fc2W[b0 + m + 3] * h3;
+        s1 += fc2W[b1 + m] * h0 + fc2W[b1 + m + 1] * h1 + fc2W[b1 + m + 2] * h2 + fc2W[b1 + m + 3] * h3;
+        s2 += fc2W[b2 + m] * h0 + fc2W[b2 + m + 1] * h1 + fc2W[b2 + m + 2] * h2 + fc2W[b2 + m + 3] * h3;
+        s3 += fc2W[b3 + m] * h0 + fc2W[b3 + m + 1] * h1 + fc2W[b3 + m + 2] * h2 + fc2W[b3 + m + 3] * h3;
       }
-      const qBase = i * P;
-      for (let p = 0; p < P; p++) {
-        let s = fc2B[p];
-        const wBase = p * M;
-        for (let m = 0; m < M; m++) s += fc2W[wBase + m] * hid[m];
-        q[qBase + p] = s;
-      }
+      qOut[qOff + p] = s0;
+      qOut[qOff + p + 1] = s1;
+      qOut[qOff + p + 2] = s2;
+      qOut[qOff + p + 3] = s3;
     }
-    return q;
   }
 
   _scoreOne(q, pos, word) {
@@ -429,52 +626,395 @@ export class HomophoneBiGRU {
     return dot;
   }
 
-  scoreSentence(words) {
-    if (!words.length) return { homLogP: 0, genLogP: 0 };
-    const q = this.encodeCloze(words);
+  _scoreHomPositions(q, words) {
     let homLogP = 0;
-    let genLogP = 0;
+    const scores = this._homScores;
     for (let i = 0; i < words.length; i++) {
       const w = words[i];
       const k = this.wordToKey.get(w);
-      if (k !== undefined) {
-        const cands = this.classes.get(k);
-        let maxS = -Infinity;
-        const scores = new Float64Array(cands.length);
-        let targetIdx = 0;
-        for (let c = 0; c < cands.length; c++) {
-          const s = this._scoreOne(q, i, cands[c]);
-          scores[c] = s;
-          if (s > maxS) maxS = s;
-          if (cands[c] === w) targetIdx = c;
-        }
-        let sumExp = 0;
-        for (let c = 0; c < cands.length; c++) sumExp += Math.exp(scores[c] - maxS);
-        homLogP += scores[targetIdx] - (maxS + Math.log(sumExp));
+      if (k === undefined) continue;
+      const cands = this.classes.get(k);
+      let maxS = -Infinity;
+      let targetIdx = 0;
+      for (let c = 0; c < cands.length; c++) {
+        const s = this._scoreOne(q, i, cands[c]);
+        scores[c] = s;
+        if (s > maxS) maxS = s;
+        if (cands[c] === w) targetIdx = c;
       }
-      const ownS = this._scoreOne(q, i, w);
+      let sumExp = 0;
+      for (let c = 0; c < cands.length; c++) sumExp += Math.exp(scores[c] - maxS);
+      homLogP += scores[targetIdx] - (maxS + Math.log(sumExp));
+    }
+    return homLogP;
+  }
+
+  // D1: Blocked 4-row matvec against precompiled contiguous 128-anchor matrix + zero allocations
+  _scoreGenPositionsJs(q, words) {
+    const P = this.cfg.proj_dim;
+    const nAnc = this._anchorWords.length;
+    const ancMat = this._anchorMat;
+    const ancBias = this._anchorBias;
+    const aScores = this._ancScores;
+    const a4 = nAnc & ~3;
+    const p4 = P & ~3;
+    let genLogP = 0;
+    for (let i = 0; i < words.length; i++) {
+      const qBase = i * P;
+      const ownS = this._scoreOne(q, i, words[i]);
       let maxA = ownS;
-      const anc = this._anchorWords;
-      const aScores = new Float64Array(anc.length);
-      for (let a = 0; a < anc.length; a++) {
-        const s = this._scoreOne(q, i, anc[a]);
+      let a = 0;
+      for (; a < a4; a += 4) {
+        let s0 = ancBias[a], s1 = ancBias[a + 1], s2 = ancBias[a + 2], s3 = ancBias[a + 3];
+        const b0 = a * P, b1 = b0 + P, b2 = b1 + P, b3 = b2 + P;
+        for (let p = 0; p < p4; p += 4) {
+          const q0 = q[qBase + p], q1 = q[qBase + p + 1], q2 = q[qBase + p + 2], q3 = q[qBase + p + 3];
+          s0 += ancMat[b0 + p] * q0 + ancMat[b0 + p + 1] * q1 + ancMat[b0 + p + 2] * q2 + ancMat[b0 + p + 3] * q3;
+          s1 += ancMat[b1 + p] * q0 + ancMat[b1 + p + 1] * q1 + ancMat[b1 + p + 2] * q2 + ancMat[b1 + p + 3] * q3;
+          s2 += ancMat[b2 + p] * q0 + ancMat[b2 + p + 1] * q1 + ancMat[b2 + p + 2] * q2 + ancMat[b2 + p + 3] * q3;
+          s3 += ancMat[b3 + p] * q0 + ancMat[b3 + p + 1] * q1 + ancMat[b3 + p + 2] * q2 + ancMat[b3 + p + 3] * q3;
+        }
+        aScores[a] = s0; if (s0 > maxA) maxA = s0;
+        aScores[a + 1] = s1; if (s1 > maxA) maxA = s1;
+        aScores[a + 2] = s2; if (s2 > maxA) maxA = s2;
+        aScores[a + 3] = s3; if (s3 > maxA) maxA = s3;
+      }
+      for (; a < nAnc; a++) {
+        let s = ancBias[a];
+        const b = a * P;
+        for (let p = 0; p < P; p++) s += ancMat[b + p] * q[qBase + p];
         aScores[a] = s;
         if (s > maxA) maxA = s;
       }
       let sumA = Math.exp(ownS - maxA);
-      for (let a = 0; a < anc.length; a++) sumA += Math.exp(aScores[a] - maxA);
+      for (let k = 0; k < nAnc; k++) sumA += Math.exp(aScores[k] - maxA);
       genLogP += ownS - (maxA + Math.log(sumA));
     }
+    return genLogP;
+  }
+
+  encodeCloze(words, { useWasm = true, copyOut = true } = {}) {
+    const L = words.length;
+    const P = this.cfg.proj_dim;
+    if (L === 0) return new Float32Array(0);
+
+    // Fast path: WASM SIMD128
+    if (useWasm && this._wasm && L <= this._wasm.maxLen && L < this._wasm.maxNodes) {
+      const w = this._wasm;
+      const { ex, mem } = w;
+      const xBuf = new Float32Array(mem.buffer, w.xPtr, this.dIn);
+      const fSlots = new Int32Array(mem.buffer, w.fSlotsPtr, L);
+      const bSlots = new Int32Array(mem.buffer, w.bSlotsPtr, L);
+      fSlots[0] = 0; // precomputed BOS
+      for (let i = 0; i < L - 1; i++) {
+        xBuf.set(this._tokenFeat(words[i]));
+        ex.trie_step(0, i, i + 1);
+        fSlots[i + 1] = i + 1;
+      }
+      bSlots[L - 1] = 0; // precomputed EOS
+      for (let k = 1; k < L; k++) {
+        xBuf.set(this._tokenFeat(words[L - k]));
+        ex.trie_step(1, k - 1, k);
+        bSlots[L - 1 - k] = k;
+      }
+      ex.ctx_and_anchors(L, 0);
+      this.stats.wasmCalls++;
+      const qView = new Float32Array(mem.buffer, w.qOutPtr, L * P);
+      return copyOut ? Float32Array.from(qView) : qView;
+    }
+
+    // Pure JS D1 path (skips unused step L, precomputed BOS/EOS, zero steady-state allocs)
+    const D = this.dIn;
+    const H = this.cfg.hidden_dim;
+    this._ensureSeqCap(L);
+    const f0 = this._f0Buf, f1 = this._f1Buf;
+    const b0 = this._b0Buf, b1 = this._b1Buf;
+    f0.set(this._bosF0, 0);
+    f1.set(this._bosF1, 0);
+    for (let i = 0; i < L - 1; i++) {
+      const feat = this._tokenFeat(words[i]);
+      const pOff = i * H, cOff = (i + 1) * H;
+      gruStepJs(feat, 0, D, f0, pOff, f0, cOff, H,
+        this.t["fwd_gru.weight_ih_l0"], this.t["fwd_gru.weight_hh_l0"], this.t["fwd_gru.bias_ih_l0"], this.t["fwd_gru.bias_hh_l0"],
+        this._gatesI, this._gatesH);
+      gruStepJs(f0, cOff, H, f1, pOff, f1, cOff, H,
+        this.t["fwd_gru.weight_ih_l1"], this.t["fwd_gru.weight_hh_l1"], this.t["fwd_gru.bias_ih_l1"], this.t["fwd_gru.bias_hh_l1"],
+        this._gatesI, this._gatesH);
+    }
+    b0.set(this._eosB0, 0);
+    b1.set(this._eosB1, 0);
+    for (let k = 1; k < L; k++) {
+      const feat = this._tokenFeat(words[L - k]);
+      const pOff = (k - 1) * H, cOff = k * H;
+      gruStepJs(feat, 0, D, b0, pOff, b0, cOff, H,
+        this.t["bwd_gru.weight_ih_l0"], this.t["bwd_gru.weight_hh_l0"], this.t["bwd_gru.bias_ih_l0"], this.t["bwd_gru.bias_hh_l0"],
+        this._gatesI, this._gatesH);
+      gruStepJs(b0, cOff, H, b1, pOff, b1, cOff, H,
+        this.t["bwd_gru.weight_ih_l1"], this.t["bwd_gru.weight_hh_l1"], this.t["bwd_gru.bias_ih_l1"], this.t["bwd_gru.bias_hh_l1"],
+        this._gatesI, this._gatesH);
+    }
+    const q = copyOut ? new Float32Array(L * P) : this._qBuf;
+    for (let i = 0; i < L; i++) {
+      this._ctxProjectOneJs(f1, i * H, b1, (L - 1 - i) * H, q, i * P);
+    }
+    this.stats.jsFallbackCalls++;
+    return copyOut ? q : q.subarray(0, L * P);
+  }
+
+  scoreSentence(words, { useWasm = true } = {}) {
+    const L = words.length;
+    if (!L) return { homLogP: 0, genLogP: 0 };
+    const P = this.cfg.proj_dim;
+    if (useWasm && this._wasm && L <= this._wasm.maxLen && L < this._wasm.maxNodes) {
+      const w = this._wasm;
+      const { ex, mem } = w;
+      const xBuf = new Float32Array(mem.buffer, w.xPtr, this.dIn);
+      const fSlots = new Int32Array(mem.buffer, w.fSlotsPtr, L);
+      const bSlots = new Int32Array(mem.buffer, w.bSlotsPtr, L);
+      const ownVec = new Float32Array(mem.buffer, w.ownVecPtr, L * P);
+      const ownBias = new Float32Array(mem.buffer, w.ownBiasPtr, L);
+      fSlots[0] = 0;
+      for (let i = 0; i < L - 1; i++) {
+        xBuf.set(this._tokenFeat(words[i]));
+        ex.trie_step(0, i, i + 1);
+        fSlots[i + 1] = i + 1;
+      }
+      bSlots[L - 1] = 0;
+      for (let k = 1; k < L; k++) {
+        xBuf.set(this._tokenFeat(words[L - k]));
+        ex.trie_step(1, k - 1, k);
+        bSlots[L - 1 - k] = k;
+      }
+      for (let i = 0; i < L; i++) {
+        const rep = this._candRep(words[i]);
+        ownVec.set(rep.vec, i * P);
+        ownBias[i] = rep.bias;
+      }
+      const genLogP = ex.ctx_and_anchors(L, 1);
+      this.stats.wasmCalls++;
+      const qView = new Float32Array(mem.buffer, w.qOutPtr, L * P);
+      const homLogP = this._scoreHomPositions(qView, words);
+      return { homLogP, genLogP };
+    }
+    const q = this.encodeCloze(words, { useWasm: false, copyOut: false });
+    const homLogP = this._scoreHomPositions(q, words);
+    const genLogP = this._scoreGenPositionsJs(q, words);
     return { homLogP, genLogP };
   }
 
-  resolveHomophones(words, { tau = 1.5, minWordCount = 25, protectedWords = null, passes = 2 } = {}) {
+  /**
+   * D2 (+ D3 WASM SIMD): Score a batch of N-best hypotheses for one utterance using exact
+   * forward-prefix & backward-suffix GRU trie state sharing (100% mathematically equivalent).
+   * Optional `onScored(idx, homLogP, genLogP, qView)` receives the live Cloze matrix `qView`
+   * so callers can retain the winner's `q` without re-encoding pass 0 of `resolveHomophones`.
+   */
+  scoreNBestCandidates(wordsList, { useTrie = true, useWasm = true, onScored = null } = {}) {
+    const K = wordsList.length;
+    const out = new Array(K);
+    if (!K) return out;
+    if (!useTrie || K === 1) {
+      for (let c = 0; c < K; c++) {
+        const ws = wordsList[c];
+        if (!ws.length) {
+          out[c] = { homLogP: 0, genLogP: 0 };
+          if (onScored) onScored(c, 0, 0, null);
+          continue;
+        }
+        const L = ws.length;
+        const P = this.cfg.proj_dim;
+        if (useWasm && this._wasm && L <= this._wasm.maxLen && L < this._wasm.maxNodes) {
+          const r = this.scoreSentence(ws, { useWasm: true });
+          out[c] = r;
+          if (onScored) onScored(c, r.homLogP, r.genLogP, new Float32Array(this._wasm.mem.buffer, this._wasm.qOutPtr, L * P));
+        } else {
+          const q = this.encodeCloze(ws, { useWasm: false, copyOut: false });
+          const homLogP = this._scoreHomPositions(q, ws);
+          const genLogP = this._scoreGenPositionsJs(q, ws);
+          out[c] = { homLogP, genLogP };
+          if (onScored) onScored(c, homLogP, genLogP, q);
+        }
+      }
+      return out;
+    }
+
+    // Estimate max length & worst-case unique trie nodes
+    let maxL = 0;
+    let sumL = 0;
+    for (let c = 0; c < K; c++) {
+      const L = wordsList[c].length;
+      if (L > maxL) maxL = L;
+      sumL += L;
+    }
+    if (maxL === 0) {
+      for (let c = 0; c < K; c++) {
+        out[c] = { homLogP: 0, genLogP: 0 };
+        if (onScored) onScored(c, 0, 0, null);
+      }
+      return out;
+    }
+
+    const P = this.cfg.proj_dim;
+    const H = this.cfg.hidden_dim;
+    const D = this.dIn;
+    const canWasm = Boolean(useWasm && this._wasm && maxL <= this._wasm.maxLen && (sumL + 2) <= this._wasm.maxNodes);
+
+    // Ensure JS trie child maps exist up to worst-case sumL + 1
+    this._ensureTrieCap(sumL + 2);
+    this._fwdChildren[0].clear();
+    this._bwdChildren[0].clear();
+    let fwdCount = 1;
+    let bwdCount = 1;
+
+    if (!canWasm) {
+      this._fwdPoolH0.set(this._bosF0, 0);
+      this._fwdPoolH1.set(this._bosF1, 0);
+      this._bwdPoolH0.set(this._eosB0, 0);
+      this._bwdPoolH1.set(this._eosB1, 0);
+      this._ensureSeqCap(maxL);
+    }
+
+    const wasm = canWasm ? this._wasm : null;
+    const wasmX = wasm ? new Float32Array(wasm.mem.buffer, wasm.xPtr, D) : null;
+
+    // 1. Build exact Forward Prefix Trie & Backward Suffix Trie across all K candidates
+    const candFSlots = new Array(K);
+    const candBSlots = new Array(K);
+
+    for (let c = 0; c < K; c++) {
+      const ws = wordsList[c];
+      const L = ws.length;
+      if (!L) {
+        candFSlots[c] = null;
+        candBSlots[c] = null;
+        continue;
+      }
+      const fs = new Int32Array(L);
+      const bs = new Int32Array(L);
+      fs[0] = 0;
+      let fNode = 0;
+      for (let i = 0; i < L - 1; i++) {
+        const w = ws[i];
+        let next = this._fwdChildren[fNode].get(w);
+        if (next === undefined) {
+          next = fwdCount++;
+          this._fwdChildren[next].clear();
+          this._fwdChildren[fNode].set(w, next);
+          const feat = this._tokenFeat(w);
+          if (wasm) {
+            wasmX.set(feat);
+            wasm.ex.trie_step(0, fNode, next);
+          } else {
+            const pOff = fNode * H, cOff = next * H;
+            gruStepJs(feat, 0, D, this._fwdPoolH0, pOff, this._fwdPoolH0, cOff, H,
+              this.t["fwd_gru.weight_ih_l0"], this.t["fwd_gru.weight_hh_l0"], this.t["fwd_gru.bias_ih_l0"], this.t["fwd_gru.bias_hh_l0"],
+              this._gatesI, this._gatesH);
+            gruStepJs(this._fwdPoolH0, cOff, H, this._fwdPoolH1, pOff, this._fwdPoolH1, cOff, H,
+              this.t["fwd_gru.weight_ih_l1"], this.t["fwd_gru.weight_hh_l1"], this.t["fwd_gru.bias_ih_l1"], this.t["fwd_gru.bias_hh_l1"],
+              this._gatesI, this._gatesH);
+          }
+          this.stats.fwdStepsComputed++;
+        } else {
+          this.stats.fwdStepsShared++;
+        }
+        fNode = next;
+        fs[i + 1] = fNode;
+      }
+
+      bs[L - 1] = 0;
+      let bNode = 0;
+      for (let k = 1; k < L; k++) {
+        const w = ws[L - k];
+        let next = this._bwdChildren[bNode].get(w);
+        if (next === undefined) {
+          next = bwdCount++;
+          this._bwdChildren[next].clear();
+          this._bwdChildren[bNode].set(w, next);
+          const feat = this._tokenFeat(w);
+          if (wasm) {
+            wasmX.set(feat);
+            wasm.ex.trie_step(1, bNode, next);
+          } else {
+            const pOff = bNode * H, cOff = next * H;
+            gruStepJs(feat, 0, D, this._bwdPoolH0, pOff, this._bwdPoolH0, cOff, H,
+              this.t["bwd_gru.weight_ih_l0"], this.t["bwd_gru.weight_hh_l0"], this.t["bwd_gru.bias_ih_l0"], this.t["bwd_gru.bias_hh_l0"],
+              this._gatesI, this._gatesH);
+            gruStepJs(this._bwdPoolH0, cOff, H, this._bwdPoolH1, pOff, this._bwdPoolH1, cOff, H,
+              this.t["bwd_gru.weight_ih_l1"], this.t["bwd_gru.weight_hh_l1"], this.t["bwd_gru.bias_ih_l1"], this.t["bwd_gru.bias_hh_l1"],
+              this._gatesI, this._gatesH);
+          }
+          this.stats.bwdStepsComputed++;
+        } else {
+          this.stats.bwdStepsShared++;
+        }
+        bNode = next;
+        bs[L - 1 - k] = bNode;
+      }
+
+      candFSlots[c] = fs;
+      candBSlots[c] = bs;
+    }
+
+    // 2. Score every candidate using the shared forward/backward trie hidden states
+    for (let c = 0; c < K; c++) {
+      const ws = wordsList[c];
+      const L = ws.length;
+      if (!L) {
+        out[c] = { homLogP: 0, genLogP: 0 };
+        if (onScored) onScored(c, 0, 0, null);
+        continue;
+      }
+      const fs = candFSlots[c];
+      const bs = candBSlots[c];
+      if (wasm) {
+        const { ex, mem } = wasm;
+        new Int32Array(mem.buffer, wasm.fSlotsPtr, L).set(fs);
+        new Int32Array(mem.buffer, wasm.bSlotsPtr, L).set(bs);
+        const ownVec = new Float32Array(mem.buffer, wasm.ownVecPtr, L * P);
+        const ownBias = new Float32Array(mem.buffer, wasm.ownBiasPtr, L);
+        for (let i = 0; i < L; i++) {
+          const rep = this._candRep(ws[i]);
+          ownVec.set(rep.vec, i * P);
+          ownBias[i] = rep.bias;
+        }
+        const genLogP = ex.ctx_and_anchors(L, 1);
+        this.stats.wasmCalls++;
+        const qView = new Float32Array(mem.buffer, wasm.qOutPtr, L * P);
+        const homLogP = this._scoreHomPositions(qView, ws);
+        out[c] = { homLogP, genLogP };
+        if (onScored) onScored(c, homLogP, genLogP, qView);
+      } else {
+        const q = this._qBuf;
+        for (let i = 0; i < L; i++) {
+          this._ctxProjectOneJs(this._fwdPoolH1, fs[i] * H, this._bwdPoolH1, bs[i] * H, q, i * P);
+        }
+        const qView = q.subarray(0, L * P);
+        const homLogP = this._scoreHomPositions(qView, ws);
+        const genLogP = this._scoreGenPositionsJs(qView, ws);
+        this.stats.jsFallbackCalls++;
+        out[c] = { homLogP, genLogP };
+        if (onScored) onScored(c, homLogP, genLogP, qView);
+      }
+    }
+    return out;
+  }
+
+  resolveHomophones(words, {
+    tau = 1.5,
+    minWordCount = 25,
+    protectedWords = null,
+    passes = 2,
+    precomputedQ = null,
+    useWasm = true,
+  } = {}) {
     const cur = Array.from(words);
     const edits = [];
     if (!cur.length) return { words: cur, edits };
     const prot = protectedWords instanceof Set ? protectedWords : new Set(protectedWords ?? []);
+    const scores = this._homScores;
     for (let pass = 0; pass < passes; pass++) {
-      const q = this.encodeCloze(cur);
+      const q = (pass === 0 && precomputedQ && precomputedQ.length >= cur.length * this.cfg.proj_dim)
+        ? precomputedQ
+        : this.encodeCloze(cur, { useWasm, copyOut: false });
       const proposed = [];
       for (let i = 0; i < cur.length; i++) {
         const w = cur[i];
@@ -484,7 +1024,6 @@ export class HomophoneBiGRU {
         if (k === undefined) continue;
         const cands = this.classes.get(k);
         let maxS = -Infinity, curIdx = -1, bestIdx = 0;
-        const scores = new Float64Array(cands.length);
         for (let c = 0; c < cands.length; c++) {
           const s = this._scoreOne(q, i, cands[c]);
           scores[c] = s;
@@ -530,6 +1069,7 @@ export function parseWordsTsvCounts(tsvText) {
 /**
  * Full-stack pure-CTC/beam N-best reranking + guarded homophone pass.
  * Preserves exact raw beam scores (never overwrites a rank>=2 candidate's score on collision).
+ * Uses D1+D2 exact prefix/suffix GRU state sharing (+ D3 WASM SIMD128 if attached) & reuses winner's Cloze Q on pass 0.
  */
 export function applyHomophoneStack(bigru, rawCandidates, finalText, {
   wHom = 0.6,
@@ -539,13 +1079,17 @@ export function applyHomophoneStack(bigru, rawCandidates, finalText, {
   minWordCount = 25,
   protectedWords = null,
   passes = 2,
+  useTrie = true,
+  useWasm = true,
+  maxCandidates = Infinity,
 } = {}) {
   const cands = Array.isArray(rawCandidates) ? rawCandidates : [];
   const topBeamScore = cands.length > 0 ? Number(cands[0].score ?? 0) : 0;
   const seen = new Set();
   const entries = [];
   let finMatched = false;
-  for (let i = 0; i < cands.length; i++) {
+  const limit = Math.min(cands.length, maxCandidates);
+  for (let i = 0; i < limit; i++) {
     const txt = String(cands[i].lexicalText ?? cands[i].text ?? "").trim();
     if (seen.has(txt)) continue;
     seen.add(txt);
@@ -556,23 +1100,47 @@ export function applyHomophoneStack(bigru, rawCandidates, finalText, {
   if (!finMatched && typeof finalText === "string") {
     entries.push({ text: finalText, beamScore: topBeamScore, isFinal: 1 });
   }
+  const wordsList = entries.map((e) => (e.text ? e.text.split(/\s+/).filter(Boolean) : []));
   let bestText = finalText ?? (entries[0]?.text ?? "");
+  let bestWords = bestText ? bestText.split(/\s+/).filter(Boolean) : [];
   let bestScore = -Infinity;
-  for (const e of entries) {
-    const ws = e.text ? e.text.split(/\s+/).filter(Boolean) : [];
-    const { homLogP, genLogP } = bigru.scoreSentence(ws);
-    const s = e.beamScore + wHom * homLogP + wGen * genLogP + wFin * e.isFinal;
-    if (s > bestScore) {
-      bestScore = s;
-      bestText = e.text;
+  let bestQ = null;
+
+  if (typeof bigru.scoreNBestCandidates === "function") {
+    bigru.scoreNBestCandidates(wordsList, {
+      useTrie,
+      useWasm,
+      onScored(idx, homLogP, genLogP, qView) {
+        const e = entries[idx];
+        const s = e.beamScore + wHom * homLogP + wGen * genLogP + wFin * e.isFinal;
+        if (s > bestScore) {
+          bestScore = s;
+          bestText = e.text;
+          bestWords = wordsList[idx];
+          bestQ = qView ? Float32Array.from(qView) : null;
+        }
+      },
+    });
+  } else {
+    for (let idx = 0; idx < entries.length; idx++) {
+      const e = entries[idx];
+      const { homLogP, genLogP } = bigru.scoreSentence(wordsList[idx]);
+      const s = e.beamScore + wHom * homLogP + wGen * genLogP + wFin * e.isFinal;
+      if (s > bestScore) {
+        bestScore = s;
+        bestText = e.text;
+        bestWords = wordsList[idx];
+      }
     }
   }
-  const wsBest = bestText ? bestText.split(/\s+/).filter(Boolean) : [];
-  const { words: resolved, edits } = bigru.resolveHomophones(wsBest, {
+
+  const { words: resolved, edits } = bigru.resolveHomophones(bestWords, {
     tau,
     minWordCount,
     protectedWords,
     passes,
+    precomputedQ: bestQ,
+    useWasm,
   });
   return { text: resolved.join(" "), rerankedText: bestText, edits };
 }

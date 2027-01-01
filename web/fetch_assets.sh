@@ -16,7 +16,7 @@ TOKEN_FILE="${HF_TOKEN_PATH:-$HOME/.cache/huggingface/token}"
 TITTLE_CODE="https://raw.githubusercontent.com/n4ze3m/tittle/31472547dfecbf5640070e868cf4c8a7a459b3e2/web/public"
 TITTLE_MODEL="https://huggingface.co/n4ze3m/tittle/resolve/main"
 mkdir -p public/js public/vendor/ort public/assets public/tittle public/assets/tittle
-for name in beam_decoder.mjs beam_decoder.wasm c32_classes.mjs chunk.js dictation.mjs eco.js file_prefix.mjs head.mjs head_projection.mjs head_projection.wasm head_projection_256.wasm head_projection_384.wasm homophone_bigru.mjs listhead.mjs live.js live_prefix.mjs mel.js text_fr.mjs word_context.mjs; do
+for name in beam_decoder.mjs beam_decoder.wasm c32_classes.mjs chunk.js dictation.mjs eco.js file_prefix.mjs head.mjs head_projection.mjs head_projection.wasm head_projection_256.wasm head_projection_384.wasm homophone_bigru.mjs homophone_bigru.wasm listhead.mjs live.js live_prefix.mjs mel.js text_fr.mjs word_context.mjs; do
   cp "../js/$name" "public/js/$name"
 done
 cp "$ORT/ort.wasm.min.mjs" "$ORT/ort-wasm-simd-threaded.mjs" "$ORT/ort-wasm-simd-threaded.wasm" public/vendor/ort/
