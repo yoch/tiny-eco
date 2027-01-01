@@ -26,12 +26,37 @@ class TestAuditEvalAndWorker(unittest.TestCase):
         self.assertIn("if (hasHead) entries.push([\"head\", card.head.file, card.head.bytes]);", wsrc)
         self.assertIn("useHead: hasHead", wsrc)
         self.assertIn("refusing silent fallback to greedy", wsrc)
-        self.assertIn("HomophoneBiGRU", wsrc)
+        self.assertIn("openCardBigru(card.homophone_bigru, fetched.bigru, lexGz", wsrc)
 
     def test_fetch_assets_copies_wasm_beam_and_bigru(self):
         fsrc = (ROOT / "web" / "fetch_assets.sh").read_text(encoding="utf-8")
-        for req in ("beam_decoder.mjs", "beam_decoder.wasm", "homophone_bigru.mjs", "c.homophone_bigru?.file", "c.files?.int8"):
+        for req in ("beam_decoder.mjs", "beam_decoder.wasm", "homophone_bigru.mjs", "homophone_bigru.wasm", "c.homophone_bigru?.file", "c.homophone_bigru?.lexicon?.file", "c.files?.int8"):
             self.assertIn(req, fsrc)
+
+    def test_export_bigru_card_needs_a_lexical_list(self):
+        import gzip
+        import hashlib
+        import tempfile
+
+        sys.path.insert(0, str(ROOT / "train"))
+        from export import BIGRU_WEIGHTS, bigru_card
+
+        with tempfile.TemporaryDirectory() as tmp:
+            src, out = Path(tmp) / "src", Path(tmp) / "out"
+            src.mkdir(), out.mkdir()
+            (src / "w.bin").write_bytes(b"weights")
+            (src / "lexical.gz").write_bytes(gzip.compress("c'est\t9\nest\t8\n".encode()))
+            (src / "acoustic.gz").write_bytes(gzip.compress("c'\t9\nest\t8\naujourd'hui\t3\n".encode()))
+            (src / "no_elision.gz").write_bytes(gzip.compress("est\t8\n".encode()))
+            card = bigru_card(out, src / "w.bin", src / "lexical.gz")
+            self.assertEqual(card["lexicon"]["words"], 2)
+            self.assertEqual({k: card[k] for k in BIGRU_WEIGHTS}, BIGRU_WEIGHTS)
+            for entry in (card, card["lexicon"]):
+                data = (out / entry["file"]).read_bytes()
+                self.assertEqual((len(data), hashlib.sha256(data).hexdigest()), (entry["bytes"], entry["sha256"]))
+            for bad in ("acoustic.gz", "no_elision.gz"):
+                with self.assertRaises(SystemExit):
+                    bigru_card(out, src / "w.bin", src / bad)
 
 
 if __name__ == "__main__":

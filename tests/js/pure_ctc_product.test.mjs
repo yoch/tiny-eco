@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { HomophoneBiGRU, applyHomophoneStack, parseWordsTsvCounts } from "../../js/homophone_bigru.mjs";
+import { HomophoneBiGRU, applyHomophoneStack, openCardBigru, parseWordsTsvCounts } from "../../js/homophone_bigru.mjs";
 
 test("applyHomophoneStack preserves rank-2 raw beam score on final_text collision", () => {
   // Stub BiGRU returning 0 hom/gen scores so only beamScore + wFin*isFinal decide
@@ -28,6 +28,19 @@ test("parseWordsTsvCounts parses NFC French counts cleanly", () => {
   assert.equal(m.get("été"), 42);
   assert.equal(m.get("bonjour"), 100);
   assert.equal(m.size, 2);
+});
+
+test("a card Bi-GRU uses its own lexical list and never falls back to the acoustic one", (t) => {
+  const cfg = { file: "b.bin", lexicon: { file: "l.tsv.gz", words: 4 } };
+  const tsv = "c'est\t900\ns'est\t300\nsait\t200\nses\t100\n";
+  assert.throws(() => openCardBigru({ file: "b.bin" }, null, null), /lexical word list/);
+  assert.throws(() => openCardBigru(cfg, null, null), /lexical word list/);
+  assert.throws(() => openCardBigru(cfg, null, "c'est\t900\n"), /Incomplete model files/);
+  const bin = ["runs", "../tiny-eco/runs"].map((d) => path.resolve(d, "v2_p2_homophone_bigru/homophone_bigru.int8.bin")).find((f) => fs.existsSync(f));
+  if (!bin) return t.skip("BiGRU binary absent in clean checkout");
+  const g = openCardBigru(cfg, fs.readFileSync(bin), tsv);
+  const key = g.wordToKey.get("c'est");
+  assert.ok(key !== undefined && g.classes.get(key).includes("s'est"), "c'est and s'est must share a homophone class");
 });
 
 test("HomophoneBiGRU D1/D2 trie & D3 WASM SIMD128 match reference JS numerically and on decisions", (t) => {

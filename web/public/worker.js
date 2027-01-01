@@ -26,7 +26,7 @@ import { exactProjection, attachScalarFallbackStats, wasmFilenameForVocab } from
 import { attachWasmBeam } from "./js/beam_decoder.mjs";
 import { WordContext } from "./js/word_context.mjs";
 import { acousticToLexical, CliticDisplayStream } from "./js/text_fr.mjs";
-import { HomophoneBiGRU, parseWordsTsvCounts, applyHomophoneStack } from "./js/homophone_bigru.mjs";
+import { openCardBigru, applyHomophoneStack } from "./js/homophone_bigru.mjs";
 import { Punctuator, LiveWriter, readPieces } from "./tittle/tittle.js";
 
 ort.env.wasm.wasmPaths = new URL("./vendor/ort/", import.meta.url).href;
@@ -64,6 +64,8 @@ async function sha256Hex(bytes) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+const gunzipText = (bytes) => new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+
 async function load({ graph = null } = {}) {
   const card = await (await fetch(new URL("model.json", ASSETS))).json();
   activeCard = card;
@@ -80,6 +82,8 @@ async function load({ graph = null } = {}) {
     if (card.context) entries.push(["context", card.context.file, card.context.bytes]);
     if (card.context_ids) entries.push(["context_ids", card.context_ids.file, card.context_ids.bytes]);
     if (card.homophone_bigru?.file) entries.push(["bigru", card.homophone_bigru.file, card.homophone_bigru.bytes]);
+    const lexicon = card.homophone_bigru?.lexicon;
+    if (lexicon?.file) entries.push(["bigru_lexicon", lexicon.file, lexicon.bytes]);
   }
   const total = entries.reduce((a, [, , s]) => a + s, 0);
   let got = 0;
@@ -124,7 +128,7 @@ async function load({ graph = null } = {}) {
       headBuf = dummy.weights;
     }
     // The word list and the word-context table are stored data, not learned weights.
-    const list = await new Response(new Blob([fetched.words]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    const list = await gunzipText(fetched.words);
     let annexIds = null;
     if (fetched.context_ids && card.context_ids) {
       if (card.context_ids.sha256 && (await sha256Hex(fetched.context_ids)) !== card.context_ids.sha256) {
@@ -216,7 +220,12 @@ async function load({ graph = null } = {}) {
       if (card.homophone_bigru.sha256 && (await sha256Hex(fetched.bigru)) !== card.homophone_bigru.sha256) {
         throw new Error("Inconsistent model files: homophone_bigru checksum mismatch");
       }
-      activeBigru = new HomophoneBiGRU(fetched.bigru, parseWordsTsvCounts(list));
+      const lexGz = fetched.bigru_lexicon;
+      const lexSha = card.homophone_bigru.lexicon?.sha256;
+      if (lexGz && lexSha && (await sha256Hex(lexGz)) !== lexSha) {
+        throw new Error("Inconsistent model files: homophone_bigru lexicon checksum mismatch");
+      }
+      activeBigru = openCardBigru(card.homophone_bigru, fetched.bigru, lexGz && (await gunzipText(lexGz)));
       try {
         const bgWasmResp = await fetch(new URL("./js/homophone_bigru.wasm", import.meta.url));
         if (bgWasmResp.ok) {

@@ -105,8 +105,8 @@
 | FP16 Python, poids calibrés hors pli (clusters canoniques) | lexical | `15,705 %` / `17,414 %` | `3 986` |
 | FP16 Python, poids gelés | lexical | `15,589 %` / `17,235 %` | `3 945` |
 | FP16 JS complet | lexical | `15,589 %` / `17,235 %` | `3 945` |
-| FP16 JS complet | acoustique (`words.tsv.gz`, livré) | `15,794 %` / `17,393 %` | `3 981` |
-| INT8 JS complet | acoustique (livré) | `15,893 %` / `17,419 %` | `3 987` |
+| FP16 JS complet | acoustique (`words.tsv.gz`, avant correction) | `15,794 %` / `17,393 %` | `3 981` |
+| INT8 JS complet | acoustique (avant correction) | `15,893 %` / `17,419 %` | `3 987` |
 | INT8 JS complet | lexical | `15,698 %` / `17,323 %` | `3 965` |
 
 - **Plus aucun écart inexpliqué :** Python et JS donnent le même total d'erreurs à lexique égal. Les poids gelés ont été choisis sur ces mêmes clips : le chiffre non biaisé reste le hors pli (`15,705 %`).
@@ -118,16 +118,20 @@
 
 | Lexique fourni au Bi-GRU | Poids ajouté | `C0 10 Mo` | `C0 8,8 Mo` |
 |---|---:|---:|---:|
-| `words.tsv.gz` (actuel) | 0 | `15,893` / `17,419` | `15,877` / `17,445` |
+| `words.tsv.gz` (avant correction) | 0 | `15,893` / `17,419` | `15,877` / `17,445` |
 | Lexical complet | `1 496 Ko` | `15,698` / `17,323` | `15,704` / `17,362` |
-| **Lexical, ≥ 25 occurrences** | **`196 Ko`** | **`15,675` / `17,310`** | **`15,671` / `17,345`** |
-| Actuel + formes élidées, ≥ 5 occurrences | `44 Ko` | `15,769` / `17,305` | `15,766` / `17,331` |
+| **Lexical, ≥ 25 occurrences (retenu)** | **`196 Ko`** | **`15,675` / `17,310`** | **`15,671` / `17,345`** |
+| `words.tsv.gz` + formes élidées, ≥ 5 occurrences | `44 Ko` | `15,769` / `17,305` | `15,766` / `17,331` |
 
-Gain du lexique lexical complet : `−0,196 pp` macro (IC95 `−0,347 ; −0,067`). **Plan de correction proposé, non appliqué :**
-1. Livrer la liste « ≥ 25 occurrences » et la déclarer dans la carte (`homophone_bigru.lexicon` : fichier, taille, SHA-256) ; la charger dans `js/tiny-eco.mjs` et `web/public/worker.js` à la place de `words.tsv.gz`.
-2. Faire écrire le bloc `homophone_bigru` par `train/export.py`. **Aujourd'hui il ne l'écrit pas** : un bundle exporté n'active pas le Bi-GRU, et sans poids déclarés le produit utilise `0,6 / 0,2 / 0,6 / 1,5` au lieu des poids gelés.
-3. Budget estimé pour `d=192` INT8 + `C0 8,8 Mo` + ce lexique : environ `24,3 Mo` sur `25`.
-4. Cette liste vient du même corpus que le Bi-GRU prototype (Wikipédia CC-BY-SA compris) : à régénérer avec le corpus permissif prévu en Phase 5.
+Gain du lexique lexical complet : `−0,196 pp` macro (IC95 `−0,347 ; −0,067`).
+
+**Correction appliquée le 2027-01-01 (liste « ≥ 25 occurrences », 39 262 mots) :**
+1. La carte déclare `homophone_bigru.lexicon` (fichier, taille, SHA-256, nombre de mots). `js/tiny-eco.mjs` et `web/public/worker.js` le chargent par le même utilitaire (`openCardBigru`). Un Bi-GRU déclaré **sans** ce lexique est refusé : aucun repli silencieux sur `words.tsv.gz`.
+2. `train/export.py --bigru … --bigru-lexicon …` écrit le bloc complet, poids gelés compris (`0,0 / 0,5 / 0,3 / 2,5`), et refuse une liste acoustique. Auparavant il n'écrivait rien : un bundle exporté n'activait pas le Bi-GRU. `--reader-from` transporte aussi les deux fichiers.
+3. **Vérifié sur un bundle entièrement exporté par `export.py`** (`p3_mvq_20k` INT8, `C0 8,8 Mo`, `21,32 Mo` d'actifs) : `3 970` erreurs sur 972 clips, soit `15,671 %` / `17,345 %` (`3 962` avec `C0 10 Mo`) ; Chrome 159 `84–89×`, `0` requête externe, 4/4 sorties identiques à Node (`browser_qa_bigru_lexicon.json`).
+4. Budget estimé pour `d=192` INT8 + `C0 8,8 Mo` : environ `24,3 Mo` sur `25`.
+5. **Reste à faire avant publication :** la liste vient du même corpus que le Bi-GRU prototype (Wikipédia CC-BY-SA compris) ; la régénérer avec le corpus permissif prévu en Phase 5.
+6. L'annexe `context_ids` fournie avec la table `8,8 Mo` portait l'empreinte d'un autre `words.tsv.gz` ; reconstruite, son contenu est identique octet pour octet.
 
 ### Lot C — Qualification de `C0` (bootstrap groupé, 366 clusters, `B = 2000`)
 
@@ -171,8 +175,8 @@ Protocole : 16 décalages, FP16 et INT8, greedy et chaîne complète, silence nu
 ## 3. Suite de tests & données manquantes
 
 - **Tests exécutés sur `fr/audit-41c1b01` (2027-01-01) :**
-  - Python : **`64` tests, `0` échec, `1` ignoré** · JS FR : **`28 / 28`, aucun ignoré** (dont la parité WASM du Bi-GRU et l'identité des clips, `audit_common.test.mjs`) · `npm run check` : **`ALL SAME`**.
-  - QA Chrome 159 sur bundle pure-CTC INT8 + Bi-GRU WASM : **PASS**. Le bloc `homophone_bigru` de la carte a été ajouté à la main (voir plan de correction).
+  - Python : **`65` tests, `0` échec, `1` ignoré** · JS FR : **`29 / 29`, aucun ignoré** (dont la parité WASM du Bi-GRU et l'identité des clips, `audit_common.test.mjs`) · `npm run check` : **`ALL SAME`**.
+  - QA Chrome 159 sur bundle pure-CTC INT8 + Bi-GRU WASM : **PASS**. Rejouée sur un bundle entièrement produit par `export.py`.
   - `scripts/verify_node_fr.mjs` (S1.3) ne s'applique pas aux cartes pure-CTC : il ouvre le modèle sans contexte, ce que le produit refuse volontairement.
 - **Données encore manquantes avant le Go Phase 5 :**
   1. Fin des deux runs Phase 4 `60k` sur L4 (`p4_d192_ff35_60k_s42` à reprendre au pas 24 000, puis `p4_d160_60k_s42`).
@@ -188,5 +192,5 @@ Protocole : 16 décalages, FP16 et INT8, greedy et chaîne complète, silence nu
 - **Conditions exactes pour basculer en `GO Phase 5` :**
   1. Laisser terminer proprement `p4_d192_ff35_60k_s42` et `p4_d160_60k_s42` sur la L4 (puis libérer immédiatement la L4).
   2. Fusionner les correctifs vérifiés de `fr/audit-41c1b01` dans `fr/sprint-0` avant toute exécution Phase 5 (garantissant reprise exacte, garde LR, 4 masques KD-only, évaluation OOF sans fuite et worker pure-CTC INT8 complet).
-  3. Appliquer le plan de correction du lexique Bi-GRU et de l'export (Lot B), et trancher sur les deux portes Phase 2 non tenues en Phase 3 (Oracle@8 `28 %`, homophones `0,60 pp`).
+  3. Trancher sur les deux portes Phase 2 non tenues en Phase 3 (Oracle@8 `28 %`, homophones `0,60 pp`).
   4. Qualifier le vrai produit `d=192 ff=3.5` `60k` INT8 (`14,07 Mo`) + `C0 8,8 Mo` + `WasmBeam` + `Bi-GRU` en Node & Chrome (`≤ 25 Mo`, `< 75 MiB` RAM, perte INT8 `≤ 0,30 pp`, `≥ 45–50×` RTFx sur la chaîne complète).

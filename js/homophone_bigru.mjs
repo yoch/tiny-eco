@@ -1067,6 +1067,20 @@ export function parseWordsTsvCounts(tsvText) {
 }
 
 /**
+ * Open the Bi-GRU declared in a model card (`card.homophone_bigru`).
+ * It scores LEXICAL words (`c'est`, `d'un`) and needs their counts. The reader's words.tsv.gz is an ACOUSTIC list
+ * (`c'` + `est`): with it those words have no count and leave their homophone class, so it is never used instead.
+ */
+export function openCardBigru(cfg, weights, lexiconTsv) {
+  if (!cfg.lexicon?.file || typeof lexiconTsv !== "string") {
+    throw new Error("Inconsistent model card: homophone_bigru needs its lexical word list (homophone_bigru.lexicon)");
+  }
+  const counts = parseWordsTsvCounts(lexiconTsv);
+  if (counts.size !== cfg.lexicon.words) throw new Error("Incomplete model files (homophone_bigru lexicon)");
+  return new HomophoneBiGRU(weights, counts);
+}
+
+/**
  * Full-stack pure-CTC/beam N-best reranking + guarded homophone pass.
  * Preserves exact raw beam scores (never overwrites a rank>=2 candidate's score on collision).
  * Uses D1+D2 exact prefix/suffix GRU state sharing (+ D3 WASM SIMD128 if attached) & reuses winner's Cloze Q on pass 0.

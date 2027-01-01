@@ -31,7 +31,7 @@ import { exactProjection, attachScalarFallbackStats, wasmFilenameForVocab } from
 import { attachWasmBeam } from "./beam_decoder.mjs";
 import { WordContext } from "./word_context.mjs";
 import { acousticToLexical, CliticDisplayStream } from "./text_fr.mjs";
-import { HomophoneBiGRU, parseWordsTsvCounts, applyHomophoneStack } from "./homophone_bigru.mjs";
+import { openCardBigru, applyHomophoneStack } from "./homophone_bigru.mjs";
 
 const whole = (bytes) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 const sha256Hex = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
@@ -209,7 +209,12 @@ export async function open(
       if (card.homophone_bigru.sha256 && sha256Hex(bgBytes) !== card.homophone_bigru.sha256) {
         throw new Error("Inconsistent model files: homophone_bigru checksum mismatch");
       }
-      homophoneBigru = new HomophoneBiGRU(bgBytes, parseWordsTsvCounts(wordsTsv));
+      const lexicon = card.homophone_bigru.lexicon;
+      const lexGz = lexicon?.file ? asset(lexicon.file) : null;
+      if (lexGz && lexicon.sha256 && sha256Hex(lexGz) !== lexicon.sha256) {
+        throw new Error("Inconsistent model files: homophone_bigru lexicon checksum mismatch");
+      }
+      homophoneBigru = openCardBigru(card.homophone_bigru, bgBytes, lexGz && gunzipSync(lexGz).toString("utf8"));
       if (simd) {
         const bigruWasmUrl = new URL("./homophone_bigru.wasm", import.meta.url);
         if (fs.existsSync(bigruWasmUrl)) {

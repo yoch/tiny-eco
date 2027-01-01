@@ -1,0 +1,115 @@
+{
+  "ok": true,
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "hardwareConcurrency": 15,
+  "ready": {
+    "type": "ready",
+    "params": 9787616,
+    "bytes": 21323955,
+    "graph": "int8",
+    "lang": "fr",
+    "profile": "standard",
+    "decoderStats": {
+      "hasHead": false,
+      "pureCtc": true,
+      "wasmBeamActive": true,
+      "wasmBeamStats": {
+        "mode": "wasm-beam-f32x4",
+        "abi": 1,
+        "wasmCalls": 1,
+        "fallbackCalls": 0,
+        "initHeapBytes": 15228192
+      },
+      "bigruActive": true,
+      "bigruWasmActive": true
+    },
+    "projectionStats": {
+      "file": null,
+      "live": null
+    }
+  },
+  "loadMs": 626.8000000119209,
+  "fileResults": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "file": "fr_elisions_accents.wav",
+      "is_silence": false,
+      "text": "d'abord quel eût étroyait les poissons que le vizir lui avait donné elle est mis sur le feu dans une casserole avait de lui pour effrir lorsqu'elle y crut assez puis d un côté elle les tourna de l'autre",
+      "seconds": 10,
+      "ms": 118.5,
+      "rtfx": 84.38818565400844,
+      "projectionStats": null
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "file": "fr_oe_liaison.wav",
+      "is_silence": false,
+      "text": "ma chère soeur répondit la sultane si le sultan mon maître me l'a se vivre jusqu'à demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur encore plus main villeuse que le commencement est incomparablement plus aréable",
+      "seconds": 11.84,
+      "ms": 133.30000001192093,
+      "rtfx": 88.82220554344454,
+      "projectionStats": null
+    },
+    {
+      "name": "fleurs_val_domain",
+      "file": "fr_fleurs_val.wav",
+      "is_silence": false,
+      "text": "il y a de nombreuses répercussions sociales etes politiques telles que l'utilisation du système métrique au passage de l'absolutisme au républicanisme le nationalisme et la conviction que le pays appartient au au peuple et non à un seul dien gan",
+      "seconds": 14.46,
+      "ms": 161.79999995231628,
+      "rtfx": 89.36959211533667,
+      "projectionStats": null
+    },
+    {
+      "name": "silence_3s",
+      "file": "silence_3s.wav",
+      "is_silence": true,
+      "text": "",
+      "seconds": 3,
+      "ms": 35.19999998807907,
+      "rtfx": 85.22727275613603,
+      "projectionStats": null
+    }
+  ],
+  "liveResults": [
+    {
+      "name": "mls_dev_elisions_accents",
+      "file": "fr_elisions_accents.wav",
+      "seconds": 10,
+      "totalMs": 690.1000000238419,
+      "text": "d'abord qu'elle eut étoilé les poissons que le vizir lui avait donné elle est mis sur le feu dans une casserole avait de lui pour y fir lorsqu'elle é crut assez puis d un côté elle les tourna de l'autre",
+      "chunksCount": 12,
+      "passCount": 16,
+      "p95PassMs": 75.89999997615814,
+      "projectionStats": null
+    },
+    {
+      "name": "mls_dev_oe_liaison",
+      "file": "fr_oe_liaison.wav",
+      "seconds": 11.84,
+      "totalMs": 780.3000000119209,
+      "text": "ma char sur répondit la sultane si le sultan mon maître mea se vivre jusqu'à demain je suis persuadé que vous trouverez la suite de l'histoire du pêcheur encore plus merveilleuse que le commencement est incomparablement plus arable",
+      "chunksCount": 11,
+      "passCount": 17,
+      "p95PassMs": 79.20000004768372,
+      "projectionStats": null
+    }
+  ],
+  "memory": {
+    "usedJSHeapSize": 6986901,
+    "totalJSHeapSize": 7974541
+  },
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.113",
+    "revision": "@d5259508ce2741a8a95a777bc5322901f84ffbf2",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.73"
+  },
+  "modelDir": "../../../../private/tmp/claude-501/s/505417479609/scratchpad/export_qa",
+  "localRequestsCount": 38,
+  "serverHitsCount": 38,
+  "hostResolverBlockedExternal": true,
+  "externalRequests": [],
+  "consoleErrors": []
+}

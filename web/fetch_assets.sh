@@ -29,7 +29,7 @@ if [ -n "${1:-}" ]; then
     const c = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
     const graph = c.files?.int8 ?? c.files?.fp16 ?? c.files?.fp32;
     if (!graph) throw new Error("model.json declares no int8, fp16, or fp32 graph");
-    const files = [graph, c.head?.file, c.words?.file, c.context?.file, c.context_ids?.file, c.homophone_bigru?.file].filter(Boolean);
+    const files = [graph, c.head?.file, c.words?.file, c.context?.file, c.context_ids?.file, c.homophone_bigru?.file, c.homophone_bigru?.lexicon?.file].filter(Boolean);
     for (const f of files) console.log(f);
   ' "$MODEL_DIR/model.json")
   while IFS= read -r name; do

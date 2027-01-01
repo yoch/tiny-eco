@@ -31,6 +31,8 @@ from tiny_eco.reference import load, parameters  # noqa: E402
 
 ORDER = ["enc.weight", "enc.bias", "out.weight", "out.bias", "flag.weight", "emb.weight", "ctx.weight", "ctx.bias", "dec.weight", "dec.bias"]
 READER = ("reader", "words", "live_reader", "file_reader", "context")
+# Frozen reranking weights of the homophone stack (reports/audit_41c1b01, lots B and C).
+BIGRU_WEIGHTS = dict(nbest=8, w_hom=0.0, w_gen=0.5, w_fin=0.3, tau=2.5, min_word_count=25)
 FP16_EXCLUDE_SUFFIXES = ("mean", "std", "position_bias")
 
 
@@ -293,6 +295,29 @@ def _count_tsv_words(words_gz: Path) -> int:
     return len(seen)
 
 
+def bigru_card(folder: Path, weights: Path, lexicon: Path) -> dict:
+    """Copy the homophone Bi-GRU and its lexical word list into `folder`; return the card's `homophone_bigru` block.
+
+    The Bi-GRU scores lexical words (`c'est`), so it cannot use the reader's words.tsv.gz, which is acoustic (`c'` + `est`).
+    """
+    with gzip.open(lexicon, "rt", encoding="utf-8") as f:
+        words = {line.split("\t", 1)[0] for line in f if "\t" in line}
+    if any(w.endswith("'") for w in words) or not any("'" in w for w in words):
+        raise SystemExit(f"--bigru-lexicon {lexicon} is not a lexical list (it must hold elided forms such as c'est, and no "
+                         "bare c'); build it with scripts/build_bigru_lexicons.py")
+    block = {}
+    for src, name in ((weights, "homophone_bigru.int8.bin"), (lexicon, "homophone_lexicon.tsv.gz")):
+        dst = folder / name
+        if src.resolve() != dst.resolve():
+            shutil.copyfile(src, dst)
+        block[name] = dict(file=name, bytes=dst.stat().st_size, sha256=_sha256_file(dst))
+    return dict(
+        **block["homophone_bigru.int8.bin"],
+        lexicon=dict(**block["homophone_lexicon.tsv.gz"], words=_count_tsv_words(lexicon)),
+        **BIGRU_WEIGHTS,
+    )
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", type=Path)
@@ -301,6 +326,8 @@ def main():
     ap.add_argument("--words", type=Path, help="autonomous FR words.tsv.gz (instead of --reader-from)")
     ap.add_argument("--context", type=Path, help="autonomous FR context.bin (instead of --reader-from)")
     ap.add_argument("--context-ids", type=Path, help="optional context_ids.u16le annex")
+    ap.add_argument("--bigru", type=Path, help="homophone_bigru.int8.bin (French standard profile; needs --bigru-lexicon)")
+    ap.add_argument("--bigru-lexicon", type=Path, help="lexical word<TAB>count list, gzipped (scripts/build_bigru_lexicons.py)")
     ap.add_argument("--c32", action="store_true", help="mark exported context table as C32 class-mapped (c32-fr-v2)")
     ap.add_argument("--profile", choices=["standard", "core"], default="standard")
     ap.add_argument("--lang", choices=["en", "fr"], default="en")
@@ -315,8 +342,12 @@ def main():
     import onnxruntime as ort
     import sentencepiece as spm
 
-    if args.reader_from and any((args.words, args.context, args.context_ids, args.c32)):
-        raise SystemExit("--reader-from cannot be combined with autonomous reader flags (--words, --context, --context-ids, --c32)")
+    if args.reader_from and any((args.words, args.context, args.context_ids, args.c32, args.bigru, args.bigru_lexicon)):
+        raise SystemExit("--reader-from cannot be combined with autonomous reader flags (--words, --context, --context-ids, --c32, --bigru, --bigru-lexicon)")
+    if bool(args.bigru) != bool(args.bigru_lexicon):
+        raise SystemExit("--bigru and --bigru-lexicon go together")
+    if args.bigru and not (args.lang == "fr" and args.profile == "standard" and args.words and args.context):
+        raise SystemExit("--bigru requires --lang fr, the standard profile, --words and --context")
     if args.profile == "standard" and not args.reader_from and not args.words:
         raise SystemExit("Standard export requires --reader-from DIR or autonomous --words WORDS.tsv.gz (or use --profile core)")
 
@@ -509,6 +540,14 @@ def main():
             card["context_ids"] = like["context_ids"]
             if args.reader_from.resolve() != args.folder.resolve():
                 shutil.copyfile(args.reader_from / like["context_ids"]["file"], args.folder / like["context_ids"]["file"])
+        if "homophone_bigru" in like:
+            bg = like["homophone_bigru"]
+            if "lexicon" not in bg:
+                raise SystemExit("--reader-from declares a homophone_bigru without its lexical word list; export it again with --bigru-lexicon")
+            card["homophone_bigru"] = bg
+            if args.reader_from.resolve() != args.folder.resolve():
+                for name in (bg["file"], bg["lexicon"]["file"]):
+                    shutil.copyfile(args.reader_from / name, args.folder / name)
         for key in ("words", "context"):
             if key in like and args.reader_from.resolve() != args.folder.resolve():
                 shutil.copyfile(args.reader_from / like[key]["file"], args.folder / like[key]["file"])
@@ -584,6 +623,8 @@ def main():
                 context_sha256=card["context"]["sha256"],
                 class_table=annex_meta.get("class_table"),
             )
+        if args.bigru:
+            card["homophone_bigru"] = bigru_card(args.folder, args.bigru, args.bigru_lexicon)
 
     (args.folder / "model.json").write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     summary = dict(
