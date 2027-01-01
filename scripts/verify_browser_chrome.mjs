@@ -6,11 +6,17 @@
 //
 // Usage:
 //   node scripts/verify_browser_chrome.mjs --model runs/s13_pilot_final --qa-dir data/pilot_qa [--out reports/s13_pilot/browser_qa.json]
+//     --wavs DIR   also decode every 16 kHz mono WAV of DIR (file mode), e.g. for the comparison with Node
+//     --stream     also caption every clip live, in lock-step: 100 ms blocks, and the next hop is only sent once the pass
+//                  of the last one has answered, so that the passes do not depend on the speed of the machine
+//     --shard i/n  keep one clip in n (parallel runs); --timeout SECONDS (default 90)
+//     --memory     measure the memory of the renderer process, of the JavaScript heaps and of every WebAssembly memory
+//                  (ONNX Runtime included) from the empty page to the end of the sessions; not for timing
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -24,6 +30,11 @@ const value = (name, fallback = null) => {
 const modelDir = path.resolve(ROOT, value("--model", "runs/s13_pilot_final"));
 const qaDir = path.resolve(ROOT, value("--qa-dir", "data/pilot_qa"));
 const outJson = value("--out", null);
+const wavDir = value("--wavs", null);
+const measureMemory = args.includes("--memory");
+const streamAll = args.includes("--stream");
+const [shard, shards] = value("--shard", "0/1").split("/").map(Number);
+const timeoutMs = 1000 * Number(value("--timeout", "90"));
 const chromeBin = value("--chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
 
 if (!fs.existsSync(chromeBin)) {
@@ -44,10 +55,30 @@ const MIME = {
   ".wav": "audio/wav",
 };
 
+// Loaded before the worker: records every WebAssembly memory it creates. They never shrink, so their size is their peak.
+const PROBE_JS = `
+const found = [];
+const add = (m, from) => { if (m instanceof WebAssembly.Memory && !found.some((f) => f.m === m)) found.push({ m, from }); };
+const scan = (instance, imports) => {
+  const names = Object.keys(instance.exports);
+  const from = names.includes("trie_step") ? "homophone_bigru" : names.includes("wasm_heap_bytes") ? "beam_decoder" : names.length > 100 || imports ? "onnxruntime" : names.slice(0, 3).join(",");
+  for (const v of Object.values(instance.exports)) add(v, from);
+  for (const ns of Object.values(imports ?? {})) for (const v of Object.values(ns ?? {})) add(v, from);
+};
+const { instantiate, instantiateStreaming, Instance } = WebAssembly;
+WebAssembly.instantiate = async (source, imports) => { const r = await instantiate(source, imports); scan(r.instance ?? r, imports); return r; };
+WebAssembly.instantiateStreaming = async (source, imports) => { const r = await instantiateStreaming(source, imports); scan(r.instance, imports); return r; };
+WebAssembly.Instance = new Proxy(Instance, { construct(T, [mod, imports]) { const i = new T(mod, imports); scan(i, imports && Object.keys(imports).length ? imports : null); return i; } });
+globalThis.__wasmMemories = () => found.map(({ m, from }) => ({ from, bytes: m.buffer.byteLength }));
+`;
+
 const QA_HTML = `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>tiny-eco-fr browser QA</title></head>
 <body><pre id="log">starting...</pre>
 <script type="module">
+const MEMORY = new URLSearchParams(location.search).has("memory"), STREAM = new URLSearchParams(location.search).has("stream");
+// Each step waits until Node has sampled the memory of the process.
+window.__step = (name) => new Promise((done) => { window.__STEP__ = { name, done }; });
 function parseWav16kMono(buf) {
   const dv = new DataView(buf);
   let at = 12, fmt = null;
@@ -71,7 +102,8 @@ function parseWav16kMono(buf) {
 
 function runWorkerQA() {
   return new Promise(async (resolve, reject) => {
-    const worker = new Worker("./worker.js", { type: "module" });
+    if (MEMORY) await window.__step("page");
+    const worker = new Worker(MEMORY ? "./probe_worker.js" : "./worker.js", { type: "module" });
     const pendingResolvers = new Map();
     let readyResolve, readyReject;
     const readyPromise = new Promise((res, rej) => { readyResolve = res; readyReject = rej; });
@@ -86,6 +118,7 @@ function runWorkerQA() {
       } else if (data.type === "caption" && liveCollector) {
         liveCollector.chunks.push(data.finalAdd || "");
         if (data.ms != null) liveCollector.passMs.push(data.ms);
+        liveCollector.covered?.(Math.round(data.seconds * 16000));
       } else if (data.type === "live-done" && liveCollector) {
         const done = liveCollector;
         liveCollector = null;
@@ -109,6 +142,7 @@ function runWorkerQA() {
       const ready = await readyPromise;
       readyReject = null;
       const loadMs = performance.now() - tLoad0;
+      if (MEMORY) await window.__step("loaded");
 
       const manifest = await (await fetch("./qa_audio/manifest.json")).json();
       const fileResults = [];
@@ -134,6 +168,7 @@ function runWorkerQA() {
         });
       }
 
+      if (MEMORY) await window.__step("files");
       // Two independent live caption sessions streamed in 160 ms (2560-sample) chunks + final flush
       const speechClips = manifest.clips.filter((c) => !c.is_silence && !c.invalid_sr).slice(0, 2);
       const liveResults = [];
@@ -168,6 +203,25 @@ function runWorkerQA() {
         });
       }
 
+      const streamResults = [];
+      for (const clip of STREAM ? manifest.clips.filter((c) => !c.invalid_sr) : []) {
+        const wave = parseWav16kMono(await (await fetch("./qa_audio/" + clip.file)).arrayBuffer());
+        const ch = new MessageChannel();
+        const sessionDone = new Promise((res, rej) => { liveCollector = { chunks: [], passMs: [], resolve: res, reject: rej }; });
+        worker.postMessage({ type: "live-start", port: ch.port2, punct: false }, [ch.port2]);
+        for (let off = 0; off < wave.length; off += 1600) {
+          const part = wave.slice(off, off + 1600), total = off + part.length;
+          const pass = total % 6400 === 0 ? new Promise((res) => { liveCollector.covered = (end) => end >= total && res(); }) : null;
+          ch.port1.postMessage({ samples: part }, [part.buffer]);
+          await pass;
+        }
+        ch.port1.postMessage({ end: true });
+        const lr = await sessionDone;
+        ch.port1.close();
+        streamResults.push({ name: clip.name, file: clip.file, is_silence: Boolean(clip.is_silence), seconds: wave.length / 16000, text: lr.text, passes: lr.passMs.length, passMs: lr.passMs });
+      }
+
+      if (MEMORY) await window.__step("live");
       worker.terminate();
       const mem = performance.memory ? {
         usedJSHeapSize: performance.memory.usedJSHeapSize,
@@ -181,6 +235,7 @@ function runWorkerQA() {
         loadMs,
         fileResults,
         liveResults,
+        ...(STREAM ? { streamResults } : {}),
         memory: mem,
       });
     } catch (err) {
@@ -201,8 +256,81 @@ function resolveLocalFile(urlPath) {
   if (urlPath.startsWith("/js/")) return path.join(ROOT, "js", path.basename(urlPath));
   if (urlPath.startsWith("/vendor/ort/")) return path.join(ROOT, "node_modules/onnxruntime-web/dist", path.basename(urlPath));
   if (urlPath.startsWith("/assets/")) return path.join(modelDir, path.basename(urlPath));
-  if (urlPath.startsWith("/qa_audio/")) return path.join(qaDir, path.basename(urlPath));
+  if (urlPath.startsWith("/qa_audio/")) {
+    const name = path.basename(urlPath);
+    return wavDir && !fs.existsSync(path.join(qaDir, name)) ? path.join(wavDir, name) : path.join(qaDir, name);
+  }
   return null;
+}
+
+function manifestJson() {
+  const manifest = JSON.parse(fs.readFileSync(path.join(qaDir, "manifest.json"), "utf8"));
+  if (wavDir) for (const file of fs.readdirSync(wavDir).filter((f) => f.endsWith(".wav")).sort()) manifest.clips.push({ name: path.parse(file).name, file });
+  manifest.clips = manifest.clips.filter((c) => !c.invalid_sr).filter((_, i) => i % shards === shard);
+  return JSON.stringify(manifest);
+}
+
+const MIB = 1048576;
+const mib = (bytes) => Number((bytes / MIB).toFixed(1));
+const run = (cmd, argv) => new Promise((resolve) => execFile(cmd, argv, (err, out) => resolve(err ? null : out)));
+
+/**
+ * Samples the resident size of every renderer process every 25 ms, and the heaps at each step of the page.
+ * Chrome keeps spare renderers, so the one that runs the page is the one that grows; the others stay flat.
+ */
+class MemoryMeter {
+  constructor(cdp, pids, sessions) {
+    Object.assign(this, { cdp, pids, sessions, steps: [], stopped: false });
+    this.peak = Object.fromEntries(pids.map((p) => [p, 0]));
+    this.loop = this.sample();
+  }
+  async rss() {
+    const out = (await run("/bin/ps", ["-o", "pid=,rss=", "-p", this.pids.join(",")])) ?? "";
+    return Object.fromEntries(out.trim().split("\n").map((l) => l.trim().split(/\s+/)).map(([p, kb]) => [p, 1024 * Number(kb)]));
+  }
+  async sample() {
+    while (!this.stopped) {
+      for (const [p, v] of Object.entries(await this.rss())) this.peak[p] = Math.max(this.peak[p] ?? 0, v);
+      await new Promise((r) => setTimeout(r, 25));
+    }
+  }
+  async footprint(pid) {
+    const out = await run("/usr/bin/footprint", ["-p", String(pid)]);
+    const bytes = (key) => { const m = out?.match(new RegExp(`${key}:\\s*([\\d.]+) (KB|MB|GB)`)); return m ? Number(m[1]) * { KB: 1024, MB: MIB, GB: 1024 * MIB }[m[2]] : null; };
+    return { now: bytes("phys_footprint"), peak: bytes("phys_footprint_peak") };
+  }
+  async step(name) {
+    const before = await this.rss(); // what the product holds, before the forced collection below
+    const heaps = [];
+    for (const [kind, id] of this.sessions()) {
+      await this.cdp.send("HeapProfiler.collectGarbage", {}, id).catch(() => null);
+      const h = await this.cdp.send("Runtime.getHeapUsage", {}, id);
+      const w = kind === "worker" ? (await this.cdp.send("Runtime.evaluate", { expression: "globalThis.__wasmMemories?.() ?? []", returnByValue: true }, id)).result.value : [];
+      heaps.push({ kind, js_heap_mib: mib(h.usedSize), array_buffers_mib: h.backingStorageSize === undefined ? null : mib(h.backingStorageSize), wasm: w.map((x) => ({ from: x.from, mib: mib(x.bytes) })) });
+    }
+    const footprints = Object.fromEntries(await Promise.all(this.pids.map(async (p) => [p, await this.footprint(p)])));
+    this.steps.push({ name, rss: before, peak: { ...this.peak }, footprints, heaps });
+  }
+  async report() {
+    this.stopped = true;
+    await this.loop;
+    const base = this.steps[0], last = this.steps[this.steps.length - 1];
+    const pid = [...this.pids].sort((a, b) => (this.peak[b] - base.rss[b]) - (this.peak[a] - base.rss[a]))[0];
+    const wasm = last.heaps.flatMap((h) => h.wasm);
+    const worker = last.heaps.find((h) => h.kind === "worker");
+    const fp = (s) => s.footprints[pid];
+    const delta = (x, y) => (x == null || y == null ? null : mib(x - y));
+    return {
+      method: "renderer process sampled every 25 ms (ps) + macOS physical footprint; baseline = empty page before the worker starts",
+      baseline_rss_mib: mib(base.rss[pid]), incremental_peak_rss_mib: delta(this.peak[pid], base.rss[pid]),
+      incremental_peak_footprint_mib: delta(fp(last).peak, fp(base).now),
+      incremental_footprint_after_load_mib: delta(fp(this.steps[1]).now, fp(base).now),
+      wasm_memory_mib: Object.fromEntries(wasm.map((w) => [w.from, w.mib])),
+      allocated_by_the_product_mib: Number((worker.js_heap_mib + worker.array_buffers_mib + wasm.reduce((a, w) => a + w.mib, 0)).toFixed(1)),
+      steps: this.steps.map((s) => ({ step: s.name, rss_mib: mib(s.rss[pid]), rss_peak_so_far_mib: mib(s.peak[pid]),
+        footprint_mib: fp(s).now && mib(fp(s).now), footprint_peak_so_far_mib: fp(s).peak && mib(fp(s).peak), heaps: s.heaps })),
+    };
+  }
 }
 
 function startServer() {
@@ -220,6 +348,16 @@ function startServer() {
         // Stub optional English punctuation module so worker.js module import resolves offline with zero network calls
         res.writeHead(200, { "Content-Type": MIME[".js"] });
         res.end("export class Punctuator {} export class LiveWriter {} export function readPieces() { return []; }\n");
+        return;
+      }
+      const inline = {
+        "/probe.js": PROBE_JS,
+        "/probe_worker.js": 'import "./probe.js";\nimport "./worker.js";\n',
+        "/qa_audio/manifest.json": manifestJson(),
+      }[u.pathname];
+      if (inline) {
+        res.writeHead(200, { "Content-Type": MIME[path.extname(u.pathname)] });
+        res.end(inline);
         return;
       }
       const file = resolveLocalFile(u.pathname);
@@ -300,11 +438,13 @@ async function main() {
         "--disable-background-networking",
         "--disable-component-update",
         "--disable-sync",
+        "--disable-breakpad",
+        "--disable-crash-reporter",
         "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
         `--user-data-dir=${tmpProfile}`,
         "about:blank",
       ],
-      { stdio: ["ignore", "pipe", "pipe"] },
+      { stdio: ["ignore", "ignore", "pipe"] },
     );
 
     let wsEndpoint = null;
@@ -342,7 +482,9 @@ async function main() {
     await cdp.send("Runtime.enable", {}, sessionId);
     await cdp.send("Page.enable", {}, sessionId);
 
-    cdp.on("Target.attachedToTarget", async ({ sessionId: childSid }) => {
+    const workers = [];
+    cdp.on("Target.attachedToTarget", async ({ sessionId: childSid, targetInfo }) => {
+      if (targetInfo?.type === "worker") workers.push(childSid);
       try {
         await cdp.send("Network.enable", {}, childSid);
         await cdp.send("Runtime.enable", {}, childSid);
@@ -360,11 +502,24 @@ async function main() {
       consoleErrors.push(exceptionDetails.text || JSON.stringify(exceptionDetails));
     });
 
-    await cdp.send("Page.navigate", { url: `${origin}/qa.html` }, sessionId);
+    await cdp.send("Page.navigate", { url: `${origin}/qa.html?${[measureMemory && "memory", streamAll && "stream"].filter(Boolean).join("&")}` }, sessionId);
 
-    let result = null;
-    const deadline = Date.now() + 90000;
+    let result = null, meter = null;
+    const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
+      if (measureMemory) {
+        const step = await cdp.send("Runtime.evaluate", { expression: "window.__STEP__?.name ?? null", returnByValue: true }, sessionId).catch(() => null);
+        if (step?.result?.value) {
+          if (!meter) {
+            await new Promise((r) => setTimeout(r, 500));
+            const { processInfo } = await cdp.send("SystemInfo.getProcessInfo");
+            const pids = processInfo.filter((p) => p.type === "renderer").map((p) => p.id);
+            meter = new MemoryMeter(cdp, pids, () => [["page", sessionId], ...workers.map((w) => ["worker", w])]);
+          }
+          await meter.step(step.result.value);
+          await cdp.send("Runtime.evaluate", { expression: "{ const s = window.__STEP__; window.__STEP__ = null; s.done(); }" }, sessionId);
+        }
+      }
       const evalRes = await cdp.send(
         "Runtime.evaluate",
         { expression: "window.__QA_RESULT__ ? JSON.stringify(window.__QA_RESULT__) : null", returnByValue: true },
@@ -374,7 +529,7 @@ async function main() {
         result = JSON.parse(evalRes.result.value);
         break;
       }
-      await new Promise((r) => setTimeout(r, 250));
+      await new Promise((r) => setTimeout(r, measureMemory ? 50 : 250));
     }
     if (!result) throw new Error("Timed out waiting for browser QA result");
 
@@ -384,7 +539,9 @@ async function main() {
       modelDir: path.relative(ROOT, modelDir),
       localRequestsCount: requestedUrls.length,
       serverHitsCount: serverHits.length,
+      servedFiles: [...new Set(serverHits)].filter((u) => !u.startsWith("/qa")).sort(),
       hostResolverBlockedExternal: true,
+      ...(meter ? { processMemory: await meter.report() } : {}),
       externalRequests,
       consoleErrors,
       ok:
@@ -423,8 +580,12 @@ async function main() {
       const exited = new Promise((r) => chrome.once("exit", r));
       chrome.kill("SIGTERM");
       await Promise.race([exited, new Promise((r) => setTimeout(r, 3000))]);
+      if (chrome.exitCode === null && chrome.signalCode === null) chrome.kill("SIGKILL");
     }
+    // A Chrome helper process may outlive Chrome and hold this pipe, which would keep Node running.
+    chrome?.stderr.destroy();
     server.close();
+    server.closeAllConnections();
     try { fs.rmSync(tmpProfile, { recursive: true, force: true }); } catch {}
   }
 }

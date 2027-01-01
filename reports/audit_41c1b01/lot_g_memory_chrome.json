@@ -1,0 +1,271 @@
+{
+ "schema": "tiny-eco-fr-browser-memory-v1",
+ "browser": "Chrome/159.0.8154.113",
+ "note": "Chrome headless, 3 real clips + 30 s clip + silence + 2 live sessions, 1 thread. d192 has random weights: sizes and memory do not depend on them, its texts are meaningless and not evaluated.",
+ "systems": {
+  "d160_p3_mvq_20k_int8": {
+   "method": "renderer process sampled every 25 ms (ps) + macOS physical footprint; baseline = empty page before the worker starts",
+   "baseline_rss_mib": 89,
+   "incremental_peak_rss_mib": 430.5,
+   "incremental_peak_footprint_mib": 377,
+   "incremental_footprint_after_load_mib": 292,
+   "wasm_memory_mib": {
+    "beam_decoder": 33.8,
+    "homophone_bigru": 2.7,
+    "onnxruntime": 52.3
+   },
+   "allocated_by_the_product_mib": 123.1,
+   "steps": [
+    {
+     "step": "page",
+     "rss_mib": 89,
+     "rss_peak_so_far_mib": 92.6,
+     "footprint_mib": 17,
+     "footprint_peak_so_far_mib": 17,
+     "heaps": [
+      {
+       "kind": "page",
+       "js_heap_mib": 0.4,
+       "array_buffers_mib": 0,
+       "wasm": []
+      }
+     ]
+    },
+    {
+     "step": "loaded",
+     "rss_mib": 515.3,
+     "rss_peak_so_far_mib": 512,
+     "footprint_mib": 309,
+     "footprint_peak_so_far_mib": 394,
+     "heaps": [
+      {
+       "kind": "page",
+       "js_heap_mib": 0.4,
+       "array_buffers_mib": 0,
+       "wasm": []
+      },
+      {
+       "kind": "worker",
+       "js_heap_mib": 6.5,
+       "array_buffers_mib": 24.7,
+       "wasm": [
+        {
+         "from": "beam_decoder",
+         "mib": 19.8
+        },
+        {
+         "from": "homophone_bigru",
+         "mib": 2.7
+        },
+        {
+         "from": "onnxruntime",
+         "mib": 40.8
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "step": "files",
+     "rss_mib": 517.2,
+     "rss_peak_so_far_mib": 518,
+     "footprint_mib": 255,
+     "footprint_peak_so_far_mib": 394,
+     "heaps": [
+      {
+       "kind": "page",
+       "js_heap_mib": 0.5,
+       "array_buffers_mib": 0.9,
+       "wasm": []
+      },
+      {
+       "kind": "worker",
+       "js_heap_mib": 7.2,
+       "array_buffers_mib": 26.7,
+       "wasm": [
+        {
+         "from": "beam_decoder",
+         "mib": 33.8
+        },
+        {
+         "from": "homophone_bigru",
+         "mib": 2.7
+        },
+        {
+         "from": "onnxruntime",
+         "mib": 52.3
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "step": "live",
+     "rss_mib": 519.5,
+     "rss_peak_so_far_mib": 519.5,
+     "footprint_mib": 260,
+     "footprint_peak_so_far_mib": 394,
+     "heaps": [
+      {
+       "kind": "page",
+       "js_heap_mib": 0.5,
+       "array_buffers_mib": 2,
+       "wasm": []
+      },
+      {
+       "kind": "worker",
+       "js_heap_mib": 7.4,
+       "array_buffers_mib": 26.9,
+       "wasm": [
+        {
+         "from": "beam_decoder",
+         "mib": 33.8
+        },
+        {
+         "from": "homophone_bigru",
+         "mib": 2.7
+        },
+        {
+         "from": "onnxruntime",
+         "mib": 52.3
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "d192_ff35_random_weights_int8": {
+   "method": "renderer process sampled every 25 ms (ps) + macOS physical footprint; baseline = empty page before the worker starts",
+   "baseline_rss_mib": 89,
+   "incremental_peak_rss_mib": 385.3,
+   "incremental_peak_footprint_mib": 398,
+   "incremental_footprint_after_load_mib": 315,
+   "wasm_memory_mib": {
+    "beam_decoder": 33.8,
+    "homophone_bigru": 2.7,
+    "onnxruntime": 58.3
+   },
+   "allocated_by_the_product_mib": 130.5,
+   "steps": [
+    {
+     "step": "page",
+     "rss_mib": 89,
+     "rss_peak_so_far_mib": 92.7,
+     "footprint_mib": 17,
+     "footprint_peak_so_far_mib": 17,
+     "heaps": [
+      {
+       "kind": "page",
+       "js_heap_mib": 0.4,
+       "array_buffers_mib": 0,
+       "wasm": []
+      }
+     ]
+    },
+    {
+     "step": "loaded",
+     "rss_mib": 523.2,
+     "rss_peak_so_far_mib": 474.3,
+     "footprint_mib": 332,
+     "footprint_peak_so_far_mib": 415,
+     "heaps": [
+      {
+       "kind": "page",
+       "js_heap_mib": 0.5,
+       "array_buffers_mib": 0,
+       "wasm": []
+      },
+      {
+       "kind": "worker",
+       "js_heap_mib": 6.5,
+       "array_buffers_mib": 24.7,
+       "wasm": [
+        {
+         "from": "beam_decoder",
+         "mib": 19.8
+        },
+        {
+         "from": "homophone_bigru",
+         "mib": 2.7
+        },
+        {
+         "from": "onnxruntime",
+         "mib": 46.7
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "step": "files",
+     "rss_mib": 398.6,
+     "rss_peak_so_far_mib": 474.3,
+     "footprint_mib": 263,
+     "footprint_peak_so_far_mib": 415,
+     "heaps": [
+      {
+       "kind": "page",
+       "js_heap_mib": 0.5,
+       "array_buffers_mib": 0.9,
+       "wasm": []
+      },
+      {
+       "kind": "worker",
+       "js_heap_mib": 7.2,
+       "array_buffers_mib": 28.2,
+       "wasm": [
+        {
+         "from": "beam_decoder",
+         "mib": 33.8
+        },
+        {
+         "from": "homophone_bigru",
+         "mib": 2.7
+        },
+        {
+         "from": "onnxruntime",
+         "mib": 58.3
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "step": "live",
+     "rss_mib": 283,
+     "rss_peak_so_far_mib": 474.3,
+     "footprint_mib": 266,
+     "footprint_peak_so_far_mib": 415,
+     "heaps": [
+      {
+       "kind": "page",
+       "js_heap_mib": 0.5,
+       "array_buffers_mib": 2,
+       "wasm": []
+      },
+      {
+       "kind": "worker",
+       "js_heap_mib": 7.3,
+       "array_buffers_mib": 28.4,
+       "wasm": [
+        {
+         "from": "beam_decoder",
+         "mib": 33.8
+        },
+        {
+         "from": "homophone_bigru",
+         "mib": 2.7
+        },
+        {
+         "from": "onnxruntime",
+         "mib": 58.3
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

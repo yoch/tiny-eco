@@ -1,0 +1,91 @@
+{
+ "schema": "tiny-eco-fr-label-audit-v1",
+ "encoder": "b138e9f74a3c7574046ef130eba6755ddcf85eb07dc10ca5a22709b12beb0f1c",
+ "one_clip_in": 10,
+ "all": {
+  "clips": 31738,
+  "hours": 52.04,
+  "cer": {
+   "p50": 0.0612,
+   "p90": 0.1831,
+   "p99": 0.3571
+  },
+  "unrelated_pct": 0.145,
+  "over_35_pct": 1.09,
+  "label_longer_than_audio_pct": 0.195,
+  "audio_longer_than_label_pct": 0.11,
+  "suspect_pct": 0.41
+ },
+ "corpora": {
+  "cv_fr": {
+   "clips": 27915,
+   "hours": 39.94,
+   "cer": {
+    "p50": 0.0652,
+    "p90": 0.1887,
+    "p99": 0.3571
+   },
+   "unrelated_pct": 0.1,
+   "over_35_pct": 1.107,
+   "label_longer_than_audio_pct": 0.072,
+   "audio_longer_than_label_pct": 0.039,
+   "suspect_pct": 0.204
+  },
+  "mls_fr": {
+   "clips": 1514,
+   "hours": 6.31,
+   "cer": {
+    "p50": 0.0286,
+    "p90": 0.0922,
+    "p99": 0.2254
+   },
+   "unrelated_pct": 0.066,
+   "over_35_pct": 0.33,
+   "label_longer_than_audio_pct": 0.066,
+   "audio_longer_than_label_pct": 1.255,
+   "suspect_pct": 1.387
+  },
+  "vibravox_clean": {
+   "clips": 210,
+   "hours": 0.25,
+   "cer": {
+    "p50": 0.0222,
+    "p90": 0.0968,
+    "p99": 0.2083
+   },
+   "unrelated_pct": 0,
+   "over_35_pct": 0,
+   "label_longer_than_audio_pct": 0,
+   "audio_longer_than_label_pct": 0,
+   "suspect_pct": 0
+  },
+  "vibravox_noisy": {
+   "clips": 121,
+   "hours": 0.16,
+   "cer": {
+    "p50": 0,
+    "p90": 0.0811,
+    "p99": 0.1316
+   },
+   "unrelated_pct": 0,
+   "over_35_pct": 0,
+   "label_longer_than_audio_pct": 0,
+   "audio_longer_than_label_pct": 0,
+   "suspect_pct": 0
+  },
+  "voxpopuli_fr": {
+   "clips": 1978,
+   "hours": 5.38,
+   "cer": {
+    "p50": 0.0537,
+    "p90": 0.1489,
+    "p99": 0.4959
+   },
+   "unrelated_pct": 0.859,
+   "over_35_pct": 1.618,
+   "label_longer_than_audio_pct": 2.073,
+   "audio_longer_than_label_pct": 0.253,
+   "suspect_pct": 2.629
+  }
+ }
+}

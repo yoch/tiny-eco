@@ -39,9 +39,10 @@ function snap() {
 
 async function main() {
   const graph = process.argv.includes("--int8") ? "int8" : "fp16";
-  const modelDir = path.resolve("runs/s2_200h_final");
-  const wav10 = readWav16k(path.resolve("data/pilot_qa/fr_elisions_accents.wav"));
-  const wav14 = readWav16k(path.resolve("data/pilot_qa/fr_fleurs_val.wav"));
+  const arg = (name, fallback) => { const i = process.argv.indexOf(name); return path.resolve(i < 0 ? fallback : process.argv[i + 1]); };
+  const modelDir = arg("--model", "runs/s2_200h_final"), qaDir = arg("--qa-dir", "data/pilot_qa");
+  const wav10 = readWav16k(path.join(qaDir, "fr_elisions_accents.wav"));
+  const wav14 = readWav16k(path.join(qaDir, "fr_fleurs_val.wav"));
   const wave5 = wav10.slice(0, 5 * SAMPLE_RATE);
   const wave15 = new Float32Array(15 * SAMPLE_RATE);
   wave15.set(wav14.subarray(0, Math.min(wav14.length, wave15.length)), 0);
@@ -77,7 +78,7 @@ async function main() {
 
   const report = {
     schema: "tiny-eco-fr-p1-clean-memory-v1",
-    model: "runs/s2_200h_final",
+    model: path.basename(modelDir),
     graph,
     load_ms: loadMs,
     baseline: base,

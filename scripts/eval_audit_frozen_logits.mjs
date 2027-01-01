@@ -5,6 +5,7 @@
 // The leading-shift (phase) study lives in eval_audit_phase.mjs / eval_audit_phase_report.py.
 import fs from "node:fs";
 import path from "node:path";
+import { parseArgs } from "node:util";
 import { gunzipSync } from "node:zlib";
 import * as ort from "onnxruntime-web";
 import { FilePrefixHead } from "../js/file_prefix.mjs";
@@ -17,24 +18,27 @@ import { N_MELS, whole, makeDummyHeadMeta, loadClips, summarize } from "./audit_
 
 
 async function main() {
-  const modelDir = "/tmp/p3_pure_ctc_int8_qa";
-  const featsDir = "/Users/yoch/dev/tiny-eco/feats/s2_fr";
-  const nbestPath = "/Users/yoch/dev/tiny-eco/runs/v2_p3_eval_jsonl/p3_mvq_20k_nbest.jsonl";
-  const outJson = "reports/audit_41c1b01/frozen_c0_and_phase_audit.json";
+  const { values: opt } = parseArgs({ options: {
+    model: { type: "string" }, feats: { type: "string" }, nbest: { type: "string" }, "per-clip": { type: "string" },
+    c0: { type: "string", multiple: true }, lexicon: { type: "string" }, out: { type: "string" },
+  } });
+  for (const k of ["model", "feats", "nbest", "per-clip", "c0", "lexicon", "out"]) if (!opt[k]) throw new Error(`--${k} is required`);
+  const { model: modelDir, feats: featsDir, nbest: nbestPath, out: outJson } = opt;
 
   const card = JSON.parse(fs.readFileSync(path.join(modelDir, "model.json"), "utf8"));
   const wordsTsv = gunzipSync(fs.readFileSync(path.join(modelDir, card.words.file))).toString("utf8");
   const words = new WordList(wordsTsv);
   const beamMod = new WebAssembly.Module(fs.readFileSync(path.resolve("js/beam_decoder.wasm")));
   const bigruBytes = fs.readFileSync(path.join(modelDir, "homophone_bigru.int8.bin"));
-  const bigru = new HomophoneBiGRU(bigruBytes, parseWordsTsvCounts(wordsTsv));
+  const bigru = new HomophoneBiGRU(bigruBytes, parseWordsTsvCounts(gunzipSync(fs.readFileSync(opt.lexicon)).toString("utf8")));
+  if (!bigru.attachWasm(fs.readFileSync(path.resolve("js/homophone_bigru.wasm")))) throw new Error("Failed to attach homophone_bigru.wasm");
 
   ort.env.wasm.numThreads = 1;
   const session = await ort.InferenceSession.create(fs.readFileSync(path.join(modelDir, card.files.int8)), {
     executionProviders: ["wasm"],
   });
 
-  const clips = loadClips(nbestPath, featsDir, { perClipPath: "/Users/yoch/dev/tiny-eco/runs/v2_p3_eval_jsonl/p3_mvq_20k_per_clip.jsonl" });
+  const clips = loadClips(nbestPath, featsDir, { perClipPath: opt["per-clip"] });
   const totalSec = clips.reduce((a, c) => a + c.seconds, 0);
 
   // 1. Run frozen INT8 encoder ONCE across all 972 clips!
@@ -50,12 +54,7 @@ async function main() {
   console.error(`[enc] ${clips.length} clips (${totalSec.toFixed(1)}s) in ${(encMs / 1000).toFixed(2)}s -> ${encRtfx.toFixed(1)}x 1t WASM`);
 
   // 2. Sweep C0 sizes on IDENTICAL frozen INT8 encoder logits (beam+C0 AND beam+C0+Bi-GRU)
-  const c0Specs = [
-    { label: "c0_10.0mb", path: "/Users/yoch/dev/tiny-eco/runs/s2_200h_lm/context_c0.bin" },
-    { label: "c0_8.8mb",  path: "/tmp/audit_c0_8m8/context_c0.bin" },
-    { label: "c0_7.0mb",  path: "/tmp/audit_c0_7m0/context_c0.bin" },
-    { label: "c0_5.0mb",  path: "/Users/yoch/dev/tiny-eco/runs/v2_p2_lm5m/context_c0.bin" },
-  ];
+  const c0Specs = opt.c0.map((s) => ({ label: s.slice(0, s.indexOf("=")), path: s.slice(s.indexOf("=") + 1) })); // --c0 LABEL=PATH
   const dummy = makeDummyHeadMeta(card.pieces.length, card.file_reader?.blank_penalty ?? 0.75);
   const c0Results = {};
 
@@ -116,7 +115,7 @@ async function main() {
 
   const report = {
     schema: "tiny-eco-fr-audit-41c1b01-frozen-logits-v2",
-    model: "p3_mvq_20k pure-CTC INT8 (11.06 MB, Conv1d->Linear)",
+    model: card.name, int8_sha256: card.sha256?.int8,
     clips: clips.length,
     audio_seconds: Number(totalSec.toFixed(1)),
     c0_sweep: c0Results,

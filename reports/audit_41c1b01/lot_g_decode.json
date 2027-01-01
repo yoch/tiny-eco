@@ -1,0 +1,11214 @@
+{
+ "schema": "tiny-eco-fr-decode-selection-v1",
+ "encoder": "p3_mvq_20k INT8",
+ "names": {
+  "old": "LM 0.2, beam 16 (model card up to now)",
+  "10": "C0 10 MB, LM 0.5, beam 32",
+  "10_w64": "same, beam 64",
+  "10_w16": "same, beam 16",
+  "C8.8/C12": "other C0 sizes, LM 0.5, beam 32",
+  "rich*": "C0 built from four times more text (local test only, holds CC-BY-SA text)"
+ },
+ "chosen_on_one_clip_in_four": {
+  "beam_settings": {
+   "clips": 2120,
+   "reference": "base|ge25|K16|fixed",
+   "variants": {
+    "base|ge25|K16|none": {
+     "macro_wer": 17.212,
+     "micro_wer": 17.767,
+     "cer": 7.182,
+     "errors": 7976,
+     "sub_del_ins": [
+      6044,
+      826,
+      1106
+     ],
+     "d_macro": 0.931,
+     "d_macro_ci": [
+      0.467,
+      1.415
+     ],
+     "d_micro": 0.668,
+     "d_micro_ci": [
+      0.468,
+      0.859
+     ],
+     "by_domain": {
+      "cv_fr": 19.094,
+      "fleurs": 23.526,
+      "mls": 18.507,
+      "vibravox_clean": 13.842,
+      "vibravox_noisy": 13.258,
+      "voxpopuli": 15.044
+     },
+     "oracle_macro": 13.176,
+     "oracle_micro": 14.687,
+     "candidates": 15.576
+    },
+    "base|ge25|K16|fixed": {
+     "macro_wer": 16.281,
+     "micro_wer": 17.099,
+     "cer": 6.993,
+     "errors": 7676,
+     "sub_del_ins": [
+      5821,
+      945,
+      910
+     ],
+     "d_macro": 0.0,
+     "d_macro_ci": [
+      0.0,
+      0.0
+     ],
+     "d_micro": 0.0,
+     "d_micro_ci": [
+      0.0,
+      0.0
+     ],
+     "by_domain": {
+      "cv_fr": 17.719,
+      "fleurs": 22.503,
+      "mls": 18.207,
+      "vibravox_clean": 13.003,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 14.322
+     },
+     "oracle_macro": 13.176,
+     "oracle_micro": 14.687,
+     "candidates": 15.576
+    },
+    "base|ge25|K16|cv3": {
+     "macro_wer": 16.304,
+     "micro_wer": 17.081,
+     "cer": 6.991,
+     "errors": 7668,
+     "sub_del_ins": [
+      5808,
+      946,
+      914
+     ],
+     "d_macro": 0.023,
+     "d_macro_ci": [
+      -0.163,
+      0.235
+     ],
+     "d_micro": -0.018,
+     "d_micro_ci": [
+      -0.118,
+      0.085
+     ],
+     "by_domain": {
+      "cv_fr": 17.787,
+      "fleurs": 22.623,
+      "mls": 18.096,
+      "vibravox_clean": 12.584,
+      "vibravox_noisy": 12.311,
+      "voxpopuli": 14.421
+     },
+     "oracle_macro": 13.176,
+     "oracle_micro": 14.687,
+     "candidates": 15.576,
+     "weights": [
+      [
+       0.5,
+       0.6,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0,
+       0.5,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.6,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "lm0.1|ge25|K16|none": {
+     "macro_wer": 17.964,
+     "micro_wer": 18.438,
+     "cer": 7.385,
+     "errors": 8277,
+     "sub_del_ins": [
+      6275,
+      856,
+      1146
+     ],
+     "d_macro": 1.683,
+     "d_macro_ci": [
+      1.216,
+      2.179
+     ],
+     "d_micro": 1.339,
+     "d_micro_ci": [
+      1.125,
+      1.55
+     ],
+     "by_domain": {
+      "cv_fr": 19.707,
+      "fleurs": 24.91,
+      "mls": 19.136,
+      "vibravox_clean": 14.262,
+      "vibravox_noisy": 14.015,
+      "voxpopuli": 15.757
+     },
+     "oracle_macro": 13.971,
+     "oracle_micro": 15.306,
+     "candidates": 15.698
+    },
+    "lm0.1|ge25|K16|fixed": {
+     "macro_wer": 16.881,
+     "micro_wer": 17.663,
+     "cer": 7.166,
+     "errors": 7929,
+     "sub_del_ins": [
+      6035,
+      955,
+      939
+     ],
+     "d_macro": 0.6,
+     "d_macro_ci": [
+      0.309,
+      0.915
+     ],
+     "d_micro": 0.564,
+     "d_micro_ci": [
+      0.424,
+      0.701
+     ],
+     "by_domain": {
+      "cv_fr": 18.333,
+      "fleurs": 23.345,
+      "mls": 18.766,
+      "vibravox_clean": 12.919,
+      "vibravox_noisy": 13.068,
+      "voxpopuli": 14.854
+     },
+     "oracle_macro": 13.971,
+     "oracle_micro": 15.306,
+     "candidates": 15.698
+    },
+    "lm0.1|ge25|K16|cv3": {
+     "macro_wer": 16.936,
+     "micro_wer": 17.672,
+     "cer": 7.164,
+     "errors": 7933,
+     "sub_del_ins": [
+      6038,
+      952,
+      943
+     ],
+     "d_macro": 0.655,
+     "d_macro_ci": [
+      0.326,
+      1.012
+     ],
+     "d_micro": 0.572,
+     "d_micro_ci": [
+      0.417,
+      0.725
+     ],
+     "by_domain": {
+      "cv_fr": 18.378,
+      "fleurs": 23.225,
+      "mls": 18.738,
+      "vibravox_clean": 12.919,
+      "vibravox_noisy": 13.447,
+      "voxpopuli": 14.908
+     },
+     "oracle_macro": 13.971,
+     "oracle_micro": 15.306,
+     "candidates": 15.698,
+     "weights": [
+      [
+       0.1,
+       0.6,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.8,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.8,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "lm0.15|ge25|K16|none": {
+     "macro_wer": 17.497,
+     "micro_wer": 18.024,
+     "cer": 7.268,
+     "errors": 8091,
+     "sub_del_ins": [
+      6153,
+      833,
+      1105
+     ],
+     "d_macro": 1.216,
+     "d_macro_ci": [
+      0.788,
+      1.671
+     ],
+     "d_micro": 0.924,
+     "d_micro_ci": [
+      0.727,
+      1.114
+     ],
+     "by_domain": {
+      "cv_fr": 19.366,
+      "fleurs": 24.188,
+      "mls": 18.748,
+      "vibravox_clean": 13.758,
+      "vibravox_noisy": 13.636,
+      "voxpopuli": 15.287
+     },
+     "oracle_macro": 13.501,
+     "oracle_micro": 14.941,
+     "candidates": 15.627
+    },
+    "lm0.15|ge25|K16|fixed": {
+     "macro_wer": 16.518,
+     "micro_wer": 17.295,
+     "cer": 7.053,
+     "errors": 7764,
+     "sub_del_ins": [
+      5922,
+      935,
+      907
+     ],
+     "d_macro": 0.237,
+     "d_macro_ci": [
+      0.049,
+      0.435
+     ],
+     "d_micro": 0.196,
+     "d_micro_ci": [
+      0.104,
+      0.287
+     ],
+     "by_domain": {
+      "cv_fr": 18.049,
+      "fleurs": 22.804,
+      "mls": 18.392,
+      "vibravox_clean": 13.339,
+      "vibravox_noisy": 12.121,
+      "voxpopuli": 14.403
+     },
+     "oracle_macro": 13.501,
+     "oracle_micro": 14.941,
+     "candidates": 15.627
+    },
+    "lm0.15|ge25|K16|cv3": {
+     "macro_wer": 16.642,
+     "micro_wer": 17.364,
+     "cer": 7.061,
+     "errors": 7795,
+     "sub_del_ins": [
+      5949,
+      941,
+      905
+     ],
+     "d_macro": 0.361,
+     "d_macro_ci": [
+      0.062,
+      0.745
+     ],
+     "d_micro": 0.265,
+     "d_micro_ci": [
+      0.147,
+      0.382
+     ],
+     "by_domain": {
+      "cv_fr": 18.003,
+      "fleurs": 22.744,
+      "mls": 18.456,
+      "vibravox_clean": 13.591,
+      "vibravox_noisy": 12.5,
+      "voxpopuli": 14.556
+     },
+     "oracle_macro": 13.501,
+     "oracle_micro": 14.941,
+     "candidates": 15.627,
+     "weights": [
+      [
+       0.5,
+       0.3,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.8,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "lm0.3|ge25|K16|none": {
+     "macro_wer": 16.684,
+     "micro_wer": 17.395,
+     "cer": 7.062,
+     "errors": 7809,
+     "sub_del_ins": [
+      5889,
+      807,
+      1113
+     ],
+     "d_macro": 0.403,
+     "d_macro_ci": [
+      -0.038,
+      0.818
+     ],
+     "d_micro": 0.296,
+     "d_micro_ci": [
+      0.074,
+      0.505
+     ],
+     "by_domain": {
+      "cv_fr": 18.594,
+      "fleurs": 23.105,
+      "mls": 18.239,
+      "vibravox_clean": 13.423,
+      "vibravox_noisy": 12.121,
+      "voxpopuli": 14.62
+     },
+     "oracle_macro": 12.716,
+     "oracle_micro": 14.341,
+     "candidates": 15.425
+    },
+    "lm0.3|ge25|K16|fixed": {
+     "macro_wer": 15.755,
+     "micro_wer": 16.694,
+     "cer": 6.858,
+     "errors": 7494,
+     "sub_del_ins": [
+      5666,
+      919,
+      909
+     ],
+     "d_macro": -0.526,
+     "d_macro_ci": [
+      -0.818,
+      -0.236
+     ],
+     "d_micro": -0.405,
+     "d_micro_ci": [
+      -0.526,
+      -0.282
+     ],
+     "by_domain": {
+      "cv_fr": 17.072,
+      "fleurs": 21.239,
+      "mls": 17.897,
+      "vibravox_clean": 12.332,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 14.06
+     },
+     "oracle_macro": 12.716,
+     "oracle_micro": 14.341,
+     "candidates": 15.425
+    },
+    "lm0.3|ge25|K16|cv3": {
+     "macro_wer": 15.826,
+     "micro_wer": 16.68,
+     "cer": 6.85,
+     "errors": 7488,
+     "sub_del_ins": [
+      5664,
+      919,
+      905
+     ],
+     "d_macro": -0.455,
+     "d_macro_ci": [
+      -0.723,
+      -0.18
+     ],
+     "d_micro": -0.419,
+     "d_micro_ci": [
+      -0.539,
+      -0.298
+     ],
+     "by_domain": {
+      "cv_fr": 17.129,
+      "fleurs": 21.721,
+      "mls": 17.837,
+      "vibravox_clean": 12.332,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 14.006
+     },
+     "oracle_macro": 12.716,
+     "oracle_micro": 14.341,
+     "candidates": 15.425,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.0,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.0,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.0,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.0,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "lm0.4|ge25|K16|none": {
+     "macro_wer": 16.469,
+     "micro_wer": 17.13,
+     "cer": 6.985,
+     "errors": 7690,
+     "sub_del_ins": [
+      5790,
+      786,
+      1114
+     ],
+     "d_macro": 0.188,
+     "d_macro_ci": [
+      -0.271,
+      0.629
+     ],
+     "d_micro": 0.031,
+     "d_micro_ci": [
+      -0.197,
+      0.251
+     ],
+     "by_domain": {
+      "cv_fr": 18.423,
+      "fleurs": 22.744,
+      "mls": 17.948,
+      "vibravox_clean": 13.255,
+      "vibravox_noisy": 12.121,
+      "voxpopuli": 14.322
+     },
+     "oracle_macro": 12.499,
+     "oracle_micro": 14.154,
+     "candidates": 15.326
+    },
+    "lm0.4|ge25|K16|fixed": {
+     "macro_wer": 15.374,
+     "micro_wer": 16.48,
+     "cer": 6.796,
+     "errors": 7398,
+     "sub_del_ins": [
+      5586,
+      892,
+      920
+     ],
+     "d_macro": -0.907,
+     "d_macro_ci": [
+      -1.391,
+      -0.488
+     ],
+     "d_micro": -0.619,
+     "d_micro_ci": [
+      -0.792,
+      -0.449
+     ],
+     "by_domain": {
+      "cv_fr": 16.776,
+      "fleurs": 21.42,
+      "mls": 17.689,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 10.606,
+      "voxpopuli": 13.925
+     },
+     "oracle_macro": 12.499,
+     "oracle_micro": 14.154,
+     "candidates": 15.326
+    },
+    "lm0.4|ge25|K16|cv3": {
+     "macro_wer": 15.44,
+     "micro_wer": 16.509,
+     "cer": 6.801,
+     "errors": 7411,
+     "sub_del_ins": [
+      5602,
+      894,
+      915
+     ],
+     "d_macro": -0.841,
+     "d_macro_ci": [
+      -1.315,
+      -0.388
+     ],
+     "d_micro": -0.59,
+     "d_micro_ci": [
+      -0.761,
+      -0.421
+     ],
+     "by_domain": {
+      "cv_fr": 16.742,
+      "fleurs": 21.42,
+      "mls": 17.703,
+      "vibravox_clean": 12.164,
+      "vibravox_noisy": 10.606,
+      "voxpopuli": 14.006
+     },
+     "oracle_macro": 12.499,
+     "oracle_micro": 14.154,
+     "candidates": 15.326,
+     "weights": [
+      [
+       0.5,
+       0.6,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.6,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.0,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "word-1.0|ge25|K16|none": {
+     "macro_wer": 16.988,
+     "micro_wer": 17.48,
+     "cer": 7.175,
+     "errors": 7847,
+     "sub_del_ins": [
+      5965,
+      943,
+      939
+     ],
+     "d_macro": 0.707,
+     "d_macro_ci": [
+      0.224,
+      1.207
+     ],
+     "d_micro": 0.381,
+     "d_micro_ci": [
+      0.159,
+      0.587
+     ],
+     "by_domain": {
+      "cv_fr": 18.707,
+      "fleurs": 23.165,
+      "mls": 18.211,
+      "vibravox_clean": 13.758,
+      "vibravox_noisy": 13.258,
+      "voxpopuli": 14.827
+     },
+     "oracle_macro": 12.916,
+     "oracle_micro": 14.422,
+     "candidates": 15.539
+    },
+    "word-1.0|ge25|K16|fixed": {
+     "macro_wer": 16.236,
+     "micro_wer": 16.934,
+     "cer": 6.998,
+     "errors": 7602,
+     "sub_del_ins": [
+      5775,
+      1067,
+      760
+     ],
+     "d_macro": -0.045,
+     "d_macro_ci": [
+      -0.263,
+      0.192
+     ],
+     "d_micro": -0.165,
+     "d_micro_ci": [
+      -0.277,
+      -0.055
+     ],
+     "by_domain": {
+      "cv_fr": 17.503,
+      "fleurs": 22.022,
+      "mls": 18.003,
+      "vibravox_clean": 13.339,
+      "vibravox_noisy": 12.311,
+      "voxpopuli": 14.241
+     },
+     "oracle_macro": 12.916,
+     "oracle_micro": 14.422,
+     "candidates": 15.539
+    },
+    "word-1.0|ge25|K16|cv3": {
+     "macro_wer": 16.227,
+     "micro_wer": 16.934,
+     "cer": 6.983,
+     "errors": 7602,
+     "sub_del_ins": [
+      5779,
+      1058,
+      765
+     ],
+     "d_macro": -0.054,
+     "d_macro_ci": [
+      -0.334,
+      0.249
+     ],
+     "d_micro": -0.165,
+     "d_micro_ci": [
+      -0.302,
+      -0.028
+     ],
+     "by_domain": {
+      "cv_fr": 17.526,
+      "fleurs": 22.082,
+      "mls": 17.966,
+      "vibravox_clean": 13.171,
+      "vibravox_noisy": 12.311,
+      "voxpopuli": 14.304
+     },
+     "oracle_macro": 12.916,
+     "oracle_micro": 14.422,
+     "candidates": 15.539,
+     "weights": [
+      [
+       0.5,
+       0.6,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.8,
+       2.0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.3,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.4,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0,
+       1.0,
+       2.0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "word-0.25|ge25|K16|none": {
+     "macro_wer": 17.424,
+     "micro_wer": 18.024,
+     "cer": 7.219,
+     "errors": 8091,
+     "sub_del_ins": [
+      6098,
+      784,
+      1209
+     ],
+     "d_macro": 1.143,
+     "d_macro_ci": [
+      0.673,
+      1.65
+     ],
+     "d_micro": 0.924,
+     "d_micro_ci": [
+      0.729,
+      1.118
+     ],
+     "by_domain": {
+      "cv_fr": 19.378,
+      "fleurs": 23.887,
+      "mls": 18.836,
+      "vibravox_clean": 13.842,
+      "vibravox_noisy": 13.447,
+      "voxpopuli": 15.152
+     },
+     "oracle_macro": 13.502,
+     "oracle_micro": 14.95,
+     "candidates": 15.58
+    },
+    "word-0.25|ge25|K16|fixed": {
+     "macro_wer": 16.565,
+     "micro_wer": 17.293,
+     "cer": 7.01,
+     "errors": 7763,
+     "sub_del_ins": [
+      5879,
+      877,
+      1007
+     ],
+     "d_macro": 0.284,
+     "d_macro_ci": [
+      0.058,
+      0.578
+     ],
+     "d_micro": 0.194,
+     "d_micro_ci": [
+      0.114,
+      0.277
+     ],
+     "by_domain": {
+      "cv_fr": 17.821,
+      "fleurs": 23.165,
+      "mls": 18.456,
+      "vibravox_clean": 12.836,
+      "vibravox_noisy": 12.689,
+      "voxpopuli": 14.421
+     },
+     "oracle_macro": 13.502,
+     "oracle_micro": 14.95,
+     "candidates": 15.58
+    },
+    "word-0.25|ge25|K16|cv3": {
+     "macro_wer": 16.431,
+     "micro_wer": 17.217,
+     "cer": 6.991,
+     "errors": 7729,
+     "sub_del_ins": [
+      5843,
+      878,
+      1008
+     ],
+     "d_macro": 0.15,
+     "d_macro_ci": [
+      -0.124,
+      0.485
+     ],
+     "d_micro": 0.118,
+     "d_micro_ci": [
+      0.009,
+      0.231
+     ],
+     "by_domain": {
+      "cv_fr": 17.742,
+      "fleurs": 23.165,
+      "mls": 18.299,
+      "vibravox_clean": 12.332,
+      "vibravox_noisy": 12.5,
+      "voxpopuli": 14.547
+     },
+     "oracle_macro": 13.502,
+     "oracle_micro": 14.95,
+     "candidates": 15.58,
+     "weights": [
+      [
+       0.2,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "word0.0|ge25|K16|none": {
+     "macro_wer": 17.657,
+     "micro_wer": 18.271,
+     "cer": 7.245,
+     "errors": 8202,
+     "sub_del_ins": [
+      6134,
+      727,
+      1341
+     ],
+     "d_macro": 1.376,
+     "d_macro_ci": [
+      0.937,
+      1.822
+     ],
+     "d_micro": 1.172,
+     "d_micro_ci": [
+      0.975,
+      1.376
+     ],
+     "by_domain": {
+      "cv_fr": 19.752,
+      "fleurs": 24.549,
+      "mls": 19.104,
+      "vibravox_clean": 14.262,
+      "vibravox_noisy": 13.068,
+      "voxpopuli": 15.206
+     },
+     "oracle_macro": 13.644,
+     "oracle_micro": 15.126,
+     "candidates": 15.6
+    },
+    "word0.0|ge25|K16|fixed": {
+     "macro_wer": 16.701,
+     "micro_wer": 17.489,
+     "cer": 7.035,
+     "errors": 7851,
+     "sub_del_ins": [
+      5909,
+      832,
+      1110
+     ],
+     "d_macro": 0.42,
+     "d_macro_ci": [
+      0.071,
+      0.83
+     ],
+     "d_micro": 0.39,
+     "d_micro_ci": [
+      0.264,
+      0.514
+     ],
+     "by_domain": {
+      "cv_fr": 18.23,
+      "fleurs": 23.406,
+      "mls": 18.674,
+      "vibravox_clean": 13.171,
+      "vibravox_noisy": 12.311,
+      "voxpopuli": 14.412
+     },
+     "oracle_macro": 13.644,
+     "oracle_micro": 15.126,
+     "candidates": 15.6
+    },
+    "word0.0|ge25|K16|cv3": {
+     "macro_wer": 16.725,
+     "micro_wer": 17.485,
+     "cer": 7.018,
+     "errors": 7849,
+     "sub_del_ins": [
+      5907,
+      833,
+      1109
+     ],
+     "d_macro": 0.444,
+     "d_macro_ci": [
+      0.106,
+      0.859
+     ],
+     "d_micro": 0.385,
+     "d_micro_ci": [
+      0.252,
+      0.516
+     ],
+     "by_domain": {
+      "cv_fr": 18.185,
+      "fleurs": 23.526,
+      "mls": 18.567,
+      "vibravox_clean": 13.339,
+      "vibravox_noisy": 12.121,
+      "voxpopuli": 14.611
+     },
+     "oracle_macro": 13.644,
+     "oracle_micro": 15.126,
+     "candidates": 15.6,
+     "weights": [
+      [
+       0.2,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.8,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.3,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "blank0.25|ge25|K16|none": {
+     "macro_wer": 17.13,
+     "micro_wer": 17.75,
+     "cer": 7.322,
+     "errors": 7968,
+     "sub_del_ins": [
+      6040,
+      926,
+      1002
+     ],
+     "d_macro": 0.849,
+     "d_macro_ci": [
+      0.355,
+      1.365
+     ],
+     "d_micro": 0.65,
+     "d_micro_ci": [
+      0.457,
+      0.841
+     ],
+     "by_domain": {
+      "cv_fr": 18.844,
+      "fleurs": 23.706,
+      "mls": 18.627,
+      "vibravox_clean": 13.591,
+      "vibravox_noisy": 13.068,
+      "voxpopuli": 14.944
+     },
+     "oracle_macro": 13.234,
+     "oracle_micro": 14.691,
+     "candidates": 15.654
+    },
+    "blank0.25|ge25|K16|fixed": {
+     "macro_wer": 16.522,
+     "micro_wer": 17.231,
+     "cer": 7.133,
+     "errors": 7735,
+     "sub_del_ins": [
+      5833,
+      1057,
+      845
+     ],
+     "d_macro": 0.241,
+     "d_macro_ci": [
+      -0.102,
+      0.604
+     ],
+     "d_micro": 0.131,
+     "d_micro_ci": [
+      -0.002,
+      0.272
+     ],
+     "by_domain": {
+      "cv_fr": 17.81,
+      "fleurs": 22.804,
+      "mls": 18.438,
+      "vibravox_clean": 12.752,
+      "vibravox_noisy": 13.068,
+      "voxpopuli": 14.259
+     },
+     "oracle_macro": 13.234,
+     "oracle_micro": 14.691,
+     "candidates": 15.654
+    },
+    "blank0.25|ge25|K16|cv3": {
+     "macro_wer": 16.566,
+     "micro_wer": 17.268,
+     "cer": 7.17,
+     "errors": 7752,
+     "sub_del_ins": [
+      5859,
+      1049,
+      844
+     ],
+     "d_macro": 0.285,
+     "d_macro_ci": [
+      -0.123,
+      0.689
+     ],
+     "d_micro": 0.169,
+     "d_micro_ci": [
+      0.033,
+      0.309
+     ],
+     "by_domain": {
+      "cv_fr": 17.98,
+      "fleurs": 22.924,
+      "mls": 18.433,
+      "vibravox_clean": 12.919,
+      "vibravox_noisy": 12.879,
+      "voxpopuli": 14.259
+     },
+     "oracle_macro": 13.234,
+     "oracle_micro": 14.691,
+     "candidates": 15.654,
+     "weights": [
+      [
+       0.1,
+       0.6,
+       2.0,
+       0.0,
+       0.0,
+       0.0,
+       1.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0,
+       0.6,
+       2.0,
+       0.0,
+       0.0,
+       0.0,
+       1.5
+      ],
+      [
+       0.1,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.6,
+       2.0,
+       0.0,
+       0.0,
+       0.0,
+       1.5
+      ]
+     ]
+    },
+    "blank0.5|ge25|K16|none": {
+     "macro_wer": 17.085,
+     "micro_wer": 17.721,
+     "cer": 7.226,
+     "errors": 7955,
+     "sub_del_ins": [
+      6019,
+      874,
+      1062
+     ],
+     "d_macro": 0.804,
+     "d_macro_ci": [
+      0.304,
+      1.333
+     ],
+     "d_micro": 0.622,
+     "d_micro_ci": [
+      0.421,
+      0.824
+     ],
+     "by_domain": {
+      "cv_fr": 18.957,
+      "fleurs": 23.706,
+      "mls": 18.544,
+      "vibravox_clean": 13.507,
+      "vibravox_noisy": 12.879,
+      "voxpopuli": 14.917
+     },
+     "oracle_macro": 13.159,
+     "oracle_micro": 14.682,
+     "candidates": 15.624
+    },
+    "blank0.5|ge25|K16|fixed": {
+     "macro_wer": 16.389,
+     "micro_wer": 17.142,
+     "cer": 7.043,
+     "errors": 7695,
+     "sub_del_ins": [
+      5821,
+      1000,
+      874
+     ],
+     "d_macro": 0.108,
+     "d_macro_ci": [
+      -0.123,
+      0.355
+     ],
+     "d_micro": 0.042,
+     "d_micro_ci": [
+      -0.06,
+      0.148
+     ],
+     "by_domain": {
+      "cv_fr": 17.697,
+      "fleurs": 22.383,
+      "mls": 18.318,
+      "vibravox_clean": 13.171,
+      "vibravox_noisy": 12.5,
+      "voxpopuli": 14.268
+     },
+     "oracle_macro": 13.159,
+     "oracle_micro": 14.682,
+     "candidates": 15.624
+    },
+    "blank0.5|ge25|K16|cv3": {
+     "macro_wer": 16.516,
+     "micro_wer": 17.175,
+     "cer": 7.05,
+     "errors": 7710,
+     "sub_del_ins": [
+      5836,
+      999,
+      875
+     ],
+     "d_macro": 0.235,
+     "d_macro_ci": [
+      -0.054,
+      0.544
+     ],
+     "d_micro": 0.076,
+     "d_micro_ci": [
+      -0.037,
+      0.189
+     ],
+     "by_domain": {
+      "cv_fr": 17.765,
+      "fleurs": 22.443,
+      "mls": 18.299,
+      "vibravox_clean": 13.171,
+      "vibravox_noisy": 13.068,
+      "voxpopuli": 14.349
+     },
+     "oracle_macro": 13.159,
+     "oracle_micro": 14.682,
+     "candidates": 15.624,
+     "weights": [
+      [
+       0.1,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.0,
+       0.3,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "blank1.0|ge25|K16|none": {
+     "macro_wer": 17.14,
+     "micro_wer": 17.805,
+     "cer": 7.16,
+     "errors": 7993,
+     "sub_del_ins": [
+      6052,
+      779,
+      1162
+     ],
+     "d_macro": 0.859,
+     "d_macro_ci": [
+      0.471,
+      1.248
+     ],
+     "d_micro": 0.706,
+     "d_micro_ci": [
+      0.485,
+      0.911
+     ],
+     "by_domain": {
+      "cv_fr": 19.06,
+      "fleurs": 23.406,
+      "mls": 18.581,
+      "vibravox_clean": 13.591,
+      "vibravox_noisy": 13.068,
+      "voxpopuli": 15.134
+     },
+     "oracle_macro": 13.234,
+     "oracle_micro": 14.76,
+     "candidates": 15.504
+    },
+    "blank1.0|ge25|K16|fixed": {
+     "macro_wer": 16.32,
+     "micro_wer": 17.146,
+     "cer": 6.968,
+     "errors": 7697,
+     "sub_del_ins": [
+      5836,
+      901,
+      960
+     ],
+     "d_macro": 0.039,
+     "d_macro_ci": [
+      -0.119,
+      0.194
+     ],
+     "d_micro": 0.047,
+     "d_micro_ci": [
+      -0.057,
+      0.149
+     ],
+     "by_domain": {
+      "cv_fr": 17.56,
+      "fleurs": 22.864,
+      "mls": 18.244,
+      "vibravox_clean": 12.584,
+      "vibravox_noisy": 12.121,
+      "voxpopuli": 14.547
+     },
+     "oracle_macro": 13.234,
+     "oracle_micro": 14.76,
+     "candidates": 15.504
+    },
+    "blank1.0|ge25|K16|cv3": {
+     "macro_wer": 16.269,
+     "micro_wer": 17.215,
+     "cer": 6.974,
+     "errors": 7728,
+     "sub_del_ins": [
+      5859,
+      912,
+      957
+     ],
+     "d_macro": -0.012,
+     "d_macro_ci": [
+      -0.239,
+      0.211
+     ],
+     "d_micro": 0.116,
+     "d_micro_ci": [
+      -0.007,
+      0.239
+     ],
+     "by_domain": {
+      "cv_fr": 17.583,
+      "fleurs": 22.684,
+      "mls": 18.29,
+      "vibravox_clean": 12.752,
+      "vibravox_noisy": 11.553,
+      "voxpopuli": 14.755
+     },
+     "oracle_macro": 13.234,
+     "oracle_micro": 14.76,
+     "candidates": 15.504,
+     "weights": [
+      [
+       0.5,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.8,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.8,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.6,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "blank1.5|ge25|K16|none": {
+     "macro_wer": 17.416,
+     "micro_wer": 18.175,
+     "cer": 7.226,
+     "errors": 8159,
+     "sub_del_ins": [
+      6124,
+      723,
+      1312
+     ],
+     "d_macro": 1.135,
+     "d_macro_ci": [
+      0.723,
+      1.546
+     ],
+     "d_micro": 1.076,
+     "d_micro_ci": [
+      0.867,
+      1.276
+     ],
+     "by_domain": {
+      "cv_fr": 19.321,
+      "fleurs": 23.526,
+      "mls": 19.039,
+      "vibravox_clean": 13.674,
+      "vibravox_noisy": 13.447,
+      "voxpopuli": 15.486
+     },
+     "oracle_macro": 13.434,
+     "oracle_micro": 15.059,
+     "candidates": 15.439
+    },
+    "blank1.5|ge25|K16|fixed": {
+     "macro_wer": 16.266,
+     "micro_wer": 17.302,
+     "cer": 6.953,
+     "errors": 7767,
+     "sub_del_ins": [
+      5877,
+      821,
+      1069
+     ],
+     "d_macro": -0.015,
+     "d_macro_ci": [
+      -0.331,
+      0.276
+     ],
+     "d_micro": 0.203,
+     "d_micro_ci": [
+      0.054,
+      0.35
+     ],
+     "by_domain": {
+      "cv_fr": 17.697,
+      "fleurs": 22.503,
+      "mls": 18.498,
+      "vibravox_clean": 12.5,
+      "vibravox_noisy": 11.742,
+      "voxpopuli": 14.656
+     },
+     "oracle_macro": 13.434,
+     "oracle_micro": 15.059,
+     "candidates": 15.439
+    },
+    "blank1.5|ge25|K16|cv3": {
+     "macro_wer": 16.122,
+     "micro_wer": 17.253,
+     "cer": 6.929,
+     "errors": 7745,
+     "sub_del_ins": [
+      5857,
+      827,
+      1061
+     ],
+     "d_macro": -0.159,
+     "d_macro_ci": [
+      -0.496,
+      0.159
+     ],
+     "d_micro": 0.154,
+     "d_micro_ci": [
+      -0.004,
+      0.307
+     ],
+     "by_domain": {
+      "cv_fr": 17.651,
+      "fleurs": 22.744,
+      "mls": 18.41,
+      "vibravox_clean": 12.248,
+      "vibravox_noisy": 10.985,
+      "voxpopuli": 14.692
+     },
+     "oracle_macro": 13.434,
+     "oracle_micro": 15.059,
+     "candidates": 15.439,
+     "weights": [
+      [
+       0.5,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "unl-3.0|ge25|K16|none": {
+     "macro_wer": 17.226,
+     "micro_wer": 17.803,
+     "cer": 7.213,
+     "errors": 7992,
+     "sub_del_ins": [
+      6043,
+      831,
+      1118
+     ],
+     "d_macro": 0.945,
+     "d_macro_ci": [
+      0.506,
+      1.422
+     ],
+     "d_micro": 0.704,
+     "d_micro_ci": [
+      0.496,
+      0.901
+     ],
+     "by_domain": {
+      "cv_fr": 19.082,
+      "fleurs": 23.706,
+      "mls": 18.572,
+      "vibravox_clean": 13.674,
+      "vibravox_noisy": 13.258,
+      "voxpopuli": 15.062
+     },
+     "oracle_macro": 13.406,
+     "oracle_micro": 14.811,
+     "candidates": 15.634
+    },
+    "unl-3.0|ge25|K16|fixed": {
+     "macro_wer": 16.584,
+     "micro_wer": 17.208,
+     "cer": 7.025,
+     "errors": 7725,
+     "sub_del_ins": [
+      5878,
+      935,
+      912
+     ],
+     "d_macro": 0.303,
+     "d_macro_ci": [
+      0.04,
+      0.633
+     ],
+     "d_micro": 0.109,
+     "d_micro_ci": [
+      0.015,
+      0.206
+     ],
+     "by_domain": {
+      "cv_fr": 17.901,
+      "fleurs": 22.684,
+      "mls": 18.35,
+      "vibravox_clean": 13.674,
+      "vibravox_noisy": 12.689,
+      "voxpopuli": 14.204
+     },
+     "oracle_macro": 13.406,
+     "oracle_micro": 14.811,
+     "candidates": 15.634
+    },
+    "unl-3.0|ge25|K16|cv3": {
+     "macro_wer": 16.542,
+     "micro_wer": 17.182,
+     "cer": 6.997,
+     "errors": 7713,
+     "sub_del_ins": [
+      5875,
+      934,
+      904
+     ],
+     "d_macro": 0.261,
+     "d_macro_ci": [
+      -0.088,
+      0.646
+     ],
+     "d_micro": 0.082,
+     "d_micro_ci": [
+      -0.035,
+      0.205
+     ],
+     "by_domain": {
+      "cv_fr": 17.787,
+      "fleurs": 22.924,
+      "mls": 18.294,
+      "vibravox_clean": 13.255,
+      "vibravox_noisy": 12.689,
+      "voxpopuli": 14.304
+     },
+     "oracle_macro": 13.406,
+     "oracle_micro": 14.811,
+     "candidates": 15.634,
+     "weights": [
+      [
+       0.5,
+       0.6,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "unl-8.0|ge25|K16|none": {
+     "macro_wer": 17.167,
+     "micro_wer": 17.774,
+     "cer": 7.164,
+     "errors": 7979,
+     "sub_del_ins": [
+      6033,
+      826,
+      1120
+     ],
+     "d_macro": 0.886,
+     "d_macro_ci": [
+      0.407,
+      1.376
+     ],
+     "d_micro": 0.675,
+     "d_micro_ci": [
+      0.465,
+      0.869
+     ],
+     "by_domain": {
+      "cv_fr": 19.071,
+      "fleurs": 23.165,
+      "mls": 18.572,
+      "vibravox_clean": 13.926,
+      "vibravox_noisy": 13.258,
+      "voxpopuli": 15.008
+     },
+     "oracle_macro": 13.008,
+     "oracle_micro": 14.591,
+     "candidates": 15.483
+    },
+    "unl-8.0|ge25|K16|fixed": {
+     "macro_wer": 16.004,
+     "micro_wer": 16.986,
+     "cer": 6.959,
+     "errors": 7625,
+     "sub_del_ins": [
+      5778,
+      942,
+      905
+     ],
+     "d_macro": -0.277,
+     "d_macro_ci": [
+      -0.431,
+      -0.13
+     ],
+     "d_micro": -0.114,
+     "d_micro_ci": [
+      -0.189,
+      -0.039
+     ],
+     "by_domain": {
+      "cv_fr": 17.537,
+      "fleurs": 22.022,
+      "mls": 18.147,
+      "vibravox_clean": 12.5,
+      "vibravox_noisy": 11.553,
+      "voxpopuli": 14.268
+     },
+     "oracle_macro": 13.008,
+     "oracle_micro": 14.591,
+     "candidates": 15.483
+    },
+    "unl-8.0|ge25|K16|cv3": {
+     "macro_wer": 16.259,
+     "micro_wer": 17.059,
+     "cer": 6.962,
+     "errors": 7658,
+     "sub_del_ins": [
+      5814,
+      934,
+      910
+     ],
+     "d_macro": -0.022,
+     "d_macro_ci": [
+      -0.271,
+      0.227
+     ],
+     "d_micro": -0.04,
+     "d_micro_ci": [
+      -0.161,
+      0.076
+     ],
+     "by_domain": {
+      "cv_fr": 17.719,
+      "fleurs": 22.262,
+      "mls": 18.119,
+      "vibravox_clean": 13.171,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 14.349
+     },
+     "oracle_macro": 13.008,
+     "oracle_micro": 14.591,
+     "candidates": 15.483,
+     "weights": [
+      [
+       0.2,
+       0.3,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.3,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0,
+       0.8,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.3,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.3,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    }
+   }
+  },
+  "stronger_lm": {
+   "clips": 2120,
+   "reference": "base|ge25|K16|fixed",
+   "variants": {
+    "base|ge25|K16|none": {
+     "macro_wer": 17.212,
+     "micro_wer": 17.767,
+     "cer": 7.182,
+     "errors": 7976,
+     "sub_del_ins": [
+      6044,
+      826,
+      1106
+     ],
+     "d_macro": 0.931,
+     "d_macro_ci": [
+      0.467,
+      1.415
+     ],
+     "d_micro": 0.668,
+     "d_micro_ci": [
+      0.468,
+      0.859
+     ],
+     "by_domain": {
+      "cv_fr": 19.094,
+      "fleurs": 23.526,
+      "mls": 18.507,
+      "vibravox_clean": 13.842,
+      "vibravox_noisy": 13.258,
+      "voxpopuli": 15.044
+     },
+     "oracle_macro": 13.176,
+     "oracle_micro": 14.687,
+     "candidates": 15.576
+    },
+    "base|ge25|K16|fixed": {
+     "macro_wer": 16.281,
+     "micro_wer": 17.099,
+     "cer": 6.993,
+     "errors": 7676,
+     "sub_del_ins": [
+      5821,
+      945,
+      910
+     ],
+     "d_macro": 0.0,
+     "d_macro_ci": [
+      0.0,
+      0.0
+     ],
+     "d_micro": 0.0,
+     "d_micro_ci": [
+      0.0,
+      0.0
+     ],
+     "by_domain": {
+      "cv_fr": 17.719,
+      "fleurs": 22.503,
+      "mls": 18.207,
+      "vibravox_clean": 13.003,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 14.322
+     },
+     "oracle_macro": 13.176,
+     "oracle_micro": 14.687,
+     "candidates": 15.576
+    },
+    "base|ge25|K16|cv6": {
+     "macro_wer": 16.006,
+     "micro_wer": 16.97,
+     "cer": 6.962,
+     "errors": 7618,
+     "sub_del_ins": [
+      5766,
+      947,
+      905
+     ],
+     "d_macro": -0.275,
+     "d_macro_ci": [
+      -0.474,
+      -0.084
+     ],
+     "d_micro": -0.129,
+     "d_micro_ci": [
+      -0.219,
+      -0.034
+     ],
+     "by_domain": {
+      "cv_fr": 17.424,
+      "fleurs": 22.744,
+      "mls": 18.105,
+      "vibravox_clean": 12.081,
+      "vibravox_noisy": 11.364,
+      "voxpopuli": 14.322
+     },
+     "oracle_macro": 13.176,
+     "oracle_micro": 14.687,
+     "candidates": 15.576,
+     "weights": [
+      [
+       0.5,
+       0.5,
+       0.8,
+       -0.3,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.1,
+       0.5,
+       0.8,
+       -0.3,
+       0.6,
+       -2,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.8,
+       -0.3,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.2,
+       0.4,
+       0.5,
+       -0.2,
+       -0.6,
+       -2,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0.8,
+       -0.3,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.8,
+       -0.3,
+       -0.3,
+       -2,
+       4.0
+      ]
+     ]
+    },
+    "base32|ge25|K16|none": {
+     "macro_wer": 17.153,
+     "micro_wer": 17.718,
+     "cer": 7.166,
+     "errors": 7954,
+     "sub_del_ins": [
+      6020,
+      823,
+      1111
+     ],
+     "d_macro": 0.872,
+     "d_macro_ci": [
+      0.405,
+      1.361
+     ],
+     "d_micro": 0.619,
+     "d_micro_ci": [
+      0.401,
+      0.828
+     ],
+     "by_domain": {
+      "cv_fr": 19.025,
+      "fleurs": 23.526,
+      "mls": 18.466,
+      "vibravox_clean": 13.842,
+      "vibravox_noisy": 13.068,
+      "voxpopuli": 14.99
+     },
+     "oracle_macro": 12.627,
+     "oracle_micro": 14.212,
+     "candidates": 16.267
+    },
+    "base32|ge25|K16|fixed": {
+     "macro_wer": 16.125,
+     "micro_wer": 16.992,
+     "cer": 6.95,
+     "errors": 7628,
+     "sub_del_ins": [
+      5793,
+      961,
+      874
+     ],
+     "d_macro": -0.156,
+     "d_macro_ci": [
+      -0.47,
+      0.067
+     ],
+     "d_micro": -0.107,
+     "d_micro_ci": [
+      -0.206,
+      -0.011
+     ],
+     "by_domain": {
+      "cv_fr": 17.685,
+      "fleurs": 22.443,
+      "mls": 18.105,
+      "vibravox_clean": 13.003,
+      "vibravox_noisy": 11.364,
+      "voxpopuli": 14.15
+     },
+     "oracle_macro": 12.627,
+     "oracle_micro": 14.212,
+     "candidates": 16.267
+    },
+    "base32|ge25|K16|cv6": {
+     "macro_wer": 15.798,
+     "micro_wer": 16.839,
+     "cer": 6.9,
+     "errors": 7559,
+     "sub_del_ins": [
+      5734,
+      964,
+      861
+     ],
+     "d_macro": -0.483,
+     "d_macro_ci": [
+      -0.852,
+      -0.171
+     ],
+     "d_micro": -0.261,
+     "d_micro_ci": [
+      -0.387,
+      -0.141
+     ],
+     "by_domain": {
+      "cv_fr": 17.276,
+      "fleurs": 22.443,
+      "mls": 18.003,
+      "vibravox_clean": 12.5,
+      "vibravox_noisy": 10.417,
+      "voxpopuli": 14.15
+     },
+     "oracle_macro": 12.627,
+     "oracle_micro": 14.212,
+     "candidates": 16.267,
+     "weights": [
+      [
+       0.1,
+       0.3,
+       0.15,
+       -0.3,
+       -0.6,
+       -2,
+       4.0
+      ],
+      [
+       0,
+       0.2,
+       0,
+       -0.3,
+       -0.6,
+       -2,
+       2.5
+      ],
+      [
+       0.3,
+       0.8,
+       0.8,
+       -0.1,
+       0.15,
+       -2,
+       4.0
+      ],
+      [
+       0.3,
+       0.8,
+       0.5,
+       0.0,
+       0,
+       -2,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.8,
+       -0.2,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.3,
+       0.8,
+       0.8,
+       -0.1,
+       0.15,
+       -2,
+       4.0
+      ]
+     ]
+    },
+    "base32|ge25|K32|none": {
+     "macro_wer": 17.153,
+     "micro_wer": 17.718,
+     "cer": 7.166,
+     "errors": 7954,
+     "sub_del_ins": [
+      6020,
+      823,
+      1111
+     ],
+     "d_macro": 0.872,
+     "d_macro_ci": [
+      0.405,
+      1.361
+     ],
+     "d_micro": 0.619,
+     "d_micro_ci": [
+      0.401,
+      0.828
+     ],
+     "by_domain": {
+      "cv_fr": 19.025,
+      "fleurs": 23.526,
+      "mls": 18.466,
+      "vibravox_clean": 13.842,
+      "vibravox_noisy": 13.068,
+      "voxpopuli": 14.99
+     },
+     "oracle_macro": 12.341,
+     "oracle_micro": 13.903,
+     "candidates": 30.353
+    },
+    "base32|ge25|K32|fixed": {
+     "macro_wer": 16.079,
+     "micro_wer": 16.988,
+     "cer": 6.953,
+     "errors": 7626,
+     "sub_del_ins": [
+      5799,
+      966,
+      861
+     ],
+     "d_macro": -0.202,
+     "d_macro_ci": [
+      -0.519,
+      0.036
+     ],
+     "d_micro": -0.111,
+     "d_micro_ci": [
+      -0.214,
+      -0.009
+     ],
+     "by_domain": {
+      "cv_fr": 17.64,
+      "fleurs": 22.262,
+      "mls": 18.096,
+      "vibravox_clean": 13.087,
+      "vibravox_noisy": 11.174,
+      "voxpopuli": 14.214
+     },
+     "oracle_macro": 12.341,
+     "oracle_micro": 13.903,
+     "candidates": 30.353
+    },
+    "base32|ge25|K32|cv6": {
+     "macro_wer": 15.798,
+     "micro_wer": 16.796,
+     "cer": 6.898,
+     "errors": 7540,
+     "sub_del_ins": [
+      5712,
+      967,
+      861
+     ],
+     "d_macro": -0.483,
+     "d_macro_ci": [
+      -0.897,
+      -0.122
+     ],
+     "d_micro": -0.303,
+     "d_micro_ci": [
+      -0.425,
+      -0.184
+     ],
+     "by_domain": {
+      "cv_fr": 16.97,
+      "fleurs": 22.323,
+      "mls": 18.031,
+      "vibravox_clean": 12.5,
+      "vibravox_noisy": 10.795,
+      "voxpopuli": 14.168
+     },
+     "oracle_macro": 12.341,
+     "oracle_micro": 13.903,
+     "candidates": 30.353,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.8,
+       -0.3,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.8,
+       -0.3,
+       0,
+       -2,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.8,
+       -0.3,
+       -0.6,
+       -2,
+       4.0
+      ],
+      [
+       0.2,
+       0.4,
+       0.3,
+       -0.3,
+       -0.3,
+       -1,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.8,
+       -0.3,
+       0.0,
+       -2,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.8,
+       -0.3,
+       0,
+       -2,
+       4.0
+      ]
+     ]
+    },
+    "lm0.4_word-0.5|ge25|K16|none": {
+     "macro_wer": 16.407,
+     "micro_wer": 17.012,
+     "cer": 6.926,
+     "errors": 7637,
+     "sub_del_ins": [
+      5743,
+      773,
+      1121
+     ],
+     "d_macro": 0.126,
+     "d_macro_ci": [
+      -0.336,
+      0.56
+     ],
+     "d_micro": -0.087,
+     "d_micro_ci": [
+      -0.333,
+      0.142
+     ],
+     "by_domain": {
+      "cv_fr": 18.276,
+      "fleurs": 22.684,
+      "mls": 17.827,
+      "vibravox_clean": 13.339,
+      "vibravox_noisy": 12.121,
+      "voxpopuli": 14.195
+     },
+     "oracle_macro": 11.83,
+     "oracle_micro": 13.546,
+     "candidates": 16.165
+    },
+    "lm0.4_word-0.5|ge25|K16|fixed": {
+     "macro_wer": 15.083,
+     "micro_wer": 16.268,
+     "cer": 6.729,
+     "errors": 7303,
+     "sub_del_ins": [
+      5513,
+      898,
+      892
+     ],
+     "d_macro": -1.198,
+     "d_macro_ci": [
+      -1.68,
+      -0.729
+     ],
+     "d_micro": -0.831,
+     "d_micro_ci": [
+      -1.026,
+      -0.639
+     ],
+     "by_domain": {
+      "cv_fr": 16.606,
+      "fleurs": 21.36,
+      "mls": 17.457,
+      "vibravox_clean": 11.493,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.735
+     },
+     "oracle_macro": 11.83,
+     "oracle_micro": 13.546,
+     "candidates": 16.165
+    },
+    "lm0.4_word-0.5|ge25|K16|cv6": {
+     "macro_wer": 15.053,
+     "micro_wer": 16.219,
+     "cer": 6.733,
+     "errors": 7281,
+     "sub_del_ins": [
+      5493,
+      910,
+      878
+     ],
+     "d_macro": -1.228,
+     "d_macro_ci": [
+      -1.68,
+      -0.786
+     ],
+     "d_micro": -0.88,
+     "d_micro_ci": [
+      -1.089,
+      -0.676
+     ],
+     "by_domain": {
+      "cv_fr": 16.527,
+      "fleurs": 21.54,
+      "mls": 17.407,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.28,
+      "voxpopuli": 13.654
+     },
+     "oracle_macro": 11.83,
+     "oracle_micro": 13.546,
+     "candidates": 16.165,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.5,
+       -0.3,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       -0.2,
+       -0.6,
+       -2,
+       4.0
+      ],
+      [
+       0.2,
+       0.4,
+       0,
+       -0.2,
+       -0.15,
+       -1,
+       2.5
+      ],
+      [
+       0.3,
+       0.4,
+       0.15,
+       -0.2,
+       -0.3,
+       0.5,
+       4.0
+      ],
+      [
+       0.2,
+       0.4,
+       0.5,
+       -0.2,
+       -0.15,
+       -0.5,
+       4.0
+      ],
+      [
+       0.3,
+       0.3,
+       0,
+       -0.2,
+       -0.6,
+       -1,
+       4.0
+      ]
+     ]
+    },
+    "lm0.4_word-0.5|ge25|K32|none": {
+     "macro_wer": 16.407,
+     "micro_wer": 17.012,
+     "cer": 6.926,
+     "errors": 7637,
+     "sub_del_ins": [
+      5743,
+      773,
+      1121
+     ],
+     "d_macro": 0.126,
+     "d_macro_ci": [
+      -0.336,
+      0.56
+     ],
+     "d_micro": -0.087,
+     "d_micro_ci": [
+      -0.333,
+      0.142
+     ],
+     "by_domain": {
+      "cv_fr": 18.276,
+      "fleurs": 22.684,
+      "mls": 17.827,
+      "vibravox_clean": 13.339,
+      "vibravox_noisy": 12.121,
+      "voxpopuli": 14.195
+     },
+     "oracle_macro": 11.582,
+     "oracle_micro": 13.303,
+     "candidates": 29.841
+    },
+    "lm0.4_word-0.5|ge25|K32|fixed": {
+     "macro_wer": 15.064,
+     "micro_wer": 16.271,
+     "cer": 6.734,
+     "errors": 7304,
+     "sub_del_ins": [
+      5513,
+      905,
+      886
+     ],
+     "d_macro": -1.217,
+     "d_macro_ci": [
+      -1.705,
+      -0.751
+     ],
+     "d_micro": -0.829,
+     "d_micro_ci": [
+      -1.022,
+      -0.638
+     ],
+     "by_domain": {
+      "cv_fr": 16.595,
+      "fleurs": 21.239,
+      "mls": 17.481,
+      "vibravox_clean": 11.493,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.726
+     },
+     "oracle_macro": 11.582,
+     "oracle_micro": 13.303,
+     "candidates": 29.841
+    },
+    "lm0.4_word-0.5|ge25|K32|cv6": {
+     "macro_wer": 15.018,
+     "micro_wer": 16.226,
+     "cer": 6.719,
+     "errors": 7284,
+     "sub_del_ins": [
+      5502,
+      930,
+      852
+     ],
+     "d_macro": -1.263,
+     "d_macro_ci": [
+      -1.739,
+      -0.816
+     ],
+     "d_micro": -0.873,
+     "d_micro_ci": [
+      -1.072,
+      -0.674
+     ],
+     "by_domain": {
+      "cv_fr": 16.527,
+      "fleurs": 21.059,
+      "mls": 17.448,
+      "vibravox_clean": 11.745,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 13.672
+     },
+     "oracle_macro": 11.582,
+     "oracle_micro": 13.303,
+     "candidates": 29.841,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.3,
+       -0.1,
+       -0.6,
+       -2,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.3,
+       -0.1,
+       -0.6,
+       -2,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0.15,
+       -0.2,
+       -0.6,
+       -2,
+       2.5
+      ],
+      [
+       0.3,
+       0.4,
+       0.15,
+       -0.1,
+       -0.6,
+       0,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0.3,
+       -0.2,
+       -0.6,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.3,
+       -0.1,
+       -0.6,
+       -2,
+       4.0
+      ]
+     ]
+    },
+    "lm0.4_word0.0|ge25|K16|none": {
+     "macro_wer": 16.897,
+     "micro_wer": 17.538,
+     "cer": 7.007,
+     "errors": 7873,
+     "sub_del_ins": [
+      5837,
+      687,
+      1349
+     ],
+     "d_macro": 0.616,
+     "d_macro_ci": [
+      0.148,
+      1.069
+     ],
+     "d_micro": 0.439,
+     "d_micro_ci": [
+      0.207,
+      0.662
+     ],
+     "by_domain": {
+      "cv_fr": 18.946,
+      "fleurs": 23.887,
+      "mls": 18.322,
+      "vibravox_clean": 13.674,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 14.62
+     },
+     "oracle_macro": 12.191,
+     "oracle_micro": 13.945,
+     "candidates": 16.165
+    },
+    "lm0.4_word0.0|ge25|K16|fixed": {
+     "macro_wer": 15.359,
+     "micro_wer": 16.594,
+     "cer": 6.755,
+     "errors": 7449,
+     "sub_del_ins": [
+      5596,
+      788,
+      1065
+     ],
+     "d_macro": -0.922,
+     "d_macro_ci": [
+      -1.37,
+      -0.497
+     ],
+     "d_micro": -0.506,
+     "d_micro_ci": [
+      -0.684,
+      -0.325
+     ],
+     "by_domain": {
+      "cv_fr": 16.776,
+      "fleurs": 21.961,
+      "mls": 17.883,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 13.961
+     },
+     "oracle_macro": 12.191,
+     "oracle_micro": 13.945,
+     "candidates": 16.165
+    },
+    "lm0.4_word0.0|ge25|K16|cv6": {
+     "macro_wer": 15.346,
+     "micro_wer": 16.562,
+     "cer": 6.755,
+     "errors": 7435,
+     "sub_del_ins": [
+      5582,
+      796,
+      1057
+     ],
+     "d_macro": -0.935,
+     "d_macro_ci": [
+      -1.339,
+      -0.532
+     ],
+     "d_micro": -0.537,
+     "d_micro_ci": [
+      -0.719,
+      -0.352
+     ],
+     "by_domain": {
+      "cv_fr": 16.742,
+      "fleurs": 21.781,
+      "mls": 17.851,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.943
+     },
+     "oracle_macro": 12.191,
+     "oracle_micro": 13.945,
+     "candidates": 16.165,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.3,
+       -0.1,
+       -0.6,
+       -1,
+       4.0
+      ],
+      [
+       0.2,
+       0.5,
+       0,
+       -0.2,
+       -0.3,
+       -1,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0.15,
+       -0.3,
+       -0.3,
+       0,
+       2.5
+      ],
+      [
+       0.3,
+       0.4,
+       0.15,
+       -0.2,
+       -0.6,
+       -0.5,
+       2.5
+      ],
+      [
+       0.1,
+       0.6,
+       0.3,
+       0.0,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0.3,
+       -0.2,
+       -0.6,
+       -0.5,
+       4.0
+      ]
+     ]
+    },
+    "lm0.4_word0.0|ge25|K32|none": {
+     "macro_wer": 16.897,
+     "micro_wer": 17.538,
+     "cer": 7.007,
+     "errors": 7873,
+     "sub_del_ins": [
+      5837,
+      687,
+      1349
+     ],
+     "d_macro": 0.616,
+     "d_macro_ci": [
+      0.148,
+      1.069
+     ],
+     "d_micro": 0.439,
+     "d_micro_ci": [
+      0.207,
+      0.662
+     ],
+     "by_domain": {
+      "cv_fr": 18.946,
+      "fleurs": 23.887,
+      "mls": 18.322,
+      "vibravox_clean": 13.674,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 14.62
+     },
+     "oracle_macro": 11.975,
+     "oracle_micro": 13.735,
+     "candidates": 30.033
+    },
+    "lm0.4_word0.0|ge25|K32|fixed": {
+     "macro_wer": 15.333,
+     "micro_wer": 16.607,
+     "cer": 6.766,
+     "errors": 7455,
+     "sub_del_ins": [
+      5602,
+      793,
+      1060
+     ],
+     "d_macro": -0.948,
+     "d_macro_ci": [
+      -1.396,
+      -0.512
+     ],
+     "d_micro": -0.492,
+     "d_micro_ci": [
+      -0.671,
+      -0.309
+     ],
+     "by_domain": {
+      "cv_fr": 16.788,
+      "fleurs": 21.841,
+      "mls": 17.92,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 13.961
+     },
+     "oracle_macro": 11.975,
+     "oracle_micro": 13.735,
+     "candidates": 30.033
+    },
+    "lm0.4_word0.0|ge25|K32|cv6": {
+     "macro_wer": 15.35,
+     "micro_wer": 16.576,
+     "cer": 6.749,
+     "errors": 7441,
+     "sub_del_ins": [
+      5590,
+      804,
+      1047
+     ],
+     "d_macro": -0.931,
+     "d_macro_ci": [
+      -1.358,
+      -0.525
+     ],
+     "d_micro": -0.523,
+     "d_micro_ci": [
+      -0.709,
+      -0.334
+     ],
+     "by_domain": {
+      "cv_fr": 16.799,
+      "fleurs": 21.841,
+      "mls": 17.837,
+      "vibravox_clean": 11.997,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 13.97
+     },
+     "oracle_macro": 11.975,
+     "oracle_micro": 13.735,
+     "candidates": 30.033,
+     "weights": [
+      [
+       0,
+       0.6,
+       0.5,
+       0.0,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.3,
+       0.2,
+       0,
+       -0.3,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.3,
+       0.3,
+       0,
+       -0.3,
+       -0.6,
+       0,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0.15,
+       0.0,
+       -0.6,
+       -1,
+       2.5
+      ],
+      [
+       0.0,
+       0.4,
+       0.15,
+       -0.1,
+       -0.3,
+       -1,
+       2.5
+      ],
+      [
+       0.0,
+       0.4,
+       0.15,
+       -0.1,
+       -0.3,
+       -1,
+       2.5
+      ]
+     ]
+    },
+    "lm0.4_word0.5|ge25|K16|none": {
+     "macro_wer": 17.446,
+     "micro_wer": 18.222,
+     "cer": 7.121,
+     "errors": 8180,
+     "sub_del_ins": [
+      5951,
+      586,
+      1643
+     ],
+     "d_macro": 1.165,
+     "d_macro_ci": [
+      0.664,
+      1.644
+     ],
+     "d_micro": 1.123,
+     "d_micro_ci": [
+      0.911,
+      1.33
+     ],
+     "by_domain": {
+      "cv_fr": 19.718,
+      "fleurs": 24.428,
+      "mls": 19.085,
+      "vibravox_clean": 14.178,
+      "vibravox_noisy": 12.121,
+      "voxpopuli": 15.143
+     },
+     "oracle_macro": 12.934,
+     "oracle_micro": 14.58,
+     "candidates": 16.158
+    },
+    "lm0.4_word0.5|ge25|K16|fixed": {
+     "macro_wer": 15.978,
+     "micro_wer": 17.144,
+     "cer": 6.866,
+     "errors": 7696,
+     "sub_del_ins": [
+      5710,
+      668,
+      1318
+     ],
+     "d_macro": -0.303,
+     "d_macro_ci": [
+      -0.717,
+      0.104
+     ],
+     "d_micro": 0.045,
+     "d_micro_ci": [
+      -0.171,
+      0.257
+     ],
+     "by_domain": {
+      "cv_fr": 17.344,
+      "fleurs": 22.864,
+      "mls": 18.466,
+      "vibravox_clean": 11.997,
+      "vibravox_noisy": 10.795,
+      "voxpopuli": 14.403
+     },
+     "oracle_macro": 12.934,
+     "oracle_micro": 14.58,
+     "candidates": 16.158
+    },
+    "lm0.4_word0.5|ge25|K16|cv6": {
+     "macro_wer": 16.045,
+     "micro_wer": 17.137,
+     "cer": 6.858,
+     "errors": 7693,
+     "sub_del_ins": [
+      5711,
+      690,
+      1292
+     ],
+     "d_macro": -0.236,
+     "d_macro_ci": [
+      -0.711,
+      0.248
+     ],
+     "d_micro": 0.038,
+     "d_micro_ci": [
+      -0.154,
+      0.23
+     ],
+     "by_domain": {
+      "cv_fr": 17.322,
+      "fleurs": 22.924,
+      "mls": 18.415,
+      "vibravox_clean": 12.164,
+      "vibravox_noisy": 10.985,
+      "voxpopuli": 14.457
+     },
+     "oracle_macro": 12.934,
+     "oracle_micro": 14.58,
+     "candidates": 16.158,
+     "weights": [
+      [
+       0.5,
+       0.5,
+       0,
+       -0.1,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       -0.1,
+       -0.3,
+       -1,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0,
+       -0.1,
+       -0.6,
+       -0.5,
+       2.5
+      ],
+      [
+       0.2,
+       0.6,
+       0.5,
+       -0.1,
+       -0.6,
+       0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0,
+       -0.1,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0,
+       -0.1,
+       -0.6,
+       -0.5,
+       2.5
+      ]
+     ]
+    },
+    "lm0.4_word0.5|ge25|K32|none": {
+     "macro_wer": 17.446,
+     "micro_wer": 18.222,
+     "cer": 7.121,
+     "errors": 8180,
+     "sub_del_ins": [
+      5951,
+      586,
+      1643
+     ],
+     "d_macro": 1.165,
+     "d_macro_ci": [
+      0.664,
+      1.644
+     ],
+     "d_micro": 1.123,
+     "d_micro_ci": [
+      0.911,
+      1.33
+     ],
+     "by_domain": {
+      "cv_fr": 19.718,
+      "fleurs": 24.428,
+      "mls": 19.085,
+      "vibravox_clean": 14.178,
+      "vibravox_noisy": 12.121,
+      "voxpopuli": 15.143
+     },
+     "oracle_macro": 12.683,
+     "oracle_micro": 14.353,
+     "candidates": 30.217
+    },
+    "lm0.4_word0.5|ge25|K32|fixed": {
+     "macro_wer": 15.964,
+     "micro_wer": 17.113,
+     "cer": 6.853,
+     "errors": 7682,
+     "sub_del_ins": [
+      5703,
+      669,
+      1310
+     ],
+     "d_macro": -0.317,
+     "d_macro_ci": [
+      -0.735,
+      0.091
+     ],
+     "d_micro": 0.013,
+     "d_micro_ci": [
+      -0.211,
+      0.235
+     ],
+     "by_domain": {
+      "cv_fr": 17.288,
+      "fleurs": 22.864,
+      "mls": 18.41,
+      "vibravox_clean": 11.997,
+      "vibravox_noisy": 10.795,
+      "voxpopuli": 14.43
+     },
+     "oracle_macro": 12.683,
+     "oracle_micro": 14.353,
+     "candidates": 30.217
+    },
+    "lm0.4_word0.5|ge25|K32|cv6": {
+     "macro_wer": 15.939,
+     "micro_wer": 17.117,
+     "cer": 6.85,
+     "errors": 7684,
+     "sub_del_ins": [
+      5700,
+      697,
+      1287
+     ],
+     "d_macro": -0.342,
+     "d_macro_ci": [
+      -0.804,
+      0.094
+     ],
+     "d_micro": 0.018,
+     "d_micro_ci": [
+      -0.181,
+      0.215
+     ],
+     "by_domain": {
+      "cv_fr": 17.288,
+      "fleurs": 22.804,
+      "mls": 18.387,
+      "vibravox_clean": 12.248,
+      "vibravox_noisy": 10.417,
+      "voxpopuli": 14.493
+     },
+     "oracle_macro": 12.683,
+     "oracle_micro": 14.353,
+     "candidates": 30.217,
+     "weights": [
+      [
+       0.5,
+       0.6,
+       0.3,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.3,
+       -0.5,
+       2.5
+      ],
+      [
+       0.2,
+       0.5,
+       0,
+       -0.2,
+       -0.6,
+       -1,
+       2.5
+      ],
+      [
+       0.2,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -0.5,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -2,
+       4.0
+      ],
+      [
+       0.2,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -2,
+       2.5
+      ]
+     ]
+    },
+    "lm0.5_word-0.5|ge25|K16|none": {
+     "macro_wer": 16.173,
+     "micro_wer": 16.979,
+     "cer": 6.905,
+     "errors": 7622,
+     "sub_del_ins": [
+      5683,
+      757,
+      1182
+     ],
+     "d_macro": -0.108,
+     "d_macro_ci": [
+      -0.648,
+      0.388
+     ],
+     "d_micro": -0.12,
+     "d_micro_ci": [
+      -0.391,
+      0.129
+     ],
+     "by_domain": {
+      "cv_fr": 18.139,
+      "fleurs": 22.202,
+      "mls": 17.911,
+      "vibravox_clean": 13.507,
+      "vibravox_noisy": 11.174,
+      "voxpopuli": 14.105
+     },
+     "oracle_macro": 11.722,
+     "oracle_micro": 13.486,
+     "candidates": 16.129
+    },
+    "lm0.5_word-0.5|ge25|K16|fixed": {
+     "macro_wer": 15.081,
+     "micro_wer": 16.228,
+     "cer": 6.737,
+     "errors": 7285,
+     "sub_del_ins": [
+      5478,
+      878,
+      929
+     ],
+     "d_macro": -1.2,
+     "d_macro_ci": [
+      -1.665,
+      -0.75
+     ],
+     "d_micro": -0.871,
+     "d_micro_ci": [
+      -1.119,
+      -0.632
+     ],
+     "by_domain": {
+      "cv_fr": 16.583,
+      "fleurs": 21.119,
+      "mls": 17.397,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.708
+     },
+     "oracle_macro": 11.722,
+     "oracle_micro": 13.486,
+     "candidates": 16.129
+    },
+    "lm0.5_word-0.5|ge25|K16|cv6": {
+     "macro_wer": 14.961,
+     "micro_wer": 16.201,
+     "cer": 6.725,
+     "errors": 7273,
+     "sub_del_ins": [
+      5460,
+      895,
+      918
+     ],
+     "d_macro": -1.32,
+     "d_macro_ci": [
+      -1.756,
+      -0.899
+     ],
+     "d_micro": -0.898,
+     "d_micro_ci": [
+      -1.126,
+      -0.682
+     ],
+     "by_domain": {
+      "cv_fr": 16.527,
+      "fleurs": 21.119,
+      "mls": 17.365,
+      "vibravox_clean": 11.326,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 13.771
+     },
+     "oracle_macro": 11.722,
+     "oracle_micro": 13.486,
+     "candidates": 16.129,
+     "weights": [
+      [
+       0.1,
+       0.4,
+       0.15,
+       -0.2,
+       -0.6,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.3,
+       0,
+       -0.2,
+       -0.15,
+       1,
+       2.5
+      ],
+      [
+       0.1,
+       0.4,
+       0.15,
+       -0.2,
+       -0.6,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -2,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.15,
+       -1,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -2,
+       2.5
+      ]
+     ]
+    },
+    "lm0.5_word-0.5|ge25|K32|none": {
+     "macro_wer": 16.173,
+     "micro_wer": 16.979,
+     "cer": 6.905,
+     "errors": 7622,
+     "sub_del_ins": [
+      5683,
+      757,
+      1182
+     ],
+     "d_macro": -0.108,
+     "d_macro_ci": [
+      -0.648,
+      0.388
+     ],
+     "d_micro": -0.12,
+     "d_micro_ci": [
+      -0.391,
+      0.129
+     ],
+     "by_domain": {
+      "cv_fr": 18.139,
+      "fleurs": 22.202,
+      "mls": 17.911,
+      "vibravox_clean": 13.507,
+      "vibravox_noisy": 11.174,
+      "voxpopuli": 14.105
+     },
+     "oracle_macro": 11.491,
+     "oracle_micro": 13.254,
+     "candidates": 29.659
+    },
+    "lm0.5_word-0.5|ge25|K32|fixed": {
+     "macro_wer": 15.093,
+     "micro_wer": 16.235,
+     "cer": 6.74,
+     "errors": 7288,
+     "sub_del_ins": [
+      5479,
+      887,
+      922
+     ],
+     "d_macro": -1.188,
+     "d_macro_ci": [
+      -1.656,
+      -0.742
+     ],
+     "d_micro": -0.864,
+     "d_micro_ci": [
+      -1.114,
+      -0.623
+     ],
+     "by_domain": {
+      "cv_fr": 16.572,
+      "fleurs": 21.119,
+      "mls": 17.425,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.681
+     },
+     "oracle_macro": 11.491,
+     "oracle_micro": 13.254,
+     "candidates": 29.659
+    },
+    "lm0.5_word-0.5|ge25|K32|cv6": {
+     "macro_wer": 15.151,
+     "micro_wer": 16.208,
+     "cer": 6.712,
+     "errors": 7276,
+     "sub_del_ins": [
+      5464,
+      907,
+      905
+     ],
+     "d_macro": -1.13,
+     "d_macro_ci": [
+      -1.611,
+      -0.679
+     ],
+     "d_micro": -0.891,
+     "d_micro_ci": [
+      -1.122,
+      -0.662
+     ],
+     "by_domain": {
+      "cv_fr": 16.481,
+      "fleurs": 21.239,
+      "mls": 17.351,
+      "vibravox_clean": 12.248,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.735
+     },
+     "oracle_macro": 11.491,
+     "oracle_micro": 13.254,
+     "candidates": 29.659,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.3,
+       -0.1,
+       -0.6,
+       -1,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.3,
+       -0.1,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.2,
+       0.15,
+       -0.2,
+       -0.6,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       0.5,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.15,
+       -1,
+       2.5
+      ],
+      [
+       0.2,
+       0.4,
+       0.15,
+       -0.1,
+       -0.6,
+       -0.5,
+       2.5
+      ]
+     ]
+    },
+    "lm0.5_word0.0|ge25|K16|none": {
+     "macro_wer": 16.677,
+     "micro_wer": 17.442,
+     "cer": 6.973,
+     "errors": 7830,
+     "sub_del_ins": [
+      5768,
+      666,
+      1396
+     ],
+     "d_macro": 0.397,
+     "d_macro_ci": [
+      -0.075,
+      0.853
+     ],
+     "d_micro": 0.343,
+     "d_micro_ci": [
+      0.095,
+      0.572
+     ],
+     "by_domain": {
+      "cv_fr": 18.73,
+      "fleurs": 23.225,
+      "mls": 18.359,
+      "vibravox_clean": 13.758,
+      "vibravox_noisy": 11.553,
+      "voxpopuli": 14.439
+     },
+     "oracle_macro": 12.237,
+     "oracle_micro": 13.938,
+     "candidates": 16.132
+    },
+    "lm0.5_word0.0|ge25|K16|fixed": {
+     "macro_wer": 15.368,
+     "micro_wer": 16.591,
+     "cer": 6.783,
+     "errors": 7448,
+     "sub_del_ins": [
+      5560,
+      743,
+      1145
+     ],
+     "d_macro": -0.913,
+     "d_macro_ci": [
+      -1.387,
+      -0.443
+     ],
+     "d_micro": -0.508,
+     "d_micro_ci": [
+      -0.715,
+      -0.301
+     ],
+     "by_domain": {
+      "cv_fr": 16.799,
+      "fleurs": 22.323,
+      "mls": 17.874,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 13.916
+     },
+     "oracle_macro": 12.237,
+     "oracle_micro": 13.938,
+     "candidates": 16.132
+    },
+    "lm0.5_word0.0|ge25|K16|cv6": {
+     "macro_wer": 15.382,
+     "micro_wer": 16.573,
+     "cer": 6.778,
+     "errors": 7440,
+     "sub_del_ins": [
+      5566,
+      782,
+      1092
+     ],
+     "d_macro": -0.899,
+     "d_macro_ci": [
+      -1.299,
+      -0.488
+     ],
+     "d_micro": -0.526,
+     "d_micro_ci": [
+      -0.723,
+      -0.331
+     ],
+     "by_domain": {
+      "cv_fr": 16.822,
+      "fleurs": 22.262,
+      "mls": 17.786,
+      "vibravox_clean": 12.164,
+      "vibravox_noisy": 9.28,
+      "voxpopuli": 13.979
+     },
+     "oracle_macro": 12.237,
+     "oracle_micro": 13.938,
+     "candidates": 16.132,
+     "weights": [
+      [
+       0.3,
+       0.6,
+       0.3,
+       0.0,
+       -0.6,
+       -1,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       0.15,
+       0.0,
+       -0.3,
+       -0.5,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -0.5,
+       2.5
+      ],
+      [
+       0.3,
+       0.6,
+       0.5,
+       0.1,
+       -0.6,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.6,
+       0.3,
+       0.0,
+       -0.6,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ]
+     ]
+    },
+    "lm0.5_word0.0|ge25|K32|none": {
+     "macro_wer": 16.677,
+     "micro_wer": 17.442,
+     "cer": 6.973,
+     "errors": 7830,
+     "sub_del_ins": [
+      5768,
+      666,
+      1396
+     ],
+     "d_macro": 0.397,
+     "d_macro_ci": [
+      -0.075,
+      0.853
+     ],
+     "d_micro": 0.343,
+     "d_micro_ci": [
+      0.095,
+      0.572
+     ],
+     "by_domain": {
+      "cv_fr": 18.73,
+      "fleurs": 23.225,
+      "mls": 18.359,
+      "vibravox_clean": 13.758,
+      "vibravox_noisy": 11.553,
+      "voxpopuli": 14.439
+     },
+     "oracle_macro": 11.972,
+     "oracle_micro": 13.731,
+     "candidates": 29.862
+    },
+    "lm0.5_word0.0|ge25|K32|fixed": {
+     "macro_wer": 15.398,
+     "micro_wer": 16.596,
+     "cer": 6.791,
+     "errors": 7450,
+     "sub_del_ins": [
+      5559,
+      752,
+      1139
+     ],
+     "d_macro": -0.883,
+     "d_macro_ci": [
+      -1.382,
+      -0.404
+     ],
+     "d_micro": -0.503,
+     "d_micro_ci": [
+      -0.709,
+      -0.299
+     ],
+     "by_domain": {
+      "cv_fr": 16.833,
+      "fleurs": 22.082,
+      "mls": 17.874,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.925
+     },
+     "oracle_macro": 11.972,
+     "oracle_micro": 13.731,
+     "candidates": 29.862
+    },
+    "lm0.5_word0.0|ge25|K32|cv6": {
+     "macro_wer": 15.338,
+     "micro_wer": 16.536,
+     "cer": 6.775,
+     "errors": 7423,
+     "sub_del_ins": [
+      5558,
+      783,
+      1082
+     ],
+     "d_macro": -0.943,
+     "d_macro_ci": [
+      -1.343,
+      -0.541
+     ],
+     "d_micro": -0.564,
+     "d_micro_ci": [
+      -0.758,
+      -0.363
+     ],
+     "by_domain": {
+      "cv_fr": 16.754,
+      "fleurs": 21.901,
+      "mls": 17.79,
+      "vibravox_clean": 11.997,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 13.925
+     },
+     "oracle_macro": 11.972,
+     "oracle_micro": 13.731,
+     "candidates": 29.862,
+     "weights": [
+      [
+       0.5,
+       0.5,
+       0.5,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       0.15,
+       0.0,
+       -0.6,
+       -1,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -0.5,
+       2.5
+      ],
+      [
+       0.3,
+       0.6,
+       0.5,
+       0.1,
+       -0.6,
+       -1,
+       2.5
+      ],
+      [
+       0.3,
+       0.6,
+       0.3,
+       0.0,
+       -0.6,
+       -1,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       0.15,
+       0.0,
+       -0.6,
+       -1,
+       2.5
+      ]
+     ]
+    },
+    "lm0.5_word0.5|ge25|K16|none": {
+     "macro_wer": 17.245,
+     "micro_wer": 18.18,
+     "cer": 7.126,
+     "errors": 8161,
+     "sub_del_ins": [
+      5874,
+      571,
+      1716
+     ],
+     "d_macro": 0.964,
+     "d_macro_ci": [
+      0.458,
+      1.438
+     ],
+     "d_micro": 1.08,
+     "d_micro_ci": [
+      0.812,
+      1.338
+     ],
+     "by_domain": {
+      "cv_fr": 19.741,
+      "fleurs": 23.586,
+      "mls": 19.076,
+      "vibravox_clean": 14.01,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 15.125
+     },
+     "oracle_macro": 12.778,
+     "oracle_micro": 14.549,
+     "candidates": 16.128
+    },
+    "lm0.5_word0.5|ge25|K16|fixed": {
+     "macro_wer": 15.798,
+     "micro_wer": 17.175,
+     "cer": 6.889,
+     "errors": 7710,
+     "sub_del_ins": [
+      5653,
+      644,
+      1413
+     ],
+     "d_macro": -0.483,
+     "d_macro_ci": [
+      -0.886,
+      -0.095
+     ],
+     "d_micro": 0.076,
+     "d_micro_ci": [
+      -0.163,
+      0.312
+     ],
+     "by_domain": {
+      "cv_fr": 17.356,
+      "fleurs": 22.443,
+      "mls": 18.512,
+      "vibravox_clean": 11.493,
+      "vibravox_noisy": 10.417,
+      "voxpopuli": 14.565
+     },
+     "oracle_macro": 12.778,
+     "oracle_micro": 14.549,
+     "candidates": 16.128
+    },
+    "lm0.5_word0.5|ge25|K16|cv6": {
+     "macro_wer": 15.856,
+     "micro_wer": 17.088,
+     "cer": 6.852,
+     "errors": 7671,
+     "sub_del_ins": [
+      5660,
+      658,
+      1353
+     ],
+     "d_macro": -0.425,
+     "d_macro_ci": [
+      -0.849,
+      -0.006
+     ],
+     "d_micro": -0.011,
+     "d_micro_ci": [
+      -0.265,
+      0.243
+     ],
+     "by_domain": {
+      "cv_fr": 17.288,
+      "fleurs": 22.503,
+      "mls": 18.41,
+      "vibravox_clean": 12.332,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 14.376
+     },
+     "oracle_macro": 12.778,
+     "oracle_micro": 14.549,
+     "candidates": 16.128,
+     "weights": [
+      [
+       0.5,
+       0.6,
+       0.3,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.2,
+       0.5,
+       0,
+       0.0,
+       -0.6,
+       -2,
+       2.5
+      ],
+      [
+       0.5,
+       0.6,
+       0.3,
+       0.0,
+       -0.6,
+       -0.5,
+       2.5
+      ],
+      [
+       0.0,
+       0.4,
+       0.3,
+       0.0,
+       -0.6,
+       1,
+       2.5
+      ],
+      [
+       0.0,
+       0.4,
+       0.3,
+       0.0,
+       -0.6,
+       -0.5,
+       2.5
+      ],
+      [
+       0.5,
+       0.6,
+       0.3,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ]
+     ]
+    },
+    "lm0.5_word0.5|ge25|K32|none": {
+     "macro_wer": 17.245,
+     "micro_wer": 18.18,
+     "cer": 7.126,
+     "errors": 8161,
+     "sub_del_ins": [
+      5874,
+      571,
+      1716
+     ],
+     "d_macro": 0.964,
+     "d_macro_ci": [
+      0.458,
+      1.438
+     ],
+     "d_micro": 1.08,
+     "d_micro_ci": [
+      0.812,
+      1.338
+     ],
+     "by_domain": {
+      "cv_fr": 19.741,
+      "fleurs": 23.586,
+      "mls": 19.076,
+      "vibravox_clean": 14.01,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 15.125
+     },
+     "oracle_macro": 12.51,
+     "oracle_micro": 14.308,
+     "candidates": 30.057
+    },
+    "lm0.5_word0.5|ge25|K32|fixed": {
+     "macro_wer": 15.777,
+     "micro_wer": 17.137,
+     "cer": 6.879,
+     "errors": 7693,
+     "sub_del_ins": [
+      5648,
+      648,
+      1397
+     ],
+     "d_macro": -0.504,
+     "d_macro_ci": [
+      -0.91,
+      -0.11
+     ],
+     "d_micro": 0.038,
+     "d_micro_ci": [
+      -0.198,
+      0.273
+     ],
+     "by_domain": {
+      "cv_fr": 17.344,
+      "fleurs": 22.323,
+      "mls": 18.447,
+      "vibravox_clean": 11.577,
+      "vibravox_noisy": 10.417,
+      "voxpopuli": 14.556
+     },
+     "oracle_macro": 12.51,
+     "oracle_micro": 14.308,
+     "candidates": 30.057
+    },
+    "lm0.5_word0.5|ge25|K32|cv6": {
+     "macro_wer": 15.708,
+     "micro_wer": 17.052,
+     "cer": 6.838,
+     "errors": 7655,
+     "sub_del_ins": [
+      5647,
+      662,
+      1346
+     ],
+     "d_macro": -0.573,
+     "d_macro_ci": [
+      -0.966,
+      -0.169
+     ],
+     "d_micro": -0.047,
+     "d_micro_ci": [
+      -0.287,
+      0.192
+     ],
+     "by_domain": {
+      "cv_fr": 17.254,
+      "fleurs": 22.323,
+      "mls": 18.327,
+      "vibravox_clean": 11.997,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 14.502
+     },
+     "oracle_macro": 12.51,
+     "oracle_micro": 14.308,
+     "candidates": 30.057,
+     "weights": [
+      [
+       0.5,
+       0.6,
+       0.3,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.2,
+       0.5,
+       0,
+       0.0,
+       -0.6,
+       -2,
+       2.5
+      ],
+      [
+       0.5,
+       0.6,
+       0.3,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.6,
+       0.3,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ]
+     ]
+    },
+    "lm0.6_word-0.5|ge25|K16|none": {
+     "macro_wer": 16.156,
+     "micro_wer": 16.919,
+     "cer": 6.887,
+     "errors": 7595,
+     "sub_del_ins": [
+      5664,
+      724,
+      1207
+     ],
+     "d_macro": -0.125,
+     "d_macro_ci": [
+      -0.709,
+      0.417
+     ],
+     "d_micro": -0.18,
+     "d_micro_ci": [
+      -0.459,
+      0.085
+     ],
+     "by_domain": {
+      "cv_fr": 18.083,
+      "fleurs": 22.022,
+      "mls": 17.855,
+      "vibravox_clean": 13.591,
+      "vibravox_noisy": 11.364,
+      "voxpopuli": 14.024
+     },
+     "oracle_macro": 11.84,
+     "oracle_micro": 13.555,
+     "candidates": 16.1
+    },
+    "lm0.6_word-0.5|ge25|K16|fixed": {
+     "macro_wer": 15.092,
+     "micro_wer": 16.255,
+     "cer": 6.766,
+     "errors": 7297,
+     "sub_del_ins": [
+      5445,
+      853,
+      999
+     ],
+     "d_macro": -1.189,
+     "d_macro_ci": [
+      -1.612,
+      -0.794
+     ],
+     "d_micro": -0.844,
+     "d_micro_ci": [
+      -1.077,
+      -0.618
+     ],
+     "by_domain": {
+      "cv_fr": 16.47,
+      "fleurs": 21.36,
+      "mls": 17.476,
+      "vibravox_clean": 11.661,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.735
+     },
+     "oracle_macro": 11.84,
+     "oracle_micro": 13.555,
+     "candidates": 16.1
+    },
+    "lm0.6_word-0.5|ge25|K16|cv6": {
+     "macro_wer": 15.215,
+     "micro_wer": 16.268,
+     "cer": 6.754,
+     "errors": 7303,
+     "sub_del_ins": [
+      5459,
+      872,
+      972
+     ],
+     "d_macro": -1.066,
+     "d_macro_ci": [
+      -1.541,
+      -0.605
+     ],
+     "d_micro": -0.831,
+     "d_micro_ci": [
+      -1.075,
+      -0.596
+     ],
+     "by_domain": {
+      "cv_fr": 16.368,
+      "fleurs": 21.48,
+      "mls": 17.457,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.844
+     },
+     "oracle_macro": 11.84,
+     "oracle_micro": 13.555,
+     "candidates": 16.1,
+     "weights": [
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       -1,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       -1,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0,
+       0.2,
+       -0.6,
+       0.5,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       -1,
+       4.0
+      ]
+     ]
+    },
+    "lm0.6_word-0.5|ge25|K32|none": {
+     "macro_wer": 16.156,
+     "micro_wer": 16.919,
+     "cer": 6.887,
+     "errors": 7595,
+     "sub_del_ins": [
+      5664,
+      724,
+      1207
+     ],
+     "d_macro": -0.125,
+     "d_macro_ci": [
+      -0.709,
+      0.417
+     ],
+     "d_micro": -0.18,
+     "d_micro_ci": [
+      -0.459,
+      0.085
+     ],
+     "by_domain": {
+      "cv_fr": 18.083,
+      "fleurs": 22.022,
+      "mls": 17.855,
+      "vibravox_clean": 13.591,
+      "vibravox_noisy": 11.364,
+      "voxpopuli": 14.024
+     },
+     "oracle_macro": 11.557,
+     "oracle_micro": 13.323,
+     "candidates": 29.502
+    },
+    "lm0.6_word-0.5|ge25|K32|fixed": {
+     "macro_wer": 15.135,
+     "micro_wer": 16.244,
+     "cer": 6.763,
+     "errors": 7292,
+     "sub_del_ins": [
+      5439,
+      861,
+      992
+     ],
+     "d_macro": -1.146,
+     "d_macro_ci": [
+      -1.59,
+      -0.74
+     ],
+     "d_micro": -0.855,
+     "d_micro_ci": [
+      -1.1,
+      -0.621
+     ],
+     "by_domain": {
+      "cv_fr": 16.47,
+      "fleurs": 21.179,
+      "mls": 17.453,
+      "vibravox_clean": 11.745,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.735
+     },
+     "oracle_macro": 11.557,
+     "oracle_micro": 13.323,
+     "candidates": 29.502
+    },
+    "lm0.6_word-0.5|ge25|K32|cv6": {
+     "macro_wer": 15.173,
+     "micro_wer": 16.224,
+     "cer": 6.723,
+     "errors": 7283,
+     "sub_del_ins": [
+      5445,
+      877,
+      961
+     ],
+     "d_macro": -1.108,
+     "d_macro_ci": [
+      -1.609,
+      -0.646
+     ],
+     "d_micro": -0.875,
+     "d_micro_ci": [
+      -1.118,
+      -0.645
+     ],
+     "by_domain": {
+      "cv_fr": 16.39,
+      "fleurs": 21.42,
+      "mls": 17.402,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.771
+     },
+     "oracle_macro": 11.557,
+     "oracle_micro": 13.323,
+     "candidates": 29.502,
+     "weights": [
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.3,
+       0.15,
+       0.0,
+       -0.6,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.3,
+       0,
+       0.0,
+       -0.6,
+       1,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0.15,
+       0.2,
+       -0.6,
+       -2,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       -0.5,
+       4.0
+      ]
+     ]
+    },
+    "lm0.6_word0.0|ge25|K16|none": {
+     "macro_wer": 16.662,
+     "micro_wer": 17.48,
+     "cer": 6.982,
+     "errors": 7847,
+     "sub_del_ins": [
+      5748,
+      632,
+      1467
+     ],
+     "d_macro": 0.381,
+     "d_macro_ci": [
+      -0.192,
+      0.919
+     ],
+     "d_micro": 0.381,
+     "d_micro_ci": [
+      0.11,
+      0.632
+     ],
+     "by_domain": {
+      "cv_fr": 18.81,
+      "fleurs": 23.285,
+      "mls": 18.341,
+      "vibravox_clean": 13.591,
+      "vibravox_noisy": 11.364,
+      "voxpopuli": 14.584
+     },
+     "oracle_macro": 12.198,
+     "oracle_micro": 13.996,
+     "candidates": 16.1
+    },
+    "lm0.6_word0.0|ge25|K16|fixed": {
+     "macro_wer": 15.28,
+     "micro_wer": 16.643,
+     "cer": 6.796,
+     "errors": 7471,
+     "sub_del_ins": [
+      5537,
+      704,
+      1230
+     ],
+     "d_macro": -1.001,
+     "d_macro_ci": [
+      -1.459,
+      -0.561
+     ],
+     "d_micro": -0.457,
+     "d_micro_ci": [
+      -0.677,
+      -0.237
+     ],
+     "by_domain": {
+      "cv_fr": 16.799,
+      "fleurs": 22.022,
+      "mls": 17.906,
+      "vibravox_clean": 11.326,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 14.159
+     },
+     "oracle_macro": 12.198,
+     "oracle_micro": 13.996,
+     "candidates": 16.1
+    },
+    "lm0.6_word0.0|ge25|K16|cv6": {
+     "macro_wer": 15.181,
+     "micro_wer": 16.531,
+     "cer": 6.749,
+     "errors": 7421,
+     "sub_del_ins": [
+      5523,
+      732,
+      1166
+     ],
+     "d_macro": -1.1,
+     "d_macro_ci": [
+      -1.524,
+      -0.679
+     ],
+     "d_micro": -0.568,
+     "d_micro_ci": [
+      -0.788,
+      -0.353
+     ],
+     "by_domain": {
+      "cv_fr": 16.629,
+      "fleurs": 22.082,
+      "mls": 17.772,
+      "vibravox_clean": 11.409,
+      "vibravox_noisy": 9.091,
+      "voxpopuli": 14.105
+     },
+     "oracle_macro": 12.198,
+     "oracle_micro": 13.996,
+     "candidates": 16.1,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.3,
+       -1,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.3,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.0,
+       -0.6,
+       0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.0,
+       -0.6,
+       -1,
+       4.0
+      ]
+     ]
+    },
+    "lm0.6_word0.0|ge25|K32|none": {
+     "macro_wer": 16.662,
+     "micro_wer": 17.48,
+     "cer": 6.982,
+     "errors": 7847,
+     "sub_del_ins": [
+      5748,
+      632,
+      1467
+     ],
+     "d_macro": 0.381,
+     "d_macro_ci": [
+      -0.192,
+      0.919
+     ],
+     "d_micro": 0.381,
+     "d_micro_ci": [
+      0.11,
+      0.632
+     ],
+     "by_domain": {
+      "cv_fr": 18.81,
+      "fleurs": 23.285,
+      "mls": 18.341,
+      "vibravox_clean": 13.591,
+      "vibravox_noisy": 11.364,
+      "voxpopuli": 14.584
+     },
+     "oracle_macro": 11.946,
+     "oracle_micro": 13.785,
+     "candidates": 29.672
+    },
+    "lm0.6_word0.0|ge25|K32|fixed": {
+     "macro_wer": 15.336,
+     "micro_wer": 16.631,
+     "cer": 6.797,
+     "errors": 7466,
+     "sub_del_ins": [
+      5534,
+      712,
+      1220
+     ],
+     "d_macro": -0.945,
+     "d_macro_ci": [
+      -1.419,
+      -0.494
+     ],
+     "d_micro": -0.468,
+     "d_micro_ci": [
+      -0.684,
+      -0.246
+     ],
+     "by_domain": {
+      "cv_fr": 16.776,
+      "fleurs": 22.022,
+      "mls": 17.883,
+      "vibravox_clean": 11.326,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 14.159
+     },
+     "oracle_macro": 11.946,
+     "oracle_micro": 13.785,
+     "candidates": 29.672
+    },
+    "lm0.6_word0.0|ge25|K32|cv6": {
+     "macro_wer": 15.361,
+     "micro_wer": 16.558,
+     "cer": 6.76,
+     "errors": 7433,
+     "sub_del_ins": [
+      5527,
+      738,
+      1168
+     ],
+     "d_macro": -0.92,
+     "d_macro_ci": [
+      -1.387,
+      -0.472
+     ],
+     "d_micro": -0.541,
+     "d_micro_ci": [
+      -0.752,
+      -0.324
+     ],
+     "by_domain": {
+      "cv_fr": 16.606,
+      "fleurs": 22.082,
+      "mls": 17.786,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 14.123
+     },
+     "oracle_macro": 11.946,
+     "oracle_micro": 13.785,
+     "candidates": 29.672,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.3,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.3,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.3,
+       0,
+       4.0
+      ],
+      [
+       0,
+       0.4,
+       0.15,
+       0.2,
+       -0.6,
+       0,
+       2.5
+      ],
+      [
+       0.2,
+       0.4,
+       0,
+       -0.1,
+       -0.6,
+       0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.3,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "lm0.6_word0.5|ge25|K16|none": {
+     "macro_wer": 17.387,
+     "micro_wer": 18.287,
+     "cer": 7.15,
+     "errors": 8209,
+     "sub_del_ins": [
+      5870,
+      547,
+      1792
+     ],
+     "d_macro": 1.106,
+     "d_macro_ci": [
+      0.57,
+      1.588
+     ],
+     "d_micro": 1.187,
+     "d_micro_ci": [
+      0.931,
+      1.438
+     ],
+     "by_domain": {
+      "cv_fr": 19.764,
+      "fleurs": 24.128,
+      "mls": 19.206,
+      "vibravox_clean": 14.094,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 15.197
+     },
+     "oracle_macro": 12.815,
+     "oracle_micro": 14.68,
+     "candidates": 16.105
+    },
+    "lm0.6_word0.5|ge25|K16|fixed": {
+     "macro_wer": 15.808,
+     "micro_wer": 17.271,
+     "cer": 6.928,
+     "errors": 7753,
+     "sub_del_ins": [
+      5619,
+      612,
+      1522
+     ],
+     "d_macro": -0.473,
+     "d_macro_ci": [
+      -0.93,
+      -0.04
+     ],
+     "d_micro": 0.172,
+     "d_micro_ci": [
+      -0.069,
+      0.409
+     ],
+     "by_domain": {
+      "cv_fr": 17.549,
+      "fleurs": 22.563,
+      "mls": 18.549,
+      "vibravox_clean": 11.409,
+      "vibravox_noisy": 10.038,
+      "voxpopuli": 14.737
+     },
+     "oracle_macro": 12.815,
+     "oracle_micro": 14.68,
+     "candidates": 16.105
+    },
+    "lm0.6_word0.5|ge25|K16|cv6": {
+     "macro_wer": 15.764,
+     "micro_wer": 17.119,
+     "cer": 6.848,
+     "errors": 7685,
+     "sub_del_ins": [
+      5606,
+      637,
+      1442
+     ],
+     "d_macro": -0.517,
+     "d_macro_ci": [
+      -0.973,
+      -0.098
+     ],
+     "d_micro": 0.02,
+     "d_micro_ci": [
+      -0.223,
+      0.26
+     ],
+     "by_domain": {
+      "cv_fr": 17.333,
+      "fleurs": 22.744,
+      "mls": 18.387,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 14.547
+     },
+     "oracle_macro": 12.815,
+     "oracle_micro": 14.68,
+     "candidates": 16.105,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.6,
+       1,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.6,
+       0.5,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0,
+       0.0,
+       -0.6,
+       1,
+       4.0
+      ],
+      [
+       0.1,
+       0.4,
+       0.15,
+       0.1,
+       -0.6,
+       1,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.6,
+       1,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.6,
+       1,
+       4.0
+      ]
+     ]
+    },
+    "lm0.6_word0.5|ge25|K32|none": {
+     "macro_wer": 17.387,
+     "micro_wer": 18.287,
+     "cer": 7.15,
+     "errors": 8209,
+     "sub_del_ins": [
+      5870,
+      547,
+      1792
+     ],
+     "d_macro": 1.106,
+     "d_macro_ci": [
+      0.57,
+      1.588
+     ],
+     "d_micro": 1.187,
+     "d_micro_ci": [
+      0.931,
+      1.438
+     ],
+     "by_domain": {
+      "cv_fr": 19.764,
+      "fleurs": 24.128,
+      "mls": 19.206,
+      "vibravox_clean": 14.094,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 15.197
+     },
+     "oracle_macro": 12.53,
+     "oracle_micro": 14.457,
+     "candidates": 29.88
+    },
+    "lm0.6_word0.5|ge25|K32|fixed": {
+     "macro_wer": 15.779,
+     "micro_wer": 17.24,
+     "cer": 6.931,
+     "errors": 7739,
+     "sub_del_ins": [
+      5609,
+      614,
+      1516
+     ],
+     "d_macro": -0.502,
+     "d_macro_ci": [
+      -0.961,
+      -0.066
+     ],
+     "d_micro": 0.14,
+     "d_micro_ci": [
+      -0.1,
+      0.379
+     ],
+     "by_domain": {
+      "cv_fr": 17.56,
+      "fleurs": 22.443,
+      "mls": 18.489,
+      "vibravox_clean": 11.409,
+      "vibravox_noisy": 10.038,
+      "voxpopuli": 14.737
+     },
+     "oracle_macro": 12.53,
+     "oracle_micro": 14.457,
+     "candidates": 29.88
+    },
+    "lm0.6_word0.5|ge25|K32|cv6": {
+     "macro_wer": 15.797,
+     "micro_wer": 17.139,
+     "cer": 6.857,
+     "errors": 7694,
+     "sub_del_ins": [
+      5617,
+      647,
+      1430
+     ],
+     "d_macro": -0.484,
+     "d_macro_ci": [
+      -0.943,
+      -0.055
+     ],
+     "d_micro": 0.04,
+     "d_micro_ci": [
+      -0.209,
+      0.284
+     ],
+     "by_domain": {
+      "cv_fr": 17.367,
+      "fleurs": 22.684,
+      "mls": 18.373,
+      "vibravox_clean": 12.081,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 14.62
+     },
+     "oracle_macro": 12.53,
+     "oracle_micro": 14.457,
+     "candidates": 29.88,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.6,
+       0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       -0.6,
+       0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0,
+       0.1,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.0,
+       0.5,
+       0.15,
+       0.2,
+       -0.6,
+       1,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0.15,
+       0.1,
+       -0.6,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.15,
+       0.1,
+       -0.6,
+       -0.5,
+       4.0
+      ]
+     ]
+    },
+    "lm0.8_word-0.5|ge25|K16|none": {
+     "macro_wer": 16.337,
+     "micro_wer": 17.197,
+     "cer": 7.018,
+     "errors": 7720,
+     "sub_del_ins": [
+      5679,
+      673,
+      1368
+     ],
+     "d_macro": 0.056,
+     "d_macro_ci": [
+      -0.577,
+      0.625
+     ],
+     "d_micro": 0.098,
+     "d_micro_ci": [
+      -0.207,
+      0.383
+     ],
+     "by_domain": {
+      "cv_fr": 18.23,
+      "fleurs": 21.901,
+      "mls": 18.11,
+      "vibravox_clean": 14.094,
+      "vibravox_noisy": 11.174,
+      "voxpopuli": 14.511
+     },
+     "oracle_macro": 12.043,
+     "oracle_micro": 13.898,
+     "candidates": 16.054
+    },
+    "lm0.8_word-0.5|ge25|K16|fixed": {
+     "macro_wer": 15.284,
+     "micro_wer": 16.64,
+     "cer": 6.914,
+     "errors": 7470,
+     "sub_del_ins": [
+      5518,
+      780,
+      1172
+     ],
+     "d_macro": -0.997,
+     "d_macro_ci": [
+      -1.427,
+      -0.56
+     ],
+     "d_micro": -0.459,
+     "d_micro_ci": [
+      -0.708,
+      -0.212
+     ],
+     "by_domain": {
+      "cv_fr": 16.674,
+      "fleurs": 21.179,
+      "mls": 17.878,
+      "vibravox_clean": 12.164,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 14.34
+     },
+     "oracle_macro": 12.043,
+     "oracle_micro": 13.898,
+     "candidates": 16.054
+    },
+    "lm0.8_word-0.5|ge25|K16|cv6": {
+     "macro_wer": 15.196,
+     "micro_wer": 16.453,
+     "cer": 6.816,
+     "errors": 7386,
+     "sub_del_ins": [
+      5486,
+      802,
+      1098
+     ],
+     "d_macro": -1.085,
+     "d_macro_ci": [
+      -1.551,
+      -0.642
+     ],
+     "d_micro": -0.646,
+     "d_micro_ci": [
+      -0.88,
+      -0.415
+     ],
+     "by_domain": {
+      "cv_fr": 16.515,
+      "fleurs": 21.239,
+      "mls": 17.689,
+      "vibravox_clean": 11.997,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 14.078
+     },
+     "oracle_macro": 12.043,
+     "oracle_micro": 13.898,
+     "candidates": 16.054,
+     "weights": [
+      [
+       0.5,
+       0.6,
+       0,
+       0.4,
+       -0.15,
+       0,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.5,
+       0.6,
+       0.15,
+       0.4,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       0,
+       2.5
+      ],
+      [
+       0.5,
+       0.6,
+       0.15,
+       0.4,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.5,
+       0.6,
+       0,
+       0.4,
+       -0.15,
+       -2,
+       4.0
+      ]
+     ]
+    },
+    "lm0.8_word-0.5|ge25|K32|none": {
+     "macro_wer": 16.337,
+     "micro_wer": 17.197,
+     "cer": 7.018,
+     "errors": 7720,
+     "sub_del_ins": [
+      5679,
+      673,
+      1368
+     ],
+     "d_macro": 0.056,
+     "d_macro_ci": [
+      -0.577,
+      0.625
+     ],
+     "d_micro": 0.098,
+     "d_micro_ci": [
+      -0.207,
+      0.383
+     ],
+     "by_domain": {
+      "cv_fr": 18.23,
+      "fleurs": 21.901,
+      "mls": 18.11,
+      "vibravox_clean": 14.094,
+      "vibravox_noisy": 11.174,
+      "voxpopuli": 14.511
+     },
+     "oracle_macro": 11.807,
+     "oracle_micro": 13.713,
+     "candidates": 29.262
+    },
+    "lm0.8_word-0.5|ge25|K32|fixed": {
+     "macro_wer": 15.247,
+     "micro_wer": 16.629,
+     "cer": 6.915,
+     "errors": 7465,
+     "sub_del_ins": [
+      5514,
+      782,
+      1169
+     ],
+     "d_macro": -1.034,
+     "d_macro_ci": [
+      -1.459,
+      -0.602
+     ],
+     "d_micro": -0.47,
+     "d_micro_ci": [
+      -0.712,
+      -0.23
+     ],
+     "by_domain": {
+      "cv_fr": 16.663,
+      "fleurs": 21.059,
+      "mls": 17.878,
+      "vibravox_clean": 12.081,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 14.331
+     },
+     "oracle_macro": 11.807,
+     "oracle_micro": 13.713,
+     "candidates": 29.262
+    },
+    "lm0.8_word-0.5|ge25|K32|cv6": {
+     "macro_wer": 15.22,
+     "micro_wer": 16.458,
+     "cer": 6.812,
+     "errors": 7388,
+     "sub_del_ins": [
+      5490,
+      809,
+      1089
+     ],
+     "d_macro": -1.061,
+     "d_macro_ci": [
+      -1.524,
+      -0.622
+     ],
+     "d_micro": -0.642,
+     "d_micro_ci": [
+      -0.876,
+      -0.408
+     ],
+     "by_domain": {
+      "cv_fr": 16.583,
+      "fleurs": 21.3,
+      "mls": 17.703,
+      "vibravox_clean": 12.081,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 13.997
+     },
+     "oracle_macro": 11.807,
+     "oracle_micro": 13.713,
+     "candidates": 29.262,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0,
+       0.4,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.5,
+       0.6,
+       0.15,
+       0.4,
+       -0.3,
+       -2,
+       4.0
+      ],
+      [
+       0.1,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       0.5,
+       2.5
+      ],
+      [
+       0.2,
+       0.5,
+       0.3,
+       0.2,
+       -0.6,
+       0.5,
+       2.5
+      ],
+      [
+       0.5,
+       0.6,
+       0,
+       0.4,
+       -0.3,
+       0,
+       4.0
+      ]
+     ]
+    },
+    "lm0.8_word0.0|ge25|K16|none": {
+     "macro_wer": 16.902,
+     "micro_wer": 17.825,
+     "cer": 7.155,
+     "errors": 8002,
+     "sub_del_ins": [
+      5745,
+      605,
+      1652
+     ],
+     "d_macro": 0.621,
+     "d_macro_ci": [
+      -0.004,
+      1.194
+     ],
+     "d_micro": 0.726,
+     "d_micro_ci": [
+      0.442,
+      0.989
+     ],
+     "by_domain": {
+      "cv_fr": 18.753,
+      "fleurs": 22.623,
+      "mls": 18.78,
+      "vibravox_clean": 14.346,
+      "vibravox_noisy": 11.742,
+      "voxpopuli": 15.17
+     },
+     "oracle_macro": 12.486,
+     "oracle_micro": 14.457,
+     "candidates": 16.062
+    },
+    "lm0.8_word0.0|ge25|K16|fixed": {
+     "macro_wer": 15.798,
+     "micro_wer": 17.17,
+     "cer": 7.008,
+     "errors": 7708,
+     "sub_del_ins": [
+      5575,
+      688,
+      1445
+     ],
+     "d_macro": -0.483,
+     "d_macro_ci": [
+      -0.9,
+      -0.077
+     ],
+     "d_micro": 0.071,
+     "d_micro_ci": [
+      -0.178,
+      0.316
+     ],
+     "by_domain": {
+      "cv_fr": 17.174,
+      "fleurs": 21.901,
+      "mls": 18.345,
+      "vibravox_clean": 12.5,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 15.017
+     },
+     "oracle_macro": 12.486,
+     "oracle_micro": 14.457,
+     "candidates": 16.062
+    },
+    "lm0.8_word0.0|ge25|K16|cv6": {
+     "macro_wer": 15.492,
+     "micro_wer": 16.905,
+     "cer": 6.886,
+     "errors": 7589,
+     "sub_del_ins": [
+      5542,
+      720,
+      1327
+     ],
+     "d_macro": -0.789,
+     "d_macro_ci": [
+      -1.266,
+      -0.349
+     ],
+     "d_micro": -0.194,
+     "d_micro_ci": [
+      -0.445,
+      0.04
+     ],
+     "by_domain": {
+      "cv_fr": 16.97,
+      "fleurs": 21.841,
+      "mls": 18.119,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 14.638
+     },
+     "oracle_macro": 12.486,
+     "oracle_micro": 14.457,
+     "candidates": 16.062,
+     "weights": [
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -2,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -2,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -1,
+       4.0
+      ],
+      [
+       0,
+       0.4,
+       0,
+       0.4,
+       -0.6,
+       -0.5,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -0.5,
+       4.0
+      ]
+     ]
+    },
+    "lm0.8_word0.0|ge25|K32|none": {
+     "macro_wer": 16.902,
+     "micro_wer": 17.825,
+     "cer": 7.155,
+     "errors": 8002,
+     "sub_del_ins": [
+      5745,
+      605,
+      1652
+     ],
+     "d_macro": 0.621,
+     "d_macro_ci": [
+      -0.004,
+      1.194
+     ],
+     "d_micro": 0.726,
+     "d_micro_ci": [
+      0.442,
+      0.989
+     ],
+     "by_domain": {
+      "cv_fr": 18.753,
+      "fleurs": 22.623,
+      "mls": 18.78,
+      "vibravox_clean": 14.346,
+      "vibravox_noisy": 11.742,
+      "voxpopuli": 15.17
+     },
+     "oracle_macro": 12.237,
+     "oracle_micro": 14.263,
+     "candidates": 29.44
+    },
+    "lm0.8_word0.0|ge25|K32|fixed": {
+     "macro_wer": 15.795,
+     "micro_wer": 17.173,
+     "cer": 7.013,
+     "errors": 7709,
+     "sub_del_ins": [
+      5578,
+      691,
+      1440
+     ],
+     "d_macro": -0.486,
+     "d_macro_ci": [
+      -0.903,
+      -0.079
+     ],
+     "d_micro": 0.074,
+     "d_micro_ci": [
+      -0.179,
+      0.324
+     ],
+     "by_domain": {
+      "cv_fr": 17.14,
+      "fleurs": 21.901,
+      "mls": 18.364,
+      "vibravox_clean": 12.5,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 15.017
+     },
+     "oracle_macro": 12.237,
+     "oracle_micro": 14.263,
+     "candidates": 29.44
+    },
+    "lm0.8_word0.0|ge25|K32|cv6": {
+     "macro_wer": 15.512,
+     "micro_wer": 16.923,
+     "cer": 6.898,
+     "errors": 7597,
+     "sub_del_ins": [
+      5551,
+      721,
+      1325
+     ],
+     "d_macro": -0.769,
+     "d_macro_ci": [
+      -1.23,
+      -0.333
+     ],
+     "d_micro": -0.176,
+     "d_micro_ci": [
+      -0.425,
+      0.066
+     ],
+     "by_domain": {
+      "cv_fr": 17.038,
+      "fleurs": 21.661,
+      "mls": 18.156,
+      "vibravox_clean": 12.164,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 14.584
+     },
+     "oracle_macro": 12.237,
+     "oracle_micro": 14.263,
+     "candidates": 29.44,
+     "weights": [
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -2,
+       4.0
+      ],
+      [
+       0.1,
+       0.6,
+       0.5,
+       0.4,
+       -0.6,
+       -2,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -2,
+       4.0
+      ],
+      [
+       0.1,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       0,
+       2.5
+      ],
+      [
+       0,
+       0.4,
+       0,
+       0.4,
+       -0.6,
+       -0.5,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -2,
+       4.0
+      ]
+     ]
+    },
+    "lm0.8_word0.5|ge25|K16|none": {
+     "macro_wer": 17.813,
+     "micro_wer": 18.872,
+     "cer": 7.407,
+     "errors": 8472,
+     "sub_del_ins": [
+      5889,
+      515,
+      2068
+     ],
+     "d_macro": 1.532,
+     "d_macro_ci": [
+      0.856,
+      2.165
+     ],
+     "d_micro": 1.773,
+     "d_micro_ci": [
+      1.485,
+      2.06
+     ],
+     "by_domain": {
+      "cv_fr": 19.627,
+      "fleurs": 24.007,
+      "mls": 19.682,
+      "vibravox_clean": 14.346,
+      "vibravox_noisy": 12.5,
+      "voxpopuli": 16.713
+     },
+     "oracle_macro": 13.297,
+     "oracle_micro": 15.288,
+     "candidates": 16.063
+    },
+    "lm0.8_word0.5|ge25|K16|fixed": {
+     "macro_wer": 16.6,
+     "micro_wer": 17.984,
+     "cer": 7.235,
+     "errors": 8073,
+     "sub_del_ins": [
+      5687,
+      575,
+      1811
+     ],
+     "d_macro": 0.319,
+     "d_macro_ci": [
+      -0.107,
+      0.737
+     ],
+     "d_micro": 0.884,
+     "d_micro_ci": [
+      0.619,
+      1.141
+     ],
+     "by_domain": {
+      "cv_fr": 17.833,
+      "fleurs": 23.225,
+      "mls": 19.048,
+      "vibravox_clean": 13.339,
+      "vibravox_noisy": 10.038,
+      "voxpopuli": 16.118
+     },
+     "oracle_macro": 13.297,
+     "oracle_micro": 15.288,
+     "candidates": 16.063
+    },
+    "lm0.8_word0.5|ge25|K16|cv6": {
+     "macro_wer": 16.073,
+     "micro_wer": 17.525,
+     "cer": 7.051,
+     "errors": 7867,
+     "sub_del_ins": [
+      5605,
+      611,
+      1651
+     ],
+     "d_macro": -0.208,
+     "d_macro_ci": [
+      -0.699,
+      0.272
+     ],
+     "d_micro": 0.425,
+     "d_micro_ci": [
+      0.184,
+      0.671
+     ],
+     "by_domain": {
+      "cv_fr": 17.526,
+      "fleurs": 23.105,
+      "mls": 18.586,
+      "vibravox_clean": 12.584,
+      "vibravox_noisy": 9.091,
+      "voxpopuli": 15.549
+     },
+     "oracle_macro": 13.297,
+     "oracle_micro": 15.288,
+     "candidates": 16.063,
+     "weights": [
+      [
+       0.2,
+       0.5,
+       0.3,
+       0.4,
+       -0.6,
+       0,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -1,
+       4.0
+      ],
+      [
+       0.2,
+       0.5,
+       0.3,
+       0.4,
+       -0.6,
+       -1,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0,
+       0.4,
+       -0.6,
+       1,
+       4.0
+      ],
+      [
+       0.2,
+       0.5,
+       0.3,
+       0.4,
+       -0.6,
+       -1,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -1,
+       4.0
+      ]
+     ]
+    },
+    "lm0.8_word0.5|ge25|K32|none": {
+     "macro_wer": 17.813,
+     "micro_wer": 18.872,
+     "cer": 7.407,
+     "errors": 8472,
+     "sub_del_ins": [
+      5889,
+      515,
+      2068
+     ],
+     "d_macro": 1.532,
+     "d_macro_ci": [
+      0.856,
+      2.165
+     ],
+     "d_micro": 1.773,
+     "d_micro_ci": [
+      1.485,
+      2.06
+     ],
+     "by_domain": {
+      "cv_fr": 19.627,
+      "fleurs": 24.007,
+      "mls": 19.682,
+      "vibravox_clean": 14.346,
+      "vibravox_noisy": 12.5,
+      "voxpopuli": 16.713
+     },
+     "oracle_macro": 13.058,
+     "oracle_micro": 15.099,
+     "candidates": 29.628
+    },
+    "lm0.8_word0.5|ge25|K32|fixed": {
+     "macro_wer": 16.572,
+     "micro_wer": 17.961,
+     "cer": 7.235,
+     "errors": 8063,
+     "sub_del_ins": [
+      5680,
+      578,
+      1805
+     ],
+     "d_macro": 0.291,
+     "d_macro_ci": [
+      -0.136,
+      0.709
+     ],
+     "d_micro": 0.862,
+     "d_micro_ci": [
+      0.595,
+      1.121
+     ],
+     "by_domain": {
+      "cv_fr": 17.765,
+      "fleurs": 23.225,
+      "mls": 19.034,
+      "vibravox_clean": 13.255,
+      "vibravox_noisy": 10.038,
+      "voxpopuli": 16.118
+     },
+     "oracle_macro": 13.058,
+     "oracle_micro": 15.099,
+     "candidates": 29.628
+    },
+    "lm0.8_word0.5|ge25|K32|cv6": {
+     "macro_wer": 16.114,
+     "micro_wer": 17.574,
+     "cer": 7.071,
+     "errors": 7889,
+     "sub_del_ins": [
+      5626,
+      615,
+      1648
+     ],
+     "d_macro": -0.167,
+     "d_macro_ci": [
+      -0.661,
+      0.314
+     ],
+     "d_micro": 0.474,
+     "d_micro_ci": [
+      0.214,
+      0.733
+     ],
+     "by_domain": {
+      "cv_fr": 17.401,
+      "fleurs": 23.406,
+      "mls": 18.688,
+      "vibravox_clean": 12.081,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 15.639
+     },
+     "oracle_macro": 13.058,
+     "oracle_micro": 15.099,
+     "candidates": 29.628,
+     "weights": [
+      [
+       0.5,
+       1.0,
+       0.5,
+       0.4,
+       -0.6,
+       -1,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -1,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -1,
+       4.0
+      ],
+      [
+       0.1,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       0.5,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -1,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0,
+       0.4,
+       -0.6,
+       -1,
+       4.0
+      ]
+     ]
+    },
+    "lm0.5_word-0.5_prune18|ge25|K16|none": {
+     "macro_wer": 16.173,
+     "micro_wer": 16.979,
+     "cer": 6.905,
+     "errors": 7622,
+     "sub_del_ins": [
+      5683,
+      757,
+      1182
+     ],
+     "d_macro": -0.108,
+     "d_macro_ci": [
+      -0.648,
+      0.388
+     ],
+     "d_micro": -0.12,
+     "d_micro_ci": [
+      -0.391,
+      0.129
+     ],
+     "by_domain": {
+      "cv_fr": 18.139,
+      "fleurs": 22.202,
+      "mls": 17.911,
+      "vibravox_clean": 13.507,
+      "vibravox_noisy": 11.174,
+      "voxpopuli": 14.105
+     },
+     "oracle_macro": 11.722,
+     "oracle_micro": 13.486,
+     "candidates": 16.14
+    },
+    "lm0.5_word-0.5_prune18|ge25|K16|fixed": {
+     "macro_wer": 15.083,
+     "micro_wer": 16.23,
+     "cer": 6.738,
+     "errors": 7286,
+     "sub_del_ins": [
+      5479,
+      878,
+      929
+     ],
+     "d_macro": -1.198,
+     "d_macro_ci": [
+      -1.662,
+      -0.749
+     ],
+     "d_micro": -0.869,
+     "d_micro_ci": [
+      -1.117,
+      -0.63
+     ],
+     "by_domain": {
+      "cv_fr": 16.595,
+      "fleurs": 21.119,
+      "mls": 17.397,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.708
+     },
+     "oracle_macro": 11.722,
+     "oracle_micro": 13.486,
+     "candidates": 16.14
+    },
+    "lm0.5_word-0.5_prune18|ge25|K16|cv6": {
+     "macro_wer": 14.961,
+     "micro_wer": 16.201,
+     "cer": 6.725,
+     "errors": 7273,
+     "sub_del_ins": [
+      5460,
+      895,
+      918
+     ],
+     "d_macro": -1.32,
+     "d_macro_ci": [
+      -1.756,
+      -0.899
+     ],
+     "d_micro": -0.898,
+     "d_micro_ci": [
+      -1.126,
+      -0.682
+     ],
+     "by_domain": {
+      "cv_fr": 16.527,
+      "fleurs": 21.119,
+      "mls": 17.365,
+      "vibravox_clean": 11.326,
+      "vibravox_noisy": 9.659,
+      "voxpopuli": 13.771
+     },
+     "oracle_macro": 11.722,
+     "oracle_micro": 13.486,
+     "candidates": 16.14,
+     "weights": [
+      [
+       0.1,
+       0.4,
+       0.15,
+       -0.2,
+       -0.6,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.3,
+       0,
+       -0.2,
+       -0.15,
+       1,
+       2.5
+      ],
+      [
+       0.1,
+       0.4,
+       0.15,
+       -0.2,
+       -0.6,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -2,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.15,
+       -1,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       -2,
+       2.5
+      ]
+     ]
+    },
+    "lm0.5_word-0.5_prune18|ge25|K32|none": {
+     "macro_wer": 16.173,
+     "micro_wer": 16.979,
+     "cer": 6.905,
+     "errors": 7622,
+     "sub_del_ins": [
+      5683,
+      757,
+      1182
+     ],
+     "d_macro": -0.108,
+     "d_macro_ci": [
+      -0.648,
+      0.388
+     ],
+     "d_micro": -0.12,
+     "d_micro_ci": [
+      -0.391,
+      0.129
+     ],
+     "by_domain": {
+      "cv_fr": 18.139,
+      "fleurs": 22.202,
+      "mls": 17.911,
+      "vibravox_clean": 13.507,
+      "vibravox_noisy": 11.174,
+      "voxpopuli": 14.105
+     },
+     "oracle_macro": 11.491,
+     "oracle_micro": 13.254,
+     "candidates": 29.865
+    },
+    "lm0.5_word-0.5_prune18|ge25|K32|fixed": {
+     "macro_wer": 15.095,
+     "micro_wer": 16.237,
+     "cer": 6.741,
+     "errors": 7289,
+     "sub_del_ins": [
+      5480,
+      887,
+      922
+     ],
+     "d_macro": -1.186,
+     "d_macro_ci": [
+      -1.655,
+      -0.74
+     ],
+     "d_micro": -0.862,
+     "d_micro_ci": [
+      -1.112,
+      -0.621
+     ],
+     "by_domain": {
+      "cv_fr": 16.583,
+      "fleurs": 21.119,
+      "mls": 17.425,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.681
+     },
+     "oracle_macro": 11.491,
+     "oracle_micro": 13.254,
+     "candidates": 29.865
+    },
+    "lm0.5_word-0.5_prune18|ge25|K32|cv6": {
+     "macro_wer": 15.151,
+     "micro_wer": 16.208,
+     "cer": 6.712,
+     "errors": 7276,
+     "sub_del_ins": [
+      5464,
+      907,
+      905
+     ],
+     "d_macro": -1.13,
+     "d_macro_ci": [
+      -1.611,
+      -0.679
+     ],
+     "d_micro": -0.891,
+     "d_micro_ci": [
+      -1.122,
+      -0.662
+     ],
+     "by_domain": {
+      "cv_fr": 16.481,
+      "fleurs": 21.239,
+      "mls": 17.351,
+      "vibravox_clean": 12.248,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.735
+     },
+     "oracle_macro": 11.491,
+     "oracle_micro": 13.254,
+     "candidates": 29.865,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.3,
+       -0.1,
+       -0.6,
+       -1,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.3,
+       -0.1,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.2,
+       0.15,
+       -0.2,
+       -0.6,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       0.5,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.15,
+       -1,
+       2.5
+      ],
+      [
+       0.2,
+       0.4,
+       0.15,
+       -0.1,
+       -0.6,
+       -0.5,
+       2.5
+      ]
+     ]
+    },
+    "lm0.5_word-0.5_unl-8|ge25|K16|none": {
+     "macro_wer": 16.269,
+     "micro_wer": 17.068,
+     "cer": 6.931,
+     "errors": 7662,
+     "sub_del_ins": [
+      5693,
+      758,
+      1211
+     ],
+     "d_macro": -0.012,
+     "d_macro_ci": [
+      -0.56,
+      0.491
+     ],
+     "d_micro": -0.031,
+     "d_micro_ci": [
+      -0.294,
+      0.21
+     ],
+     "by_domain": {
+      "cv_fr": 18.321,
+      "fleurs": 22.323,
+      "mls": 17.989,
+      "vibravox_clean": 13.674,
+      "vibravox_noisy": 11.174,
+      "voxpopuli": 14.132
+     },
+     "oracle_macro": 11.886,
+     "oracle_micro": 13.604,
+     "candidates": 16.077
+    },
+    "lm0.5_word-0.5_unl-8|ge25|K16|fixed": {
+     "macro_wer": 15.156,
+     "micro_wer": 16.366,
+     "cer": 6.801,
+     "errors": 7347,
+     "sub_del_ins": [
+      5500,
+      858,
+      989
+     ],
+     "d_macro": -1.125,
+     "d_macro_ci": [
+      -1.586,
+      -0.682
+     ],
+     "d_micro": -0.733,
+     "d_micro_ci": [
+      -0.964,
+      -0.509
+     ],
+     "by_domain": {
+      "cv_fr": 16.776,
+      "fleurs": 21.3,
+      "mls": 17.587,
+      "vibravox_clean": 11.493,
+      "vibravox_noisy": 10.038,
+      "voxpopuli": 13.744
+     },
+     "oracle_macro": 11.886,
+     "oracle_micro": 13.604,
+     "candidates": 16.077
+    },
+    "lm0.5_word-0.5_unl-8|ge25|K16|cv6": {
+     "macro_wer": 15.078,
+     "micro_wer": 16.335,
+     "cer": 6.787,
+     "errors": 7333,
+     "sub_del_ins": [
+      5493,
+      885,
+      955
+     ],
+     "d_macro": -1.203,
+     "d_macro_ci": [
+      -1.672,
+      -0.759
+     ],
+     "d_micro": -0.764,
+     "d_micro_ci": [
+      -0.983,
+      -0.545
+     ],
+     "by_domain": {
+      "cv_fr": 16.652,
+      "fleurs": 21.179,
+      "mls": 17.545,
+      "vibravox_clean": 11.409,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.834
+     },
+     "oracle_macro": 11.886,
+     "oracle_micro": 13.604,
+     "candidates": 16.077,
+     "weights": [
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.5,
+       0.1,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       1,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       0.5,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.15,
+       1,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       0.5,
+       2.5
+      ]
+     ]
+    },
+    "lm0.5_word-0.5_unl-8|ge25|K32|none": {
+     "macro_wer": 16.269,
+     "micro_wer": 17.068,
+     "cer": 6.931,
+     "errors": 7662,
+     "sub_del_ins": [
+      5693,
+      758,
+      1211
+     ],
+     "d_macro": -0.012,
+     "d_macro_ci": [
+      -0.56,
+      0.491
+     ],
+     "d_micro": -0.031,
+     "d_micro_ci": [
+      -0.294,
+      0.21
+     ],
+     "by_domain": {
+      "cv_fr": 18.321,
+      "fleurs": 22.323,
+      "mls": 17.989,
+      "vibravox_clean": 13.674,
+      "vibravox_noisy": 11.174,
+      "voxpopuli": 14.132
+     },
+     "oracle_macro": 11.597,
+     "oracle_micro": 13.381,
+     "candidates": 29.463
+    },
+    "lm0.5_word-0.5_unl-8|ge25|K32|fixed": {
+     "macro_wer": 15.16,
+     "micro_wer": 16.357,
+     "cer": 6.802,
+     "errors": 7343,
+     "sub_del_ins": [
+      5496,
+      864,
+      983
+     ],
+     "d_macro": -1.121,
+     "d_macro_ci": [
+      -1.579,
+      -0.679
+     ],
+     "d_micro": -0.742,
+     "d_micro_ci": [
+      -0.971,
+      -0.523
+     ],
+     "by_domain": {
+      "cv_fr": 16.731,
+      "fleurs": 21.3,
+      "mls": 17.596,
+      "vibravox_clean": 11.577,
+      "vibravox_noisy": 10.038,
+      "voxpopuli": 13.717
+     },
+     "oracle_macro": 11.597,
+     "oracle_micro": 13.381,
+     "candidates": 29.463
+    },
+    "lm0.5_word-0.5_unl-8|ge25|K32|cv6": {
+     "macro_wer": 15.075,
+     "micro_wer": 16.315,
+     "cer": 6.784,
+     "errors": 7324,
+     "sub_del_ins": [
+      5486,
+      893,
+      945
+     ],
+     "d_macro": -1.206,
+     "d_macro_ci": [
+      -1.684,
+      -0.774
+     ],
+     "d_micro": -0.784,
+     "d_micro_ci": [
+      -1.005,
+      -0.567
+     ],
+     "by_domain": {
+      "cv_fr": 16.595,
+      "fleurs": 21.179,
+      "mls": 17.545,
+      "vibravox_clean": 11.493,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.789
+     },
+     "oracle_macro": 11.597,
+     "oracle_micro": 13.381,
+     "candidates": 29.463,
+     "weights": [
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       0.5,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.5,
+       0.1,
+       -0.6,
+       -0.5,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.15,
+       1,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       0.5,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.15,
+       1,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       -0.6,
+       0.5,
+       4.0
+      ]
+     ]
+    }
+   }
+  },
+  "tables": {
+   "clips": 2120,
+   "reference": "10|ge25|K16|fixed",
+   "variants": {
+    "8.8|ge25|K8|fixed": {
+     "macro_wer": 15.221,
+     "micro_wer": 16.355,
+     "cer": 6.76,
+     "errors": 7342,
+     "sub_del_ins": [
+      5521,
+      861,
+      960
+     ],
+     "d_macro": 0.14,
+     "d_macro_ci": [
+      -0.064,
+      0.358
+     ],
+     "d_micro": 0.127,
+     "d_micro_ci": [
+      0.016,
+      0.239
+     ],
+     "by_domain": {
+      "cv_fr": 16.674,
+      "fleurs": 21.239,
+      "mls": 17.559,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.798
+     },
+     "oracle_macro": 12.396,
+     "oracle_micro": 14.052,
+     "candidates": 8.161
+    },
+    "8.8|ge25|K8|cv3": {
+     "macro_wer": 15.197,
+     "micro_wer": 16.4,
+     "cer": 6.767,
+     "errors": 7362,
+     "sub_del_ins": [
+      5531,
+      872,
+      959
+     ],
+     "d_macro": 0.116,
+     "d_macro_ci": [
+      -0.129,
+      0.38
+     ],
+     "d_micro": 0.172,
+     "d_micro_ci": [
+      0.052,
+      0.297
+     ],
+     "by_domain": {
+      "cv_fr": 16.742,
+      "fleurs": 21.36,
+      "mls": 17.596,
+      "vibravox_clean": 11.577,
+      "vibravox_noisy": 10.038,
+      "voxpopuli": 13.871
+     },
+     "oracle_macro": 12.396,
+     "oracle_micro": 14.052,
+     "candidates": 8.161,
+     "weights": [
+      [
+       0.2,
+       0.8,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       1.0,
+       2.0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.8,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.8,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.8,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.8,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "8.8|ge25|K16|fixed": {
+     "macro_wer": 15.192,
+     "micro_wer": 16.34,
+     "cer": 6.768,
+     "errors": 7335,
+     "sub_del_ins": [
+      5507,
+      884,
+      944
+     ],
+     "d_macro": 0.111,
+     "d_macro_ci": [
+      -0.09,
+      0.327
+     ],
+     "d_micro": 0.111,
+     "d_micro_ci": [
+      0.024,
+      0.203
+     ],
+     "by_domain": {
+      "cv_fr": 16.708,
+      "fleurs": 21.059,
+      "mls": 17.522,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.807
+     },
+     "oracle_macro": 11.727,
+     "oracle_micro": 13.535,
+     "candidates": 16.129,
+     "homophone_errors": 1663,
+     "rare_errors": 2333,
+     "rare_words": 5684,
+     "very_rare_errors": 713,
+     "very_rare_words": 999
+    },
+    "8.8|ge25|K16|cv3": {
+     "macro_wer": 15.243,
+     "micro_wer": 16.337,
+     "cer": 6.745,
+     "errors": 7334,
+     "sub_del_ins": [
+      5501,
+      881,
+      952
+     ],
+     "d_macro": 0.162,
+     "d_macro_ci": [
+      -0.108,
+      0.427
+     ],
+     "d_micro": 0.109,
+     "d_micro_ci": [
+      -0.004,
+      0.233
+     ],
+     "by_domain": {
+      "cv_fr": 16.663,
+      "fleurs": 21.36,
+      "mls": 17.531,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.762
+     },
+     "oracle_macro": 11.727,
+     "oracle_micro": 13.535,
+     "candidates": 16.129,
+     "weights": [
+      [
+       0,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0,
+       0.3,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.6,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "10|ge25|K8|fixed": {
+     "macro_wer": 15.005,
+     "micro_wer": 16.253,
+     "cer": 6.737,
+     "errors": 7296,
+     "sub_del_ins": [
+      5492,
+      859,
+      945
+     ],
+     "d_macro": -0.076,
+     "d_macro_ci": [
+      -0.211,
+      0.035
+     ],
+     "d_micro": 0.025,
+     "d_micro_ci": [
+      -0.033,
+      0.079
+     ],
+     "by_domain": {
+      "cv_fr": 16.606,
+      "fleurs": 21.059,
+      "mls": 17.471,
+      "vibravox_clean": 11.745,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 13.681
+     },
+     "oracle_macro": 12.311,
+     "oracle_micro": 14.005,
+     "candidates": 8.163
+    },
+    "10|ge25|K8|cv3": {
+     "macro_wer": 15.069,
+     "micro_wer": 16.326,
+     "cer": 6.751,
+     "errors": 7329,
+     "sub_del_ins": [
+      5510,
+      859,
+      960
+     ],
+     "d_macro": -0.012,
+     "d_macro_ci": [
+      -0.18,
+      0.162
+     ],
+     "d_micro": 0.098,
+     "d_micro_ci": [
+      0.028,
+      0.167
+     ],
+     "by_domain": {
+      "cv_fr": 16.686,
+      "fleurs": 21.3,
+      "mls": 17.504,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 9.28,
+      "voxpopuli": 13.816
+     },
+     "oracle_macro": 12.311,
+     "oracle_micro": 14.005,
+     "candidates": 8.163,
+     "weights": [
+      [
+       0.0,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.5,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "10|ge25|K16|fixed": {
+     "macro_wer": 15.081,
+     "micro_wer": 16.228,
+     "cer": 6.737,
+     "errors": 7285,
+     "sub_del_ins": [
+      5478,
+      878,
+      929
+     ],
+     "d_macro": 0.0,
+     "d_macro_ci": [
+      0.0,
+      0.0
+     ],
+     "d_micro": 0.0,
+     "d_micro_ci": [
+      0.0,
+      0.0
+     ],
+     "by_domain": {
+      "cv_fr": 16.583,
+      "fleurs": 21.119,
+      "mls": 17.397,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.708
+     },
+     "oracle_macro": 11.722,
+     "oracle_micro": 13.486,
+     "candidates": 16.129,
+     "homophone_errors": 1655,
+     "rare_errors": 2319,
+     "rare_words": 5684,
+     "very_rare_errors": 713,
+     "very_rare_words": 999
+    },
+    "10|ge25|K16|cv3": {
+     "macro_wer": 15.003,
+     "micro_wer": 16.213,
+     "cer": 6.719,
+     "errors": 7278,
+     "sub_del_ins": [
+      5471,
+      880,
+      927
+     ],
+     "d_macro": -0.077,
+     "d_macro_ci": [
+      -0.259,
+      0.108
+     ],
+     "d_micro": -0.016,
+     "d_micro_ci": [
+      -0.084,
+      0.05
+     ],
+     "by_domain": {
+      "cv_fr": 16.458,
+      "fleurs": 21.179,
+      "mls": 17.356,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.28,
+      "voxpopuli": 13.834
+     },
+     "oracle_macro": 11.722,
+     "oracle_micro": 13.486,
+     "candidates": 16.129,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "12|ge25|K8|fixed": {
+     "macro_wer": 15.02,
+     "micro_wer": 16.233,
+     "cer": 6.739,
+     "errors": 7287,
+     "sub_del_ins": [
+      5488,
+      849,
+      950
+     ],
+     "d_macro": -0.061,
+     "d_macro_ci": [
+      -0.293,
+      0.135
+     ],
+     "d_micro": 0.004,
+     "d_micro_ci": [
+      -0.085,
+      0.09
+     ],
+     "by_domain": {
+      "cv_fr": 16.481,
+      "fleurs": 21.36,
+      "mls": 17.504,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.28,
+      "voxpopuli": 13.582
+     },
+     "oracle_macro": 12.233,
+     "oracle_micro": 13.963,
+     "candidates": 8.158
+    },
+    "12|ge25|K8|cv3": {
+     "macro_wer": 14.983,
+     "micro_wer": 16.279,
+     "cer": 6.738,
+     "errors": 7308,
+     "sub_del_ins": [
+      5505,
+      856,
+      947
+     ],
+     "d_macro": -0.098,
+     "d_macro_ci": [
+      -0.297,
+      0.109
+     ],
+     "d_micro": 0.051,
+     "d_micro_ci": [
+      -0.047,
+      0.146
+     ],
+     "by_domain": {
+      "cv_fr": 16.527,
+      "fleurs": 21.3,
+      "mls": 17.545,
+      "vibravox_clean": 11.745,
+      "vibravox_noisy": 9.091,
+      "voxpopuli": 13.69
+     },
+     "oracle_macro": 12.233,
+     "oracle_micro": 13.963,
+     "candidates": 8.158,
+     "weights": [
+      [
+       0.2,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.6,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "12|ge25|K16|fixed": {
+     "macro_wer": 14.995,
+     "micro_wer": 16.193,
+     "cer": 6.732,
+     "errors": 7269,
+     "sub_del_ins": [
+      5464,
+      871,
+      934
+     ],
+     "d_macro": -0.086,
+     "d_macro_ci": [
+      -0.306,
+      0.109
+     ],
+     "d_micro": -0.036,
+     "d_micro_ci": [
+      -0.116,
+      0.045
+     ],
+     "by_domain": {
+      "cv_fr": 16.481,
+      "fleurs": 21.36,
+      "mls": 17.411,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 9.28,
+      "voxpopuli": 13.609
+     },
+     "oracle_macro": 11.647,
+     "oracle_micro": 13.439,
+     "candidates": 16.128,
+     "homophone_errors": 1644,
+     "rare_errors": 2325,
+     "rare_words": 5684,
+     "very_rare_errors": 717,
+     "very_rare_words": 999
+    },
+    "12|ge25|K16|cv3": {
+     "macro_wer": 15.058,
+     "micro_wer": 16.217,
+     "cer": 6.726,
+     "errors": 7280,
+     "sub_del_ins": [
+      5470,
+      869,
+      941
+     ],
+     "d_macro": -0.023,
+     "d_macro_ci": [
+      -0.173,
+      0.133
+     ],
+     "d_micro": -0.011,
+     "d_micro_ci": [
+      -0.089,
+      0.068
+     ],
+     "by_domain": {
+      "cv_fr": 16.515,
+      "fleurs": 21.48,
+      "mls": 17.425,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 13.627
+     },
+     "oracle_macro": 11.647,
+     "oracle_micro": 13.439,
+     "candidates": 16.128,
+     "weights": [
+      [
+       0.1,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.0,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.3,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.3,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "12.8|ge25|K8|fixed": {
+     "macro_wer": 15.045,
+     "micro_wer": 16.237,
+     "cer": 6.733,
+     "errors": 7289,
+     "sub_del_ins": [
+      5473,
+      858,
+      958
+     ],
+     "d_macro": -0.036,
+     "d_macro_ci": [
+      -0.224,
+      0.142
+     ],
+     "d_micro": 0.009,
+     "d_micro_ci": [
+      -0.081,
+      0.094
+     ],
+     "by_domain": {
+      "cv_fr": 16.47,
+      "fleurs": 21.42,
+      "mls": 17.527,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 13.555
+     },
+     "oracle_macro": 12.259,
+     "oracle_micro": 13.936,
+     "candidates": 8.159
+    },
+    "12.8|ge25|K8|cv3": {
+     "macro_wer": 15.014,
+     "micro_wer": 16.288,
+     "cer": 6.743,
+     "errors": 7312,
+     "sub_del_ins": [
+      5490,
+      862,
+      960
+     ],
+     "d_macro": -0.067,
+     "d_macro_ci": [
+      -0.291,
+      0.164
+     ],
+     "d_micro": 0.06,
+     "d_micro_ci": [
+      -0.042,
+      0.157
+     ],
+     "by_domain": {
+      "cv_fr": 16.527,
+      "fleurs": 21.36,
+      "mls": 17.601,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.091,
+      "voxpopuli": 13.591
+     },
+     "oracle_macro": 12.259,
+     "oracle_micro": 13.936,
+     "candidates": 8.159,
+     "weights": [
+      [
+       0.3,
+       0.4,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.5,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.5,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "12.8|ge25|K16|fixed": {
+     "macro_wer": 15.021,
+     "micro_wer": 16.201,
+     "cer": 6.731,
+     "errors": 7273,
+     "sub_del_ins": [
+      5456,
+      885,
+      932
+     ],
+     "d_macro": -0.06,
+     "d_macro_ci": [
+      -0.246,
+      0.122
+     ],
+     "d_micro": -0.027,
+     "d_micro_ci": [
+      -0.119,
+      0.068
+     ],
+     "by_domain": {
+      "cv_fr": 16.47,
+      "fleurs": 21.48,
+      "mls": 17.425,
+      "vibravox_clean": 11.661,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 13.618
+     },
+     "oracle_macro": 11.644,
+     "oracle_micro": 13.421,
+     "candidates": 16.127
+    },
+    "12.8|ge25|K16|cv3": {
+     "macro_wer": 14.989,
+     "micro_wer": 16.166,
+     "cer": 6.712,
+     "errors": 7257,
+     "sub_del_ins": [
+      5442,
+      879,
+      936
+     ],
+     "d_macro": -0.092,
+     "d_macro_ci": [
+      -0.347,
+      0.15
+     ],
+     "d_micro": -0.062,
+     "d_micro_ci": [
+      -0.158,
+      0.037
+     ],
+     "by_domain": {
+      "cv_fr": 16.356,
+      "fleurs": 21.42,
+      "mls": 17.439,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.28,
+      "voxpopuli": 13.528
+     },
+     "oracle_macro": 11.644,
+     "oracle_micro": 13.421,
+     "candidates": 16.127,
+     "weights": [
+      [
+       0.0,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.0,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.0,
+       0.3,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.4,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.0,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "rich8.8|ge25|K8|fixed": {
+     "macro_wer": 15.133,
+     "micro_wer": 16.431,
+     "cer": 6.729,
+     "errors": 7376,
+     "sub_del_ins": [
+      5512,
+      824,
+      1040
+     ],
+     "d_macro": 0.052,
+     "d_macro_ci": [
+      -0.186,
+      0.309
+     ],
+     "d_micro": 0.203,
+     "d_micro_ci": [
+      0.033,
+      0.392
+     ],
+     "by_domain": {
+      "cv_fr": 16.754,
+      "fleurs": 21.179,
+      "mls": 17.707,
+      "vibravox_clean": 11.493,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.816
+     },
+     "oracle_macro": 12.501,
+     "oracle_micro": 14.152,
+     "candidates": 8.16
+    },
+    "rich8.8|ge25|K8|cv3": {
+     "macro_wer": 15.123,
+     "micro_wer": 16.395,
+     "cer": 6.706,
+     "errors": 7360,
+     "sub_del_ins": [
+      5501,
+      830,
+      1029
+     ],
+     "d_macro": 0.042,
+     "d_macro_ci": [
+      -0.216,
+      0.307
+     ],
+     "d_micro": 0.167,
+     "d_micro_ci": [
+      -0.005,
+      0.35
+     ],
+     "by_domain": {
+      "cv_fr": 16.572,
+      "fleurs": 21.3,
+      "mls": 17.689,
+      "vibravox_clean": 11.493,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.834
+     },
+     "oracle_macro": 12.501,
+     "oracle_micro": 14.152,
+     "candidates": 8.16,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.3,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "rich8.8|ge25|K16|fixed": {
+     "macro_wer": 15.174,
+     "micro_wer": 16.455,
+     "cer": 6.737,
+     "errors": 7387,
+     "sub_del_ins": [
+      5508,
+      848,
+      1031
+     ],
+     "d_macro": 0.093,
+     "d_macro_ci": [
+      -0.125,
+      0.32
+     ],
+     "d_micro": 0.227,
+     "d_micro_ci": [
+      0.066,
+      0.406
+     ],
+     "by_domain": {
+      "cv_fr": 16.708,
+      "fleurs": 20.999,
+      "mls": 17.763,
+      "vibravox_clean": 11.493,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.853
+     },
+     "oracle_macro": 11.822,
+     "oracle_micro": 13.646,
+     "candidates": 16.134
+    },
+    "rich8.8|ge25|K16|cv3": {
+     "macro_wer": 15.261,
+     "micro_wer": 16.482,
+     "cer": 6.723,
+     "errors": 7399,
+     "sub_del_ins": [
+      5522,
+      848,
+      1029
+     ],
+     "d_macro": 0.18,
+     "d_macro_ci": [
+      -0.035,
+      0.399
+     ],
+     "d_micro": 0.254,
+     "d_micro_ci": [
+      0.089,
+      0.433
+     ],
+     "by_domain": {
+      "cv_fr": 16.674,
+      "fleurs": 21.239,
+      "mls": 17.772,
+      "vibravox_clean": 11.745,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.907
+     },
+     "oracle_macro": 11.822,
+     "oracle_micro": 13.646,
+     "candidates": 16.134,
+     "weights": [
+      [
+       0.5,
+       0.3,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.3,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.3,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.3,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "rich10|ge25|K8|fixed": {
+     "macro_wer": 15.08,
+     "micro_wer": 16.402,
+     "cer": 6.73,
+     "errors": 7363,
+     "sub_del_ins": [
+      5513,
+      814,
+      1036
+     ],
+     "d_macro": -0.001,
+     "d_macro_ci": [
+      -0.252,
+      0.26
+     ],
+     "d_micro": 0.174,
+     "d_micro_ci": [
+      0.007,
+      0.364
+     ],
+     "by_domain": {
+      "cv_fr": 16.697,
+      "fleurs": 20.638,
+      "mls": 17.767,
+      "vibravox_clean": 11.661,
+      "vibravox_noisy": 10.038,
+      "voxpopuli": 13.681
+     },
+     "oracle_macro": 12.405,
+     "oracle_micro": 14.13,
+     "candidates": 8.16
+    },
+    "rich10|ge25|K8|cv3": {
+     "macro_wer": 15.099,
+     "micro_wer": 16.404,
+     "cer": 6.713,
+     "errors": 7364,
+     "sub_del_ins": [
+      5510,
+      823,
+      1031
+     ],
+     "d_macro": 0.019,
+     "d_macro_ci": [
+      -0.251,
+      0.3
+     ],
+     "d_micro": 0.176,
+     "d_micro_ci": [
+      0.005,
+      0.364
+     ],
+     "by_domain": {
+      "cv_fr": 16.674,
+      "fleurs": 20.939,
+      "mls": 17.763,
+      "vibravox_clean": 11.493,
+      "vibravox_noisy": 10.038,
+      "voxpopuli": 13.69
+     },
+     "oracle_macro": 12.405,
+     "oracle_micro": 14.13,
+     "candidates": 8.16,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.3,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.2,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "rich10|ge25|K16|fixed": {
+     "macro_wer": 15.08,
+     "micro_wer": 16.375,
+     "cer": 6.727,
+     "errors": 7351,
+     "sub_del_ins": [
+      5500,
+      838,
+      1013
+     ],
+     "d_macro": -0.001,
+     "d_macro_ci": [
+      -0.225,
+      0.236
+     ],
+     "d_micro": 0.147,
+     "d_micro_ci": [
+      -0.006,
+      0.322
+     ],
+     "by_domain": {
+      "cv_fr": 16.674,
+      "fleurs": 20.397,
+      "mls": 17.735,
+      "vibravox_clean": 11.577,
+      "vibravox_noisy": 10.417,
+      "voxpopuli": 13.681
+     },
+     "oracle_macro": 11.745,
+     "oracle_micro": 13.588,
+     "candidates": 16.136,
+     "homophone_errors": 1664,
+     "rare_errors": 2308,
+     "rare_words": 5684,
+     "very_rare_errors": 716,
+     "very_rare_words": 999
+    },
+    "rich10|ge25|K16|cv3": {
+     "macro_wer": 15.151,
+     "micro_wer": 16.384,
+     "cer": 6.712,
+     "errors": 7355,
+     "sub_del_ins": [
+      5499,
+      835,
+      1021
+     ],
+     "d_macro": 0.07,
+     "d_macro_ci": [
+      -0.183,
+      0.325
+     ],
+     "d_micro": 0.156,
+     "d_micro_ci": [
+      -0.002,
+      0.334
+     ],
+     "by_domain": {
+      "cv_fr": 16.595,
+      "fleurs": 20.878,
+      "mls": 17.74,
+      "vibravox_clean": 11.577,
+      "vibravox_noisy": 10.417,
+      "voxpopuli": 13.699
+     },
+     "oracle_macro": 11.745,
+     "oracle_micro": 13.588,
+     "candidates": 16.136,
+     "weights": [
+      [
+       0.3,
+       0.4,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.0,
+       0.3,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.2,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.0,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.3,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.2,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "rich14|ge25|K8|fixed": {
+     "macro_wer": 15.056,
+     "micro_wer": 16.342,
+     "cer": 6.746,
+     "errors": 7336,
+     "sub_del_ins": [
+      5479,
+      824,
+      1033
+     ],
+     "d_macro": -0.024,
+     "d_macro_ci": [
+      -0.25,
+      0.216
+     ],
+     "d_micro": 0.114,
+     "d_micro_ci": [
+      -0.049,
+      0.314
+     ],
+     "by_domain": {
+      "cv_fr": 16.652,
+      "fleurs": 20.939,
+      "mls": 17.67,
+      "vibravox_clean": 10.99,
+      "vibravox_noisy": 10.417,
+      "voxpopuli": 13.672
+     },
+     "oracle_macro": 12.331,
+     "oracle_micro": 14.074,
+     "candidates": 8.161
+    },
+    "rich14|ge25|K8|cv3": {
+     "macro_wer": 15.057,
+     "micro_wer": 16.391,
+     "cer": 6.748,
+     "errors": 7358,
+     "sub_del_ins": [
+      5490,
+      830,
+      1038
+     ],
+     "d_macro": -0.024,
+     "d_macro_ci": [
+      -0.299,
+      0.258
+     ],
+     "d_micro": 0.163,
+     "d_micro_ci": [
+      -0.011,
+      0.369
+     ],
+     "by_domain": {
+      "cv_fr": 16.686,
+      "fleurs": 21.059,
+      "mls": 17.642,
+      "vibravox_clean": 10.822,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.907
+     },
+     "oracle_macro": 12.331,
+     "oracle_micro": 14.074,
+     "candidates": 8.161,
+     "weights": [
+      [
+       0.2,
+       0.5,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0,
+       0.5,
+       2.0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "rich14|ge25|K16|fixed": {
+     "macro_wer": 15.052,
+     "micro_wer": 16.324,
+     "cer": 6.746,
+     "errors": 7328,
+     "sub_del_ins": [
+      5471,
+      840,
+      1017
+     ],
+     "d_macro": -0.028,
+     "d_macro_ci": [
+      -0.255,
+      0.213
+     ],
+     "d_micro": 0.096,
+     "d_micro_ci": [
+      -0.068,
+      0.291
+     ],
+     "by_domain": {
+      "cv_fr": 16.572,
+      "fleurs": 20.999,
+      "mls": 17.656,
+      "vibravox_clean": 10.99,
+      "vibravox_noisy": 10.417,
+      "voxpopuli": 13.681
+     },
+     "oracle_macro": 11.747,
+     "oracle_micro": 13.544,
+     "candidates": 16.131,
+     "homophone_errors": 1648,
+     "rare_errors": 2304,
+     "rare_words": 5684,
+     "very_rare_errors": 717,
+     "very_rare_words": 999
+    },
+    "rich14|ge25|K16|cv3": {
+     "macro_wer": 15.123,
+     "micro_wer": 16.366,
+     "cer": 6.764,
+     "errors": 7347,
+     "sub_del_ins": [
+      5480,
+      838,
+      1029
+     ],
+     "d_macro": 0.042,
+     "d_macro_ci": [
+      -0.193,
+      0.293
+     ],
+     "d_micro": 0.138,
+     "d_micro_ci": [
+      -0.034,
+      0.339
+     ],
+     "by_domain": {
+      "cv_fr": 16.583,
+      "fleurs": 21.119,
+      "mls": 17.661,
+      "vibravox_clean": 11.158,
+      "vibravox_noisy": 10.417,
+      "voxpopuli": 13.798
+     },
+     "oracle_macro": 11.747,
+     "oracle_micro": 13.544,
+     "candidates": 16.131,
+     "weights": [
+      [
+       0.2,
+       0.3,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.5,
+       2.0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.5,
+       2.0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.5,
+       2.0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "rich20|ge25|K8|fixed": {
+     "macro_wer": 15.006,
+     "micro_wer": 16.308,
+     "cer": 6.722,
+     "errors": 7321,
+     "sub_del_ins": [
+      5470,
+      818,
+      1033
+     ],
+     "d_macro": -0.075,
+     "d_macro_ci": [
+      -0.317,
+      0.176
+     ],
+     "d_micro": 0.08,
+     "d_micro_ci": [
+      -0.082,
+      0.265
+     ],
+     "by_domain": {
+      "cv_fr": 16.504,
+      "fleurs": 21.059,
+      "mls": 17.656,
+      "vibravox_clean": 10.906,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.681
+     },
+     "oracle_macro": 12.267,
+     "oracle_micro": 14.001,
+     "candidates": 8.159
+    },
+    "rich20|ge25|K8|cv3": {
+     "macro_wer": 15.064,
+     "micro_wer": 16.308,
+     "cer": 6.696,
+     "errors": 7321,
+     "sub_del_ins": [
+      5469,
+      814,
+      1038
+     ],
+     "d_macro": -0.016,
+     "d_macro_ci": [
+      -0.297,
+      0.276
+     ],
+     "d_micro": 0.08,
+     "d_micro_ci": [
+      -0.1,
+      0.289
+     ],
+     "by_domain": {
+      "cv_fr": 16.356,
+      "fleurs": 21.36,
+      "mls": 17.679,
+      "vibravox_clean": 11.074,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.69
+     },
+     "oracle_macro": 12.267,
+     "oracle_micro": 14.001,
+     "candidates": 8.159,
+     "weights": [
+      [
+       0.3,
+       0.3,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.3,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.5,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "rich20|ge25|K16|fixed": {
+     "macro_wer": 14.967,
+     "micro_wer": 16.277,
+     "cer": 6.729,
+     "errors": 7307,
+     "sub_del_ins": [
+      5455,
+      839,
+      1013
+     ],
+     "d_macro": -0.114,
+     "d_macro_ci": [
+      -0.364,
+      0.146
+     ],
+     "d_micro": 0.049,
+     "d_micro_ci": [
+      -0.111,
+      0.228
+     ],
+     "by_domain": {
+      "cv_fr": 16.39,
+      "fleurs": 20.939,
+      "mls": 17.633,
+      "vibravox_clean": 10.906,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.708
+     },
+     "oracle_macro": 11.715,
+     "oracle_micro": 13.473,
+     "candidates": 16.134,
+     "homophone_errors": 1640,
+     "rare_errors": 2293,
+     "rare_words": 5684,
+     "very_rare_errors": 710,
+     "very_rare_words": 999
+    },
+    "rich20|ge25|K16|cv3": {
+     "macro_wer": 15.027,
+     "micro_wer": 16.286,
+     "cer": 6.708,
+     "errors": 7311,
+     "sub_del_ins": [
+      5472,
+      820,
+      1019
+     ],
+     "d_macro": -0.054,
+     "d_macro_ci": [
+      -0.317,
+      0.216
+     ],
+     "d_micro": 0.058,
+     "d_micro_ci": [
+      -0.109,
+      0.247
+     ],
+     "by_domain": {
+      "cv_fr": 16.254,
+      "fleurs": 21.179,
+      "mls": 17.67,
+      "vibravox_clean": 10.906,
+      "vibravox_noisy": 10.417,
+      "voxpopuli": 13.735
+     },
+     "oracle_macro": 11.715,
+     "oracle_micro": 13.473,
+     "candidates": 16.134,
+     "weights": [
+      [
+       0.1,
+       0.3,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.0,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.3,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.3,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.1,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "10_w16|ge25|K8|fixed": {
+     "macro_wer": 15.282,
+     "micro_wer": 16.46,
+     "cer": 6.804,
+     "errors": 7389,
+     "sub_del_ins": [
+      5553,
+      864,
+      972
+     ],
+     "d_macro": 0.201,
+     "d_macro_ci": [
+      0.056,
+      0.353
+     ],
+     "d_micro": 0.232,
+     "d_micro_ci": [
+      0.115,
+      0.351
+     ],
+     "by_domain": {
+      "cv_fr": 16.833,
+      "fleurs": 21.36,
+      "mls": 17.684,
+      "vibravox_clean": 11.745,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.844
+     },
+     "oracle_macro": 12.713,
+     "oracle_micro": 14.39,
+     "candidates": 8.181
+    },
+    "10_w16|ge25|K8|cv3": {
+     "macro_wer": 15.332,
+     "micro_wer": 16.48,
+     "cer": 6.79,
+     "errors": 7398,
+     "sub_del_ins": [
+      5573,
+      866,
+      959
+     ],
+     "d_macro": 0.251,
+     "d_macro_ci": [
+      0.065,
+      0.438
+     ],
+     "d_micro": 0.252,
+     "d_micro_ci": [
+      0.118,
+      0.392
+     ],
+     "by_domain": {
+      "cv_fr": 16.754,
+      "fleurs": 21.841,
+      "mls": 17.647,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 9.848,
+      "voxpopuli": 13.988
+     },
+     "oracle_macro": 12.713,
+     "oracle_micro": 14.39,
+     "candidates": 8.181,
+     "weights": [
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "10_w16|ge25|K16|fixed": {
+     "macro_wer": 15.325,
+     "micro_wer": 16.491,
+     "cer": 6.814,
+     "errors": 7403,
+     "sub_del_ins": [
+      5557,
+      876,
+      970
+     ],
+     "d_macro": 0.244,
+     "d_macro_ci": [
+      0.104,
+      0.388
+     ],
+     "d_micro": 0.263,
+     "d_micro_ci": [
+      0.151,
+      0.38
+     ],
+     "by_domain": {
+      "cv_fr": 16.913,
+      "fleurs": 21.42,
+      "mls": 17.698,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.862
+     },
+     "oracle_macro": 12.426,
+     "oracle_micro": 14.163,
+     "candidates": 15.246,
+     "homophone_errors": 1665,
+     "rare_errors": 2350,
+     "rare_words": 5684,
+     "very_rare_errors": 719,
+     "very_rare_words": 999
+    },
+    "10_w16|ge25|K16|cv3": {
+     "macro_wer": 15.433,
+     "micro_wer": 16.502,
+     "cer": 6.79,
+     "errors": 7408,
+     "sub_del_ins": [
+      5571,
+      878,
+      959
+     ],
+     "d_macro": 0.352,
+     "d_macro_ci": [
+      0.192,
+      0.518
+     ],
+     "d_micro": 0.274,
+     "d_micro_ci": [
+      0.146,
+      0.41
+     ],
+     "by_domain": {
+      "cv_fr": 16.845,
+      "fleurs": 21.721,
+      "mls": 17.633,
+      "vibravox_clean": 12.164,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 14.006
+     },
+     "oracle_macro": 12.426,
+     "oracle_micro": 14.163,
+     "candidates": 15.246,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.5,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "10_w64|ge25|K8|fixed": {
+     "macro_wer": 14.978,
+     "micro_wer": 16.13,
+     "cer": 6.692,
+     "errors": 7241,
+     "sub_del_ins": [
+      5456,
+      850,
+      935
+     ],
+     "d_macro": -0.103,
+     "d_macro_ci": [
+      -0.339,
+      0.151
+     ],
+     "d_micro": -0.098,
+     "d_micro_ci": [
+      -0.209,
+      0.007
+     ],
+     "by_domain": {
+      "cv_fr": 16.14,
+      "fleurs": 20.578,
+      "mls": 17.494,
+      "vibravox_clean": 11.493,
+      "vibravox_noisy": 10.606,
+      "voxpopuli": 13.555
+     },
+     "oracle_macro": 11.986,
+     "oracle_micro": 13.769,
+     "candidates": 8.139
+    },
+    "10_w64|ge25|K8|cv3": {
+     "macro_wer": 14.955,
+     "micro_wer": 16.144,
+     "cer": 6.674,
+     "errors": 7247,
+     "sub_del_ins": [
+      5455,
+      855,
+      937
+     ],
+     "d_macro": -0.126,
+     "d_macro_ci": [
+      -0.417,
+      0.181
+     ],
+     "d_micro": -0.085,
+     "d_micro_ci": [
+      -0.221,
+      0.042
+     ],
+     "by_domain": {
+      "cv_fr": 16.174,
+      "fleurs": 20.818,
+      "mls": 17.457,
+      "vibravox_clean": 11.409,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.645
+     },
+     "oracle_macro": 11.986,
+     "oracle_micro": 13.769,
+     "candidates": 8.139,
+     "weights": [
+      [
+       0.3,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.5,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "10_w64|ge25|K16|fixed": {
+     "macro_wer": 14.993,
+     "micro_wer": 16.088,
+     "cer": 6.696,
+     "errors": 7222,
+     "sub_del_ins": [
+      5432,
+      878,
+      912
+     ],
+     "d_macro": -0.088,
+     "d_macro_ci": [
+      -0.306,
+      0.146
+     ],
+     "d_micro": -0.14,
+     "d_micro_ci": [
+      -0.25,
+      -0.032
+     ],
+     "by_domain": {
+      "cv_fr": 16.027,
+      "fleurs": 20.638,
+      "mls": 17.407,
+      "vibravox_clean": 11.661,
+      "vibravox_noisy": 10.606,
+      "voxpopuli": 13.618
+     },
+     "oracle_macro": 11.301,
+     "oracle_micro": 13.107,
+     "candidates": 16.129
+    },
+    "10_w64|ge25|K16|cv3": {
+     "macro_wer": 14.772,
+     "micro_wer": 16.039,
+     "cer": 6.665,
+     "errors": 7200,
+     "sub_del_ins": [
+      5403,
+      882,
+      915
+     ],
+     "d_macro": -0.309,
+     "d_macro_ci": [
+      -0.578,
+      -0.014
+     ],
+     "d_micro": -0.189,
+     "d_micro_ci": [
+      -0.303,
+      -0.077
+     ],
+     "by_domain": {
+      "cv_fr": 16.004,
+      "fleurs": 20.517,
+      "mls": 17.342,
+      "vibravox_clean": 11.661,
+      "vibravox_noisy": 9.47,
+      "voxpopuli": 13.636
+     },
+     "oracle_macro": 11.301,
+     "oracle_micro": 13.107,
+     "candidates": 16.129,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "10_word-0.75|ge25|K8|fixed": {
+     "macro_wer": 15.053,
+     "micro_wer": 16.126,
+     "cer": 6.715,
+     "errors": 7239,
+     "sub_del_ins": [
+      5472,
+      914,
+      853
+     ],
+     "d_macro": -0.028,
+     "d_macro_ci": [
+      -0.178,
+      0.149
+     ],
+     "d_micro": -0.102,
+     "d_micro_ci": [
+      -0.194,
+      -0.016
+     ],
+     "by_domain": {
+      "cv_fr": 16.379,
+      "fleurs": 21.059,
+      "mls": 17.337,
+      "vibravox_clean": 11.745,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.573
+     },
+     "oracle_macro": 12.193,
+     "oracle_micro": 13.813,
+     "candidates": 8.166
+    },
+    "10_word-0.75|ge25|K8|cv3": {
+     "macro_wer": 15.183,
+     "micro_wer": 16.159,
+     "cer": 6.708,
+     "errors": 7254,
+     "sub_del_ins": [
+      5484,
+      911,
+      859
+     ],
+     "d_macro": 0.102,
+     "d_macro_ci": [
+      -0.125,
+      0.355
+     ],
+     "d_micro": -0.069,
+     "d_micro_ci": [
+      -0.175,
+      0.032
+     ],
+     "by_domain": {
+      "cv_fr": 16.379,
+      "fleurs": 20.939,
+      "mls": 17.282,
+      "vibravox_clean": 11.913,
+      "vibravox_noisy": 10.795,
+      "voxpopuli": 13.789
+     },
+     "oracle_macro": 12.193,
+     "oracle_micro": 13.813,
+     "candidates": 8.166,
+     "weights": [
+      [
+       0.5,
+       0.3,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.6,
+       2.0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.5,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ]
+     ]
+    },
+    "10_word-0.75|ge25|K16|fixed": {
+     "macro_wer": 15.008,
+     "micro_wer": 16.108,
+     "cer": 6.719,
+     "errors": 7231,
+     "sub_del_ins": [
+      5459,
+      936,
+      836
+     ],
+     "d_macro": -0.073,
+     "d_macro_ci": [
+      -0.228,
+      0.106
+     ],
+     "d_micro": -0.12,
+     "d_micro_ci": [
+      -0.2,
+      -0.041
+     ],
+     "by_domain": {
+      "cv_fr": 16.299,
+      "fleurs": 20.939,
+      "mls": 17.346,
+      "vibravox_clean": 11.661,
+      "vibravox_noisy": 10.227,
+      "voxpopuli": 13.573
+     },
+     "oracle_macro": 11.618,
+     "oracle_micro": 13.332,
+     "candidates": 16.129
+    },
+    "10_word-0.75|ge25|K16|cv3": {
+     "macro_wer": 14.977,
+     "micro_wer": 16.095,
+     "cer": 6.697,
+     "errors": 7225,
+     "sub_del_ins": [
+      5459,
+      931,
+      835
+     ],
+     "d_macro": -0.104,
+     "d_macro_ci": [
+      -0.295,
+      0.104
+     ],
+     "d_micro": -0.134,
+     "d_micro_ci": [
+      -0.226,
+      -0.039
+     ],
+     "by_domain": {
+      "cv_fr": 16.254,
+      "fleurs": 20.818,
+      "mls": 17.333,
+      "vibravox_clean": 11.829,
+      "vibravox_noisy": 10.038,
+      "voxpopuli": 13.591
+     },
+     "oracle_macro": 11.618,
+     "oracle_micro": 13.332,
+     "candidates": 16.129,
+     "weights": [
+      [
+       0.5,
+       0.4,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.3,
+       0.4,
+       0,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.5,
+       0.4,
+       0.15,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "10_old|ge25|K8|fixed": {
+     "macro_wer": 16.291,
+     "micro_wer": 17.146,
+     "cer": 6.994,
+     "errors": 7697,
+     "sub_del_ins": [
+      5846,
+      932,
+      919
+     ],
+     "d_macro": 1.21,
+     "d_macro_ci": [
+      0.771,
+      1.67
+     ],
+     "d_micro": 0.918,
+     "d_micro_ci": [
+      0.692,
+      1.157
+     ],
+     "by_domain": {
+      "cv_fr": 17.878,
+      "fleurs": 22.563,
+      "mls": 18.239,
+      "vibravox_clean": 13.003,
+      "vibravox_noisy": 11.742,
+      "voxpopuli": 14.322
+     },
+     "oracle_macro": 13.517,
+     "oracle_micro": 15.023,
+     "candidates": 8.3,
+     "homophone_errors": 1799,
+     "rare_errors": 2433,
+     "rare_words": 5684,
+     "very_rare_errors": 703,
+     "very_rare_words": 999
+    },
+    "10_old|ge25|K8|cv3": {
+     "macro_wer": 16.359,
+     "micro_wer": 17.115,
+     "cer": 6.987,
+     "errors": 7683,
+     "sub_del_ins": [
+      5835,
+      932,
+      916
+     ],
+     "d_macro": 1.278,
+     "d_macro_ci": [
+      0.85,
+      1.698
+     ],
+     "d_micro": 0.887,
+     "d_micro_ci": [
+      0.651,
+      1.136
+     ],
+     "by_domain": {
+      "cv_fr": 17.765,
+      "fleurs": 22.563,
+      "mls": 18.179,
+      "vibravox_clean": 12.752,
+      "vibravox_noisy": 12.5,
+      "voxpopuli": 14.394
+     },
+     "oracle_macro": 13.517,
+     "oracle_micro": 15.023,
+     "candidates": 8.3,
+     "weights": [
+      [
+       0.2,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.6,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.1,
+       0.6,
+       0.3,
+       0.0,
+       0.0,
+       0.0,
+       2.5
+      ],
+      [
+       0.2,
+       0.6,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    },
+    "10_old|ge25|K16|fixed": {
+     "macro_wer": 16.281,
+     "micro_wer": 17.099,
+     "cer": 6.993,
+     "errors": 7676,
+     "sub_del_ins": [
+      5821,
+      945,
+      910
+     ],
+     "d_macro": 1.2,
+     "d_macro_ci": [
+      0.75,
+      1.665
+     ],
+     "d_micro": 0.871,
+     "d_micro_ci": [
+      0.632,
+      1.119
+     ],
+     "by_domain": {
+      "cv_fr": 17.719,
+      "fleurs": 22.503,
+      "mls": 18.207,
+      "vibravox_clean": 13.003,
+      "vibravox_noisy": 11.932,
+      "voxpopuli": 14.322
+     },
+     "oracle_macro": 13.176,
+     "oracle_micro": 14.687,
+     "candidates": 15.576
+    },
+    "10_old|ge25|K16|cv3": {
+     "macro_wer": 16.304,
+     "micro_wer": 17.081,
+     "cer": 6.991,
+     "errors": 7668,
+     "sub_del_ins": [
+      5808,
+      946,
+      914
+     ],
+     "d_macro": 1.223,
+     "d_macro_ci": [
+      0.787,
+      1.679
+     ],
+     "d_micro": 0.853,
+     "d_micro_ci": [
+      0.609,
+      1.112
+     ],
+     "by_domain": {
+      "cv_fr": 17.787,
+      "fleurs": 22.623,
+      "mls": 18.096,
+      "vibravox_clean": 12.584,
+      "vibravox_noisy": 12.311,
+      "voxpopuli": 14.421
+     },
+     "oracle_macro": 13.176,
+     "oracle_micro": 14.687,
+     "candidates": 15.576,
+     "weights": [
+      [
+       0.5,
+       0.6,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0,
+       0.5,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.3,
+       0.4,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.5,
+       0.6,
+       0.8,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ],
+      [
+       0.2,
+       0.6,
+       1.2,
+       0.0,
+       0.0,
+       0.0,
+       4.0
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "confirmed_on_the_other_clips": {
+  "clips": 6357,
+  "words": 131561,
+  "reference": "10_old|ge25|K8|fixed",
+  "bootstrap": {
+   "method": "paired cluster bootstrap, stratified by domain, VibraVox speakers drawn jointly",
+   "clusters": 2116,
+   "resamples": 5000,
+   "seed": 42,
+   "strata": [
+    {
+     "domains": [
+      "cv_fr"
+     ],
+     "clusters": 1763,
+     "few_clusters": false
+    },
+    {
+     "domains": [
+      "fleurs"
+     ],
+     "clusters": 107,
+     "few_clusters": false
+    },
+    {
+     "domains": [
+      "mls"
+     ],
+     "clusters": 18,
+     "few_clusters": false
+    },
+    {
+     "domains": [
+      "vibravox_clean",
+      "vibravox_noisy"
+     ],
+     "clusters": 18,
+     "few_clusters": false
+    },
+    {
+     "domains": [
+      "voxpopuli"
+     ],
+     "clusters": 210,
+     "few_clusters": false
+    }
+   ]
+  },
+  "variants": {
+   "C8.8|ge25|K8|none": {
+    "macro_wer": 15.784,
+    "micro_wer": 17.534,
+    "cer": 7.311,
+    "errors": 23068,
+    "sub_del_ins": [
+     17210,
+     2208,
+     3650
+    ],
+    "d_macro": 0.075,
+    "d_macro_ci": [
+     -0.146,
+     0.304
+    ],
+    "d_micro": -0.149,
+    "d_micro_ci": [
+     -0.294,
+     0.001
+    ],
+    "by_domain": {
+     "cv_fr": 17.778,
+     "fleurs": 20.803,
+     "mls": 19.068,
+     "vibravox_clean": 11.54,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.419
+    },
+    "oracle_macro": 12.245,
+    "oracle_micro": 14.565,
+    "candidates": 8.167
+   },
+   "C8.8|ge25|K8|fixed": {
+    "macro_wer": 14.921,
+    "micro_wer": 16.849,
+    "cer": 7.12,
+    "errors": 22167,
+    "sub_del_ins": [
+     16610,
+     2532,
+     3025
+    ],
+    "d_macro": -0.788,
+    "d_macro_ci": [
+     -1.048,
+     -0.541
+    ],
+    "d_micro": -0.834,
+    "d_micro_ci": [
+     -0.957,
+     -0.714
+    ],
+    "by_domain": {
+     "cv_fr": 16.377,
+     "fleurs": 20.0,
+     "mls": 18.547,
+     "vibravox_clean": 10.568,
+     "vibravox_noisy": 9.93,
+     "voxpopuli": 14.105
+    },
+    "oracle_macro": 12.245,
+    "oracle_micro": 14.565,
+    "candidates": 8.167
+   },
+   "C8.8|ge25|K16|none": {
+    "macro_wer": 15.784,
+    "micro_wer": 17.534,
+    "cer": 7.311,
+    "errors": 23068,
+    "sub_del_ins": [
+     17210,
+     2208,
+     3650
+    ],
+    "d_macro": 0.075,
+    "d_macro_ci": [
+     -0.146,
+     0.304
+    ],
+    "d_micro": -0.149,
+    "d_micro_ci": [
+     -0.294,
+     0.001
+    ],
+    "by_domain": {
+     "cv_fr": 17.778,
+     "fleurs": 20.803,
+     "mls": 19.068,
+     "vibravox_clean": 11.54,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.419
+    },
+    "oracle_macro": 11.581,
+    "oracle_micro": 14.014,
+    "candidates": 16.14
+   },
+   "C8.8|ge25|K16|fixed": {
+    "macro_wer": 14.806,
+    "micro_wer": 16.796,
+    "cer": 7.124,
+    "errors": 22097,
+    "sub_del_ins": [
+     16554,
+     2581,
+     2962
+    ],
+    "d_macro": -0.904,
+    "d_macro_ci": [
+     -1.189,
+     -0.637
+    ],
+    "d_micro": -0.887,
+    "d_micro_ci": [
+     -1.018,
+     -0.762
+    ],
+    "by_domain": {
+     "cv_fr": 16.309,
+     "fleurs": 19.9,
+     "mls": 18.471,
+     "vibravox_clean": 10.568,
+     "vibravox_noisy": 9.463,
+     "voxpopuli": 14.125
+    },
+    "oracle_macro": 11.581,
+    "oracle_micro": 14.014,
+    "candidates": 16.14,
+    "homophone_errors": 4890,
+    "rare_errors": 7162,
+    "rare_words": 17029,
+    "very_rare_errors": 2114,
+    "very_rare_words": 2991
+   },
+   "C8.8|full|K8|none": {
+    "macro_wer": 15.784,
+    "micro_wer": 17.534,
+    "cer": 7.311,
+    "errors": 23068,
+    "sub_del_ins": [
+     17210,
+     2208,
+     3650
+    ],
+    "d_macro": 0.075,
+    "d_macro_ci": [
+     -0.146,
+     0.304
+    ],
+    "d_micro": -0.149,
+    "d_micro_ci": [
+     -0.294,
+     0.001
+    ],
+    "by_domain": {
+     "cv_fr": 17.778,
+     "fleurs": 20.803,
+     "mls": 19.068,
+     "vibravox_clean": 11.54,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.419
+    },
+    "oracle_macro": 12.245,
+    "oracle_micro": 14.565,
+    "candidates": 8.167
+   },
+   "C8.8|full|K8|fixed": {
+    "macro_wer": 14.936,
+    "micro_wer": 16.859,
+    "cer": 7.126,
+    "errors": 22180,
+    "sub_del_ins": [
+     16616,
+     2535,
+     3029
+    ],
+    "d_macro": -0.774,
+    "d_macro_ci": [
+     -1.031,
+     -0.528
+    ],
+    "d_micro": -0.824,
+    "d_micro_ci": [
+     -0.949,
+     -0.702
+    ],
+    "by_domain": {
+     "cv_fr": 16.395,
+     "fleurs": 20.025,
+     "mls": 18.55,
+     "vibravox_clean": 10.598,
+     "vibravox_noisy": 9.93,
+     "voxpopuli": 14.118
+    },
+    "oracle_macro": 12.245,
+    "oracle_micro": 14.565,
+    "candidates": 8.167
+   },
+   "C8.8|full|K16|none": {
+    "macro_wer": 15.784,
+    "micro_wer": 17.534,
+    "cer": 7.311,
+    "errors": 23068,
+    "sub_del_ins": [
+     17210,
+     2208,
+     3650
+    ],
+    "d_macro": 0.075,
+    "d_macro_ci": [
+     -0.146,
+     0.304
+    ],
+    "d_micro": -0.149,
+    "d_micro_ci": [
+     -0.294,
+     0.001
+    ],
+    "by_domain": {
+     "cv_fr": 17.778,
+     "fleurs": 20.803,
+     "mls": 19.068,
+     "vibravox_clean": 11.54,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.419
+    },
+    "oracle_macro": 11.581,
+    "oracle_micro": 14.014,
+    "candidates": 16.14
+   },
+   "C8.8|full|K16|fixed": {
+    "macro_wer": 14.809,
+    "micro_wer": 16.794,
+    "cer": 7.129,
+    "errors": 22094,
+    "sub_del_ins": [
+     16545,
+     2584,
+     2965
+    ],
+    "d_macro": -0.901,
+    "d_macro_ci": [
+     -1.186,
+     -0.634
+    ],
+    "d_micro": -0.889,
+    "d_micro_ci": [
+     -1.021,
+     -0.766
+    ],
+    "by_domain": {
+     "cv_fr": 16.305,
+     "fleurs": 19.925,
+     "mls": 18.467,
+     "vibravox_clean": 10.568,
+     "vibravox_noisy": 9.463,
+     "voxpopuli": 14.125
+    },
+    "oracle_macro": 11.581,
+    "oracle_micro": 14.014,
+    "candidates": 16.14
+   },
+   "10|ge25|K8|none": {
+    "macro_wer": 15.757,
+    "micro_wer": 17.496,
+    "cer": 7.298,
+    "errors": 23018,
+    "sub_del_ins": [
+     17205,
+     2181,
+     3632
+    ],
+    "d_macro": 0.048,
+    "d_macro_ci": [
+     -0.18,
+     0.28
+    ],
+    "d_micro": -0.187,
+    "d_micro_ci": [
+     -0.341,
+     -0.041
+    ],
+    "by_domain": {
+     "cv_fr": 17.724,
+     "fleurs": 20.728,
+     "mls": 19.003,
+     "vibravox_clean": 11.54,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.452
+    },
+    "oracle_macro": 12.196,
+    "oracle_micro": 14.518,
+    "candidates": 8.167
+   },
+   "10|ge25|K8|fixed": {
+    "macro_wer": 14.856,
+    "micro_wer": 16.847,
+    "cer": 7.112,
+    "errors": 22164,
+    "sub_del_ins": [
+     16616,
+     2515,
+     3033
+    ],
+    "d_macro": -0.853,
+    "d_macro_ci": [
+     -1.115,
+     -0.603
+    ],
+    "d_micro": -0.836,
+    "d_micro_ci": [
+     -0.957,
+     -0.719
+    ],
+    "by_domain": {
+     "cv_fr": 16.412,
+     "fleurs": 19.724,
+     "mls": 18.53,
+     "vibravox_clean": 10.386,
+     "vibravox_noisy": 9.93,
+     "voxpopuli": 14.155
+    },
+    "oracle_macro": 12.196,
+    "oracle_micro": 14.518,
+    "candidates": 8.167
+   },
+   "10|ge25|K16|none": {
+    "macro_wer": 15.757,
+    "micro_wer": 17.496,
+    "cer": 7.298,
+    "errors": 23018,
+    "sub_del_ins": [
+     17205,
+     2181,
+     3632
+    ],
+    "d_macro": 0.048,
+    "d_macro_ci": [
+     -0.18,
+     0.28
+    ],
+    "d_micro": -0.187,
+    "d_micro_ci": [
+     -0.341,
+     -0.041
+    ],
+    "by_domain": {
+     "cv_fr": 17.724,
+     "fleurs": 20.728,
+     "mls": 19.003,
+     "vibravox_clean": 11.54,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.452
+    },
+    "oracle_macro": 11.548,
+    "oracle_micro": 13.99,
+    "candidates": 16.137
+   },
+   "10|ge25|K16|fixed": {
+    "macro_wer": 14.775,
+    "micro_wer": 16.817,
+    "cer": 7.124,
+    "errors": 22125,
+    "sub_del_ins": [
+     16584,
+     2578,
+     2963
+    ],
+    "d_macro": -0.935,
+    "d_macro_ci": [
+     -1.209,
+     -0.68
+    ],
+    "d_micro": -0.866,
+    "d_micro_ci": [
+     -0.988,
+     -0.745
+    ],
+    "by_domain": {
+     "cv_fr": 16.352,
+     "fleurs": 19.699,
+     "mls": 18.499,
+     "vibravox_clean": 10.355,
+     "vibravox_noisy": 9.579,
+     "voxpopuli": 14.165
+    },
+    "oracle_macro": 11.548,
+    "oracle_micro": 13.99,
+    "candidates": 16.137,
+    "homophone_errors": 4879,
+    "rare_errors": 7176,
+    "rare_words": 17029,
+    "very_rare_errors": 2124,
+    "very_rare_words": 2991
+   },
+   "10|full|K8|none": {
+    "macro_wer": 15.757,
+    "micro_wer": 17.496,
+    "cer": 7.298,
+    "errors": 23018,
+    "sub_del_ins": [
+     17205,
+     2181,
+     3632
+    ],
+    "d_macro": 0.048,
+    "d_macro_ci": [
+     -0.18,
+     0.28
+    ],
+    "d_micro": -0.187,
+    "d_micro_ci": [
+     -0.341,
+     -0.041
+    ],
+    "by_domain": {
+     "cv_fr": 17.724,
+     "fleurs": 20.728,
+     "mls": 19.003,
+     "vibravox_clean": 11.54,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.452
+    },
+    "oracle_macro": 12.196,
+    "oracle_micro": 14.518,
+    "candidates": 8.167
+   },
+   "10|full|K8|fixed": {
+    "macro_wer": 14.881,
+    "micro_wer": 16.855,
+    "cer": 7.118,
+    "errors": 22174,
+    "sub_del_ins": [
+     16624,
+     2518,
+     3032
+    ],
+    "d_macro": -0.829,
+    "d_macro_ci": [
+     -1.098,
+     -0.583
+    ],
+    "d_micro": -0.829,
+    "d_micro_ci": [
+     -0.955,
+     -0.708
+    ],
+    "by_domain": {
+     "cv_fr": 16.416,
+     "fleurs": 19.824,
+     "mls": 18.53,
+     "vibravox_clean": 10.416,
+     "vibravox_noisy": 9.93,
+     "voxpopuli": 14.168
+    },
+    "oracle_macro": 12.196,
+    "oracle_micro": 14.518,
+    "candidates": 8.167
+   },
+   "10|full|K16|none": {
+    "macro_wer": 15.757,
+    "micro_wer": 17.496,
+    "cer": 7.298,
+    "errors": 23018,
+    "sub_del_ins": [
+     17205,
+     2181,
+     3632
+    ],
+    "d_macro": 0.048,
+    "d_macro_ci": [
+     -0.18,
+     0.28
+    ],
+    "d_micro": -0.187,
+    "d_micro_ci": [
+     -0.341,
+     -0.041
+    ],
+    "by_domain": {
+     "cv_fr": 17.724,
+     "fleurs": 20.728,
+     "mls": 19.003,
+     "vibravox_clean": 11.54,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.452
+    },
+    "oracle_macro": 11.548,
+    "oracle_micro": 13.99,
+    "candidates": 16.137
+   },
+   "10|full|K16|fixed": {
+    "macro_wer": 14.792,
+    "micro_wer": 16.817,
+    "cer": 7.13,
+    "errors": 22124,
+    "sub_del_ins": [
+     16577,
+     2585,
+     2962
+    ],
+    "d_macro": -0.918,
+    "d_macro_ci": [
+     -1.19,
+     -0.666
+    ],
+    "d_micro": -0.867,
+    "d_micro_ci": [
+     -0.985,
+     -0.748
+    ],
+    "by_domain": {
+     "cv_fr": 16.341,
+     "fleurs": 19.824,
+     "mls": 18.5,
+     "vibravox_clean": 10.355,
+     "vibravox_noisy": 9.579,
+     "voxpopuli": 14.151
+    },
+    "oracle_macro": 11.548,
+    "oracle_micro": 13.99,
+    "candidates": 16.137,
+    "homophone_errors": 4868,
+    "rare_errors": 7158,
+    "rare_words": 17029,
+    "very_rare_errors": 2131,
+    "very_rare_words": 2991
+   },
+   "C12|ge25|K8|none": {
+    "macro_wer": 15.777,
+    "micro_wer": 17.475,
+    "cer": 7.287,
+    "errors": 22990,
+    "sub_del_ins": [
+     17156,
+     2186,
+     3648
+    ],
+    "d_macro": 0.067,
+    "d_macro_ci": [
+     -0.166,
+     0.3
+    ],
+    "d_micro": -0.208,
+    "d_micro_ci": [
+     -0.353,
+     -0.06
+    ],
+    "by_domain": {
+     "cv_fr": 17.639,
+     "fleurs": 20.903,
+     "mls": 19.0,
+     "vibravox_clean": 11.479,
+     "vibravox_noisy": 11.215,
+     "voxpopuli": 14.425
+    },
+    "oracle_macro": 12.105,
+    "oracle_micro": 14.45,
+    "candidates": 8.166
+   },
+   "C12|ge25|K8|fixed": {
+    "macro_wer": 14.828,
+    "micro_wer": 16.766,
+    "cer": 7.093,
+    "errors": 22057,
+    "sub_del_ins": [
+     16512,
+     2529,
+     3016
+    ],
+    "d_macro": -0.881,
+    "d_macro_ci": [
+     -1.16,
+     -0.628
+    ],
+    "d_micro": -0.917,
+    "d_micro_ci": [
+     -1.056,
+     -0.786
+    ],
+    "by_domain": {
+     "cv_fr": 16.277,
+     "fleurs": 19.824,
+     "mls": 18.457,
+     "vibravox_clean": 10.416,
+     "vibravox_noisy": 9.93,
+     "voxpopuli": 14.066
+    },
+    "oracle_macro": 12.105,
+    "oracle_micro": 14.45,
+    "candidates": 8.166
+   },
+   "C12|ge25|K16|none": {
+    "macro_wer": 15.777,
+    "micro_wer": 17.475,
+    "cer": 7.287,
+    "errors": 22990,
+    "sub_del_ins": [
+     17156,
+     2186,
+     3648
+    ],
+    "d_macro": 0.067,
+    "d_macro_ci": [
+     -0.166,
+     0.3
+    ],
+    "d_micro": -0.208,
+    "d_micro_ci": [
+     -0.353,
+     -0.06
+    ],
+    "by_domain": {
+     "cv_fr": 17.639,
+     "fleurs": 20.903,
+     "mls": 19.0,
+     "vibravox_clean": 11.479,
+     "vibravox_noisy": 11.215,
+     "voxpopuli": 14.425
+    },
+    "oracle_macro": 11.533,
+    "oracle_micro": 13.941,
+    "candidates": 16.137
+   },
+   "C12|ge25|K16|fixed": {
+    "macro_wer": 14.757,
+    "micro_wer": 16.751,
+    "cer": 7.102,
+    "errors": 22038,
+    "sub_del_ins": [
+     16499,
+     2568,
+     2971
+    ],
+    "d_macro": -0.952,
+    "d_macro_ci": [
+     -1.24,
+     -0.694
+    ],
+    "d_micro": -0.932,
+    "d_micro_ci": [
+     -1.071,
+     -0.803
+    ],
+    "by_domain": {
+     "cv_fr": 16.231,
+     "fleurs": 19.699,
+     "mls": 18.456,
+     "vibravox_clean": 10.386,
+     "vibravox_noisy": 9.696,
+     "voxpopuli": 14.075
+    },
+    "oracle_macro": 11.533,
+    "oracle_micro": 13.941,
+    "candidates": 16.137,
+    "homophone_errors": 4848,
+    "rare_errors": 7147,
+    "rare_words": 17029,
+    "very_rare_errors": 2116,
+    "very_rare_words": 2991
+   },
+   "C12|full|K8|none": {
+    "macro_wer": 15.777,
+    "micro_wer": 17.475,
+    "cer": 7.287,
+    "errors": 22990,
+    "sub_del_ins": [
+     17156,
+     2186,
+     3648
+    ],
+    "d_macro": 0.067,
+    "d_macro_ci": [
+     -0.166,
+     0.3
+    ],
+    "d_micro": -0.208,
+    "d_micro_ci": [
+     -0.353,
+     -0.06
+    ],
+    "by_domain": {
+     "cv_fr": 17.639,
+     "fleurs": 20.903,
+     "mls": 19.0,
+     "vibravox_clean": 11.479,
+     "vibravox_noisy": 11.215,
+     "voxpopuli": 14.425
+    },
+    "oracle_macro": 12.105,
+    "oracle_micro": 14.45,
+    "candidates": 8.166
+   },
+   "C12|full|K8|fixed": {
+    "macro_wer": 14.838,
+    "micro_wer": 16.769,
+    "cer": 7.101,
+    "errors": 22061,
+    "sub_del_ins": [
+     16514,
+     2526,
+     3021
+    ],
+    "d_macro": -0.872,
+    "d_macro_ci": [
+     -1.153,
+     -0.616
+    ],
+    "d_micro": -0.914,
+    "d_micro_ci": [
+     -1.049,
+     -0.784
+    ],
+    "by_domain": {
+     "cv_fr": 16.28,
+     "fleurs": 19.9,
+     "mls": 18.454,
+     "vibravox_clean": 10.386,
+     "vibravox_noisy": 9.93,
+     "voxpopuli": 14.075
+    },
+    "oracle_macro": 12.105,
+    "oracle_micro": 14.45,
+    "candidates": 8.166
+   },
+   "C12|full|K16|none": {
+    "macro_wer": 15.777,
+    "micro_wer": 17.475,
+    "cer": 7.287,
+    "errors": 22990,
+    "sub_del_ins": [
+     17156,
+     2186,
+     3648
+    ],
+    "d_macro": 0.067,
+    "d_macro_ci": [
+     -0.166,
+     0.3
+    ],
+    "d_micro": -0.208,
+    "d_micro_ci": [
+     -0.353,
+     -0.06
+    ],
+    "by_domain": {
+     "cv_fr": 17.639,
+     "fleurs": 20.903,
+     "mls": 19.0,
+     "vibravox_clean": 11.479,
+     "vibravox_noisy": 11.215,
+     "voxpopuli": 14.425
+    },
+    "oracle_macro": 11.533,
+    "oracle_micro": 13.941,
+    "candidates": 16.137
+   },
+   "C12|full|K16|fixed": {
+    "macro_wer": 14.769,
+    "micro_wer": 16.747,
+    "cer": 7.107,
+    "errors": 22032,
+    "sub_del_ins": [
+     16490,
+     2571,
+     2971
+    ],
+    "d_macro": -0.94,
+    "d_macro_ci": [
+     -1.231,
+     -0.683
+    ],
+    "d_micro": -0.936,
+    "d_micro_ci": [
+     -1.073,
+     -0.808
+    ],
+    "by_domain": {
+     "cv_fr": 16.216,
+     "fleurs": 19.799,
+     "mls": 18.45,
+     "vibravox_clean": 10.386,
+     "vibravox_noisy": 9.696,
+     "voxpopuli": 14.069
+    },
+    "oracle_macro": 11.533,
+    "oracle_micro": 13.941,
+    "candidates": 16.137
+   },
+   "10_w64|ge25|K8|none": {
+    "macro_wer": 15.661,
+    "micro_wer": 17.415,
+    "cer": 7.24,
+    "errors": 22912,
+    "sub_del_ins": [
+     17079,
+     2151,
+     3682
+    ],
+    "d_macro": -0.049,
+    "d_macro_ci": [
+     -0.283,
+     0.192
+    ],
+    "d_micro": -0.268,
+    "d_micro_ci": [
+     -0.423,
+     -0.117
+    ],
+    "by_domain": {
+     "cv_fr": 17.664,
+     "fleurs": 20.502,
+     "mls": 18.957,
+     "vibravox_clean": 11.449,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.297
+    },
+    "oracle_macro": 11.993,
+    "oracle_micro": 14.297,
+    "candidates": 8.151
+   },
+   "10_w64|ge25|K8|fixed": {
+    "macro_wer": 14.704,
+    "micro_wer": 16.685,
+    "cer": 7.049,
+    "errors": 21951,
+    "sub_del_ins": [
+     16424,
+     2509,
+     3018
+    ],
+    "d_macro": -1.006,
+    "d_macro_ci": [
+     -1.295,
+     -0.743
+    ],
+    "d_micro": -0.998,
+    "d_micro_ci": [
+     -1.128,
+     -0.869
+    ],
+    "by_domain": {
+     "cv_fr": 16.134,
+     "fleurs": 19.523,
+     "mls": 18.427,
+     "vibravox_clean": 10.234,
+     "vibravox_noisy": 9.93,
+     "voxpopuli": 13.973
+    },
+    "oracle_macro": 11.993,
+    "oracle_micro": 14.297,
+    "candidates": 8.151
+   },
+   "10_w64|ge25|K16|none": {
+    "macro_wer": 15.661,
+    "micro_wer": 17.415,
+    "cer": 7.24,
+    "errors": 22912,
+    "sub_del_ins": [
+     17079,
+     2151,
+     3682
+    ],
+    "d_macro": -0.049,
+    "d_macro_ci": [
+     -0.283,
+     0.192
+    ],
+    "d_micro": -0.268,
+    "d_micro_ci": [
+     -0.423,
+     -0.117
+    ],
+    "by_domain": {
+     "cv_fr": 17.664,
+     "fleurs": 20.502,
+     "mls": 18.957,
+     "vibravox_clean": 11.449,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.297
+    },
+    "oracle_macro": 11.239,
+    "oracle_micro": 13.626,
+    "candidates": 16.139
+   },
+   "10_w64|ge25|K16|fixed": {
+    "macro_wer": 14.562,
+    "micro_wer": 16.646,
+    "cer": 7.052,
+    "errors": 21900,
+    "sub_del_ins": [
+     16363,
+     2573,
+     2964
+    ],
+    "d_macro": -1.147,
+    "d_macro_ci": [
+     -1.468,
+     -0.859
+    ],
+    "d_micro": -1.037,
+    "d_micro_ci": [
+     -1.182,
+     -0.899
+    ],
+    "by_domain": {
+     "cv_fr": 16.059,
+     "fleurs": 19.448,
+     "mls": 18.387,
+     "vibravox_clean": 10.264,
+     "vibravox_noisy": 9.229,
+     "voxpopuli": 13.986
+    },
+    "oracle_macro": 11.239,
+    "oracle_micro": 13.626,
+    "candidates": 16.139,
+    "homophone_errors": 4867,
+    "rare_errors": 7112,
+    "rare_words": 17029,
+    "very_rare_errors": 2117,
+    "very_rare_words": 2991
+   },
+   "10_w64|full|K8|none": {
+    "macro_wer": 15.661,
+    "micro_wer": 17.415,
+    "cer": 7.24,
+    "errors": 22912,
+    "sub_del_ins": [
+     17079,
+     2151,
+     3682
+    ],
+    "d_macro": -0.049,
+    "d_macro_ci": [
+     -0.283,
+     0.192
+    ],
+    "d_micro": -0.268,
+    "d_micro_ci": [
+     -0.423,
+     -0.117
+    ],
+    "by_domain": {
+     "cv_fr": 17.664,
+     "fleurs": 20.502,
+     "mls": 18.957,
+     "vibravox_clean": 11.449,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.297
+    },
+    "oracle_macro": 11.993,
+    "oracle_micro": 14.297,
+    "candidates": 8.151
+   },
+   "10_w64|full|K8|fixed": {
+    "macro_wer": 14.723,
+    "micro_wer": 16.69,
+    "cer": 7.057,
+    "errors": 21958,
+    "sub_del_ins": [
+     16434,
+     2507,
+     3017
+    ],
+    "d_macro": -0.987,
+    "d_macro_ci": [
+     -1.279,
+     -0.725
+    ],
+    "d_micro": -0.993,
+    "d_micro_ci": [
+     -1.126,
+     -0.863
+    ],
+    "by_domain": {
+     "cv_fr": 16.141,
+     "fleurs": 19.598,
+     "mls": 18.428,
+     "vibravox_clean": 10.264,
+     "vibravox_noisy": 9.93,
+     "voxpopuli": 13.973
+    },
+    "oracle_macro": 11.993,
+    "oracle_micro": 14.297,
+    "candidates": 8.151
+   },
+   "10_w64|full|K16|none": {
+    "macro_wer": 15.661,
+    "micro_wer": 17.415,
+    "cer": 7.24,
+    "errors": 22912,
+    "sub_del_ins": [
+     17079,
+     2151,
+     3682
+    ],
+    "d_macro": -0.049,
+    "d_macro_ci": [
+     -0.283,
+     0.192
+    ],
+    "d_micro": -0.268,
+    "d_micro_ci": [
+     -0.423,
+     -0.117
+    ],
+    "by_domain": {
+     "cv_fr": 17.664,
+     "fleurs": 20.502,
+     "mls": 18.957,
+     "vibravox_clean": 11.449,
+     "vibravox_noisy": 11.098,
+     "voxpopuli": 14.297
+    },
+    "oracle_macro": 11.239,
+    "oracle_micro": 13.626,
+    "candidates": 16.139
+   },
+   "10_w64|full|K16|fixed": {
+    "macro_wer": 14.57,
+    "micro_wer": 16.64,
+    "cer": 7.059,
+    "errors": 21892,
+    "sub_del_ins": [
+     16355,
+     2575,
+     2962
+    ],
+    "d_macro": -1.14,
+    "d_macro_ci": [
+     -1.459,
+     -0.845
+    ],
+    "d_micro": -1.043,
+    "d_micro_ci": [
+     -1.19,
+     -0.904
+    ],
+    "by_domain": {
+     "cv_fr": 16.059,
+     "fleurs": 19.523,
+     "mls": 18.382,
+     "vibravox_clean": 10.264,
+     "vibravox_noisy": 9.229,
+     "voxpopuli": 13.96
+    },
+    "oracle_macro": 11.239,
+    "oracle_micro": 13.626,
+    "candidates": 16.139
+   },
+   "10_old|ge25|K8|none": {
+    "macro_wer": 16.692,
+    "micro_wer": 18.347,
+    "cer": 7.588,
+    "errors": 24137,
+    "sub_del_ins": [
+     18205,
+     2437,
+     3495
+    ],
+    "d_macro": 0.983,
+    "d_macro_ci": [
+     0.731,
+     1.234
+    ],
+    "d_micro": 0.664,
+    "d_micro_ci": [
+     0.575,
+     0.756
+    ],
+    "by_domain": {
+     "cv_fr": 18.69,
+     "fleurs": 22.384,
+     "mls": 19.828,
+     "vibravox_clean": 12.42,
+     "vibravox_noisy": 11.682,
+     "voxpopuli": 15.148
+    },
+    "oracle_macro": 13.284,
+    "oracle_micro": 15.61,
+    "candidates": 8.317
+   },
+   "10_old|ge25|K8|fixed": {
+    "macro_wer": 15.71,
+    "micro_wer": 17.683,
+    "cer": 7.358,
+    "errors": 23264,
+    "sub_del_ins": [
+     17662,
+     2771,
+     2831
+    ],
+    "d_macro": 0.0,
+    "d_macro_ci": [
+     0.0,
+     0.0
+    ],
+    "d_micro": 0.0,
+    "d_micro_ci": [
+     0.0,
+     0.0
+    ],
+    "by_domain": {
+     "cv_fr": 17.45,
+     "fleurs": 21.455,
+     "mls": 19.41,
+     "vibravox_clean": 11.418,
+     "vibravox_noisy": 9.93,
+     "voxpopuli": 14.594
+    },
+    "oracle_macro": 13.284,
+    "oracle_micro": 15.61,
+    "candidates": 8.317,
+    "homophone_errors": 5238,
+    "rare_errors": 7520,
+    "rare_words": 17029,
+    "very_rare_errors": 2120,
+    "very_rare_words": 2991
+   },
+   "10_old|ge25|K16|none": {
+    "macro_wer": 16.692,
+    "micro_wer": 18.347,
+    "cer": 7.588,
+    "errors": 24137,
+    "sub_del_ins": [
+     18205,
+     2437,
+     3495
+    ],
+    "d_macro": 0.983,
+    "d_macro_ci": [
+     0.731,
+     1.234
+    ],
+    "d_micro": 0.664,
+    "d_micro_ci": [
+     0.575,
+     0.756
+    ],
+    "by_domain": {
+     "cv_fr": 18.69,
+     "fleurs": 22.384,
+     "mls": 19.828,
+     "vibravox_clean": 12.42,
+     "vibravox_noisy": 11.682,
+     "voxpopuli": 15.148
+    },
+    "oracle_macro": 12.929,
+    "oracle_micro": 15.274,
+    "candidates": 15.588
+   },
+   "10_old|ge25|K16|fixed": {
+    "macro_wer": 15.681,
+    "micro_wer": 17.667,
+    "cer": 7.357,
+    "errors": 23243,
+    "sub_del_ins": [
+     17650,
+     2796,
+     2797
+    ],
+    "d_macro": -0.029,
+    "d_macro_ci": [
+     -0.075,
+     0.01
+    ],
+    "d_micro": -0.016,
+    "d_micro_ci": [
+     -0.041,
+     0.007
+    ],
+    "by_domain": {
+     "cv_fr": 17.432,
+     "fleurs": 21.556,
+     "mls": 19.404,
+     "vibravox_clean": 11.327,
+     "vibravox_noisy": 9.813,
+     "voxpopuli": 14.554
+    },
+    "oracle_macro": 12.929,
+    "oracle_micro": 15.274,
+    "candidates": 15.588
+   },
+   "10_old|full|K8|none": {
+    "macro_wer": 16.692,
+    "micro_wer": 18.347,
+    "cer": 7.588,
+    "errors": 24137,
+    "sub_del_ins": [
+     18205,
+     2437,
+     3495
+    ],
+    "d_macro": 0.983,
+    "d_macro_ci": [
+     0.731,
+     1.234
+    ],
+    "d_micro": 0.664,
+    "d_micro_ci": [
+     0.575,
+     0.756
+    ],
+    "by_domain": {
+     "cv_fr": 18.69,
+     "fleurs": 22.384,
+     "mls": 19.828,
+     "vibravox_clean": 12.42,
+     "vibravox_noisy": 11.682,
+     "voxpopuli": 15.148
+    },
+    "oracle_macro": 13.284,
+    "oracle_micro": 15.61,
+    "candidates": 8.317
+   },
+   "10_old|full|K8|fixed": {
+    "macro_wer": 15.695,
+    "micro_wer": 17.675,
+    "cer": 7.362,
+    "errors": 23253,
+    "sub_del_ins": [
+     17647,
+     2773,
+     2833
+    ],
+    "d_macro": -0.015,
+    "d_macro_ci": [
+     -0.068,
+     0.029
+    ],
+    "d_micro": -0.008,
+    "d_micro_ci": [
+     -0.025,
+     0.008
+    ],
+    "by_domain": {
+     "cv_fr": 17.389,
+     "fleurs": 21.481,
+     "mls": 19.418,
+     "vibravox_clean": 11.479,
+     "vibravox_noisy": 9.813,
+     "voxpopuli": 14.59
+    },
+    "oracle_macro": 13.284,
+    "oracle_micro": 15.61,
+    "candidates": 8.317
+   },
+   "10_old|full|K16|none": {
+    "macro_wer": 16.692,
+    "micro_wer": 18.347,
+    "cer": 7.588,
+    "errors": 24137,
+    "sub_del_ins": [
+     18205,
+     2437,
+     3495
+    ],
+    "d_macro": 0.983,
+    "d_macro_ci": [
+     0.731,
+     1.234
+    ],
+    "d_micro": 0.664,
+    "d_micro_ci": [
+     0.575,
+     0.756
+    ],
+    "by_domain": {
+     "cv_fr": 18.69,
+     "fleurs": 22.384,
+     "mls": 19.828,
+     "vibravox_clean": 12.42,
+     "vibravox_noisy": 11.682,
+     "voxpopuli": 15.148
+    },
+    "oracle_macro": 12.929,
+    "oracle_micro": 15.274,
+    "candidates": 15.588
+   },
+   "10_old|full|K16|fixed": {
+    "macro_wer": 15.66,
+    "micro_wer": 17.654,
+    "cer": 7.359,
+    "errors": 23226,
+    "sub_del_ins": [
+     17627,
+     2794,
+     2805
+    ],
+    "d_macro": -0.05,
+    "d_macro_ci": [
+     -0.124,
+     0.014
+    ],
+    "d_micro": -0.029,
+    "d_micro_ci": [
+     -0.061,
+     0.001
+    ],
+    "by_domain": {
+     "cv_fr": 17.364,
+     "fleurs": 21.581,
+     "mls": 19.406,
+     "vibravox_clean": 11.357,
+     "vibravox_noisy": 9.696,
+     "voxpopuli": 14.554
+    },
+    "oracle_macro": 12.929,
+    "oracle_micro": 15.274,
+    "candidates": 15.588
+   }
+  }
+ },
+ "live_captions": {
+  "schema": "tiny-eco-fr-stream-wer-v1",
+  "encoder_sha256": "b138e9f74a3c7574046ef130eba6755ddcf85eb07dc10ca5a22709b12beb0f1c",
+  "clips": 424,
+  "seconds": 3986.7000000000025,
+  "settings": "window 8 s, delay 1.2 s, hop 0.4 s",
+  "systems": {
+   "w0.2_b16": {
+    "macro_wer": 17.776479334834416,
+    "micro_wer": 19.047619047619047,
+    "errors": 1720,
+    "by_domain": {
+     "voxpopuli": 14.857651245551601,
+     "mls": 20.756013745704468,
+     "fleurs": 25,
+     "cv_fr": 20.32171581769437,
+     "vibravox_clean": 10.7981220657277,
+     "vibravox_noisy": 14.925373134328359
+    }
+   },
+   "w0.35_b16": {
+    "macro_wer": 17.31561749688765,
+    "micro_wer": 18.615725359911405,
+    "errors": 1681,
+    "by_domain": {
+     "voxpopuli": 14.457295373665481,
+     "mls": 20.389461626575027,
+     "fleurs": 25,
+     "cv_fr": 19.73190348525469,
+     "vibravox_clean": 9.389671361502348,
+     "vibravox_noisy": 14.925373134328359
+    }
+   },
+   "w0.5_b16": {
+    "macro_wer": 17.271797685125197,
+    "micro_wer": 18.737541528239202,
+    "errors": 1692,
+    "by_domain": {
+     "voxpopuli": 14.457295373665481,
+     "mls": 20.481099656357387,
+     "fleurs": 24.63235294117647,
+     "cv_fr": 20.214477211796247,
+     "vibravox_clean": 8.92018779342723,
+     "vibravox_noisy": 14.925373134328359
+    }
+   },
+   "w0.5_b32": {
+    "macro_wer": 17.2058602158031,
+    "micro_wer": 18.726467331118492,
+    "errors": 1691,
+    "by_domain": {
+     "voxpopuli": 14.54626334519573,
+     "mls": 20.412371134020617,
+     "fleurs": 24.63235294117647,
+     "cv_fr": 20.26809651474531,
+     "vibravox_clean": 8.450704225352112,
+     "vibravox_noisy": 14.925373134328359
+    }
+   }
+  }
+ }
+}

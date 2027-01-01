@@ -9,6 +9,7 @@
 //   - Per-C0 N-best JSONL (INT8 10.0 / 8.8 / 7.0 MB) for per-table OOF recalibration (LOT C)
 import fs from "node:fs";
 import path from "node:path";
+import { parseArgs } from "node:util";
 import { gunzipSync } from "node:zlib";
 import * as ort from "onnxruntime-web";
 import { FilePrefixHead } from "../js/file_prefix.mjs";
@@ -36,7 +37,8 @@ function addElidedForms(acousticCounts, elided) {
   return out;
 }
 
-// `bigrus[0]` = shipped lexicon (acoustic words.tsv.gz): timed, and reported as `full_stack_fixed`.
+// `bigrus[0]` = the lexicon that ships (lexical list ge25): timed, and reported as `full_stack_fixed`.
+// Results published before LOT G had the acoustic words.tsv.gz there; it is now the variant `acoustic_words_tsv`.
 // The others only swap the lexicon given to the same Bi-GRU, on the same beam output.
 function decodeSet({ label, clips, encLogits, encMs, totalSec, c0Path, card, words, dummy, beamMod, bigrus, nbestOutPath = null }) {
   const bigru = bigrus[0].model;
@@ -171,14 +173,15 @@ function decodeSet({ label, clips, encLogits, encMs, totalSec, c0Path, card, wor
 }
 
 async function main() {
-  const work = process.argv[2];
-  if (!work) throw new Error("usage: eval_audit_lots_bc.mjs WORK_DIR   (receives the N-best files; reads WORK_DIR/lex/*.tsv.gz from build_bigru_lexicons.py)");
-  const modelDir = "/tmp/p3_pure_ctc_int8_qa";
-  const perClipPath = "/Users/yoch/dev/tiny-eco/runs/v2_p3_eval_jsonl/p3_mvq_20k_per_clip.jsonl";
-  const featsDir = "/Users/yoch/dev/tiny-eco/feats/s2_fr";
-  const nbestPath = "/Users/yoch/dev/tiny-eco/runs/v2_p3_eval_jsonl/p3_mvq_20k_nbest.jsonl";
-  const outJson = "reports/audit_41c1b01/lots_bc_reconciliation_and_c0.json";
-  const perClipOut = "reports/audit_41c1b01/lots_bc_per_clip.jsonl";
+  // --work receives the N-best files and holds lex/*.tsv.gz (build_bigru_lexicons.py); --out receives the two reports
+  const { values: opt } = parseArgs({ options: {
+    model: { type: "string" }, feats: { type: "string" }, nbest: { type: "string" }, "per-clip": { type: "string" },
+    work: { type: "string" }, "c0-10m": { type: "string" }, "c0-8m8": { type: "string" }, "c0-7m0": { type: "string" }, out: { type: "string" },
+  } });
+  for (const k of ["model", "feats", "nbest", "per-clip", "work", "c0-10m", "c0-8m8", "c0-7m0", "out"]) if (!opt[k]) throw new Error(`--${k} is required`);
+  const { work, model: modelDir, "per-clip": perClipPath, feats: featsDir, nbest: nbestPath } = opt;
+  const outJson = path.join(opt.out, "lots_bc_reconciliation_and_c0.json");
+  const perClipOut = path.join(opt.out, "lots_bc_per_clip.jsonl");
 
   const card = JSON.parse(fs.readFileSync(path.join(modelDir, "model.json"), "utf8"));
   const wordsTsv = gunzipSync(fs.readFileSync(path.join(modelDir, card.words.file))).toString("utf8");
@@ -194,10 +197,10 @@ async function main() {
   const lexTsv = (name) => parseWordsTsvCounts(gunzipSync(fs.readFileSync(path.join(work, "lex", `${name}.tsv.gz`))).toString("utf8"));
   const acoustic = parseWordsTsvCounts(wordsTsv);
   const bigrus = [
+    makeBigru("lex_ge25", lexTsv("ge25")),
     makeBigru("acoustic_words_tsv", acoustic),
     makeBigru("lex_full", lexTsv("full")),
     makeBigru("lex_ge5", lexTsv("ge5")),
-    makeBigru("lex_ge25", lexTsv("ge25")),
     makeBigru("words_plus_elided_ge5", addElidedForms(acoustic, lexTsv("elided_ge5"))),
     makeBigru("words_plus_elided_ge25", addElidedForms(acoustic, lexTsv("elided_ge25"))),
   ];
@@ -224,7 +227,7 @@ async function main() {
   const fp16C010 = decodeSet({
     label: "fp16_js_c0_10m",
     clips, encLogits: fp16Logits, encMs: fp16EncMs, totalSec,
-    c0Path: "/Users/yoch/dev/tiny-eco/runs/s2_200h_lm/context_c0.bin",
+    c0Path: opt["c0-10m"],
     card, words, dummy, beamMod, bigrus,
     nbestOutPath: path.join(work, "audit_fp16_js_c0_10m_nbest.jsonl"),
   });
@@ -248,9 +251,9 @@ async function main() {
   console.error(`[int8 enc] ${clips.length} clips in ${(int8EncMs / 1000).toFixed(2)}s -> ${((totalSec * 1000) / int8EncMs).toFixed(1)}x`);
 
   const c0Targets = [
-    { key: "int8_js_c0_10m", path: "/Users/yoch/dev/tiny-eco/runs/s2_200h_lm/context_c0.bin", nbest: path.join(work, "audit_int8_c0_10m_nbest.jsonl") },
-    { key: "int8_js_c0_8m8", path: "/tmp/audit_c0_8m8/context_c0.bin", nbest: path.join(work, "audit_int8_c0_8m8_nbest.jsonl") },
-    { key: "int8_js_c0_7m0", path: "/tmp/audit_c0_7m0/context_c0.bin", nbest: path.join(work, "audit_int8_c0_7m0_nbest.jsonl") },
+    { key: "int8_js_c0_10m", path: opt["c0-10m"], nbest: path.join(work, "audit_int8_c0_10m_nbest.jsonl") },
+    { key: "int8_js_c0_8m8", path: opt["c0-8m8"], nbest: path.join(work, "audit_int8_c0_8m8_nbest.jsonl") },
+    { key: "int8_js_c0_7m0", path: opt["c0-7m0"], nbest: path.join(work, "audit_int8_c0_7m0_nbest.jsonl") },
   ];
   const int8Res = {};
   for (const t of c0Targets) {
@@ -292,7 +295,8 @@ async function main() {
   fs.writeFileSync(perClipOut, lines.join("\n") + "\n", "utf8");
 
   const report = {
-    schema: "tiny-eco-fr-audit-lots-bc-v2",
+    schema: "tiny-eco-fr-audit-lots-bc-v3",
+    shipped_lexicon: bigrus[0].key,
     clips: clips.length,
     audio_seconds: Number(totalSec.toFixed(1)),
     fixed_prod_coeffs: { wHom: 0.0, wGen: 0.5, wFin: 0.3, tau: 2.5, minWordCount: 25 },

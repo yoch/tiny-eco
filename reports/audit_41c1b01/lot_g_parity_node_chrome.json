@@ -1,0 +1,236 @@
+{
+  "schema": "tiny-eco-fr-audit-parity-v1",
+  "node": "v26.15.0",
+  "chrome": "Chrome/159.0.8154.113",
+  "graph": "int8",
+  "external_requests": 0,
+  "console_errors": 0,
+  "file": {
+    "chain": "encoder INT8 + WASM beam + word context + N-best 8 + Bi-GRU WASM",
+    "clips": 64,
+    "seconds": 442.4,
+    "words": 1498,
+    "identical": 64,
+    "different": 0,
+    "empty_on_silence": true,
+    "empty_on_speech": 0,
+    "transcripts_sha256": {
+      "node": "d6427c2df86c546fb0df1dba569f23cd24fc55b958b3893804f6b28fa6b13047",
+      "chrome": "d6427c2df86c546fb0df1dba569f23cd24fc55b958b3893804f6b28fa6b13047"
+    },
+    "different_clips": []
+  },
+  "stream": {
+    "chain": "encoder INT8 + WASM beam + word context, 8 s window, 0.4 s hop, lock-step; no Bi-GRU",
+    "clips": 64,
+    "seconds": 442.4,
+    "words": 1496,
+    "identical": 64,
+    "different": 0,
+    "empty_on_silence": true,
+    "empty_on_speech": 0,
+    "transcripts_sha256": {
+      "node": "edb0740524a104a33329269d18cedff0890e38474d4e116e6076ed0dc6233d9d",
+      "chrome": "edb0740524a104a33329269d18cedff0890e38474d4e116e6076ed0dc6233d9d"
+    },
+    "different_clips": []
+  },
+  "no_silent_fallback": true,
+  "decoder_stats": {
+    "chrome": {
+      "hasHead": false,
+      "pureCtc": true,
+      "wasmBeamActive": true,
+      "wasmBeamStats": {
+        "mode": "wasm-beam-f32x4",
+        "abi": 1,
+        "wasmCalls": 1,
+        "fallbackCalls": 0,
+        "initHeapBytes": 15228192
+      },
+      "bigruActive": true,
+      "bigruWasmActive": true
+    },
+    "chromeGraph": "int8",
+    "node": {
+      "hasHead": false,
+      "pureCtc": true,
+      "wasmBeamActive": true,
+      "wasmBeamStats": {
+        "mode": "wasm-beam-f32x4",
+        "abi": 1,
+        "wasmCalls": 416,
+        "fallbackCalls": 0,
+        "initHeapBytes": 15228192
+      },
+      "bigruActive": true,
+      "bigruWasmActive": true,
+      "bigruStats": {
+        "fwdStepsComputed": 1725,
+        "fwdStepsShared": 2660,
+        "bwdStepsComputed": 2890,
+        "bwdStepsShared": 1495,
+        "wasmCalls": 190,
+        "jsFallbackCalls": 0
+      },
+      "bigruEditsTotal": 14
+    }
+  },
+  "budget": {
+    "limit_bytes": 25000000,
+    "asset_bytes": 21329664,
+    "asset_margin_bytes": 3670336,
+    "code_and_kernel_bytes": 233305,
+    "assets_code_and_kernels_bytes": 21562969,
+    "margin_with_code_bytes": 3437031,
+    "onnx_runtime_bytes": 14927315,
+    "requested_but_not_counted": []
+  },
+  "assets": [
+    {
+      "name": "model.json",
+      "bytes": 5709,
+      "sha256": "6b695ab1c90a99c9cd8b62f736a131b90604cc716f6bb7d7c29a30ef541a43c6"
+    },
+    {
+      "name": "tiny-eco.int8.onnx",
+      "bytes": 11055657,
+      "sha256": "b138e9f74a3c7574046ef130eba6755ddcf85eb07dc10ca5a22709b12beb0f1c"
+    },
+    {
+      "name": "words.tsv.gz",
+      "bytes": 577520,
+      "sha256": "60e7bfa4ecedabffe177b70ae0819d3c0582311b8d52f3016ff5aa44fdbf194f"
+    },
+    {
+      "name": "context.bin",
+      "bytes": 8799964,
+      "sha256": "5d8c0b32e95acfda02352449d8073a67b08ce4202aee03618c4bc734bc29fb4d"
+    },
+    {
+      "name": "context_ids.u16le",
+      "bytes": 263274,
+      "sha256": "6511f6965201577d16130bfd6afa50c3a63e78e852430abd6348da9b56870e9a"
+    },
+    {
+      "name": "homophone_bigru.int8.bin",
+      "bytes": 431129,
+      "sha256": "5fed35c25e888aa62b6f1b024b801da4bb94d6cd69b0491120232984a2648590"
+    },
+    {
+      "name": "homophone_lexicon.tsv.gz",
+      "bytes": 196411,
+      "sha256": "cf0322334bc542548237885c24b279ae4c77a61235dfc875dd892989ef9c80cb"
+    }
+  ],
+  "code": [
+    {
+      "name": "/js/beam_decoder.mjs",
+      "bytes": 15170,
+      "sha256": "1a330cd8e4c1eaba6062c3b041d1a5db2a02bbd9bcd39ebf3d23f35fa4b3a9b8"
+    },
+    {
+      "name": "/js/beam_decoder.wasm",
+      "bytes": 17296,
+      "sha256": "116d67717a7db091d3ba24c301bc6a787c7cb3c42ff6244edf2d64b483998249"
+    },
+    {
+      "name": "/js/c32_classes.mjs",
+      "bytes": 3562,
+      "sha256": "e7b81a95a31e01e3d3ba31a77527109bfa24a747bcc3d90dd5019a4cd9c19f4d"
+    },
+    {
+      "name": "/js/chunk.js",
+      "bytes": 1582,
+      "sha256": "068a19d1a52ba5e29aa2dd4793aaa31c0b57e0ca7e3bcd6d9840325c028972b7"
+    },
+    {
+      "name": "/js/dictation.mjs",
+      "bytes": 5620,
+      "sha256": "41e5a2fca5dd46b63df6740d2adf971a30b8b877d2fe4de1fdff28dd0631c1d5"
+    },
+    {
+      "name": "/js/eco.js",
+      "bytes": 8213,
+      "sha256": "adf185eeff257a1f04b3918e12d125153865d08bae93de06874993f781402745"
+    },
+    {
+      "name": "/js/file_prefix.mjs",
+      "bytes": 3516,
+      "sha256": "641e7aaa04a3a1487332041ec62a2b6c16c984972ae4160b4650d59746668b16"
+    },
+    {
+      "name": "/js/head.mjs",
+      "bytes": 4317,
+      "sha256": "19b65e7b6a44e77c48ab7c1683078dac45973e9767ce96fa3fd74932c3ab3939"
+    },
+    {
+      "name": "/js/head_projection.mjs",
+      "bytes": 7646,
+      "sha256": "17273e426781f8e5e2872e9e21489e66005e9b99781925824e419c85551dd2c9"
+    },
+    {
+      "name": "/js/homophone_bigru.mjs",
+      "bytes": 47563,
+      "sha256": "e7f4913c872c3f2cdbc9dda76558a4d416bf67b5cab25e118d87ba44f6180245"
+    },
+    {
+      "name": "/js/homophone_bigru.wasm",
+      "bytes": 13184,
+      "sha256": "773dfca91ccd0a7debef930b627c4458abcb979b3e767e153cf051bfa4c21da7"
+    },
+    {
+      "name": "/js/listhead.mjs",
+      "bytes": 18766,
+      "sha256": "49d8b13882767bfae08dd3d59394a27b6e82c8401fa60b73442cfa3cfc9905d1"
+    },
+    {
+      "name": "/js/live.js",
+      "bytes": 20652,
+      "sha256": "907be5ddb331abbe53d9fa73193f9201733fadeae64c5daef43716838e45fa61"
+    },
+    {
+      "name": "/js/live_prefix.mjs",
+      "bytes": 21903,
+      "sha256": "1ce324737d04911afe52d9201722d1169d7b31f20a572647d2007101e9c89ada"
+    },
+    {
+      "name": "/js/mel.js",
+      "bytes": 4290,
+      "sha256": "590b7b4d5b41df6e19a39513015e118b2c7b8409b4210da3421d05ad86095e7f"
+    },
+    {
+      "name": "/js/text_fr.mjs",
+      "bytes": 15037,
+      "sha256": "10a8fd62d3c263923a07f8009ebd4cbfd5a558a32855114e230f1ee4afd8b8ad"
+    },
+    {
+      "name": "/js/word_context.mjs",
+      "bytes": 4681,
+      "sha256": "bcdd57d3d00f7809bb7d3d83c25c64603322f23d6470f4b9556adafc2aff04d3"
+    },
+    {
+      "name": "/worker.js",
+      "bytes": 20307,
+      "sha256": "48301870e8e9a4d60405ba305a7708d67a4e7ea2614ea9c07be80cbeffcdd6ce"
+    }
+  ],
+  "runtime": [
+    {
+      "name": "ort-wasm-simd-threaded.mjs",
+      "bytes": 24738,
+      "sha256": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3"
+    },
+    {
+      "name": "ort-wasm-simd-threaded.wasm",
+      "bytes": 14848852,
+      "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"
+    },
+    {
+      "name": "ort.wasm.min.mjs",
+      "bytes": 53725,
+      "sha256": "c21d9c326d453a4a61398270c804d5979e118540597cb0c07f7b3d64e6098234"
+    }
+  ],
+  "ok": true
+}

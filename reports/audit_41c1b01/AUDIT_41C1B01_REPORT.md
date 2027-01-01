@@ -15,7 +15,9 @@
 | `9ae0a05` | Lot A : empreintes de reprise, `batches_consumed`, anciens checkpoints, silence annoté | Section 2, points 2 et 5 |
 | `2c97e29` | Lots B à E : identité des clips FLEURS, `C0` 8,8 Mo, Bi-GRU WASM, étude de phase | Section 2 bis |
 | `b035f74` | Lexique lexical livré avec le Bi-GRU et déclaré par `export.py` | Section 2 bis, Lot B |
-| suivant | Scripts de reprise Colab, test du chargeur, mise à jour de ce rapport | Section 1 |
+| `5045dba` | Scripts de reprise Colab, test du chargeur, mise à jour de ce rapport | Section 1 |
+| `53006f3` | Lot G : identité stricte des clips, bootstrap stratifié, reprise et masques, lanceur Colab | Section 2 ter |
+| suivant | Parité et mémoire navigateur, réglage du décodage, audits des données, mise à jour de ce rapport | Sections 2 ter et 2 quater |
 
 **Verdicts**
 
@@ -23,17 +25,18 @@
 |---|---|
 | Lot A, reprise exacte et masques | PASS, puis utilisé pour la reprise réelle du 01/01 |
 | Lot B, écart Python / JS | Expliqué : `3 945` erreurs des deux côtés à lexique égal |
-| Lot B, portes Phase 2 rejouées sur Phase 3 | **Non tenues** : Oracle@8 `28,05 %` (seuil `30 %`), homophones `0,598 pp` (seuil `0,75`) |
+| Lot B, portes Phase 2 rejouées sur Phase 3 | **Non atteintes, devenues diagnostiques** : Oracle@8 `163 / 581 = 28,055 %` (cible `30 %`) ; homophones `0,598 / 3,967 = 15,07 %` éliminés (cible relative `15,53 %`) |
 | Lot C, `C0` | `8,8 Mo` PASS, `7,0 Mo` FAIL |
 | Lot D, Bi-GRU WASM | `×14,8`, `0 / 972` texte différent |
-| Lot E, décalage initial | Aucun décalage significatif ; conclusion « modulo 40 ms » retirée |
+| Lot E, décalage initial | Aucun effet systématique **démontré** sur le WER de la chaîne complète (ce n'est pas une preuve d'équivalence) ; conclusion « modulo 40 ms » retirée |
+| Lot G, corrections avant fusion | Fait, section 2 ter |
+| Réglage du décodage | `−1,15 pp` macro et `−1,04 pp` micro sans octet de plus (modèle Phase 3), section 2 quater ; à rejouer sur le d192 |
 | Lot F, clôture Phase 4 | **En cours** (deux runs `60k`) ; Phase 5 en HOLD |
 
-**Points sur lesquels votre avis est attendu**
-1. Les deux portes Phase 2 non tenues : bloquantes, ou à redéfinir puisque l'acoustique MVQ-KD a déjà réduit les homophones ?
-2. Le choix de `C0 8,8 Mo` et du lexique « ≥ 25 occurrences » (`196 Ko`) pour tenir sous `25 Mo` avec `d=192`.
-3. La reprise de `p4_d192_ff35_60k_s42` : ses 24 000 premiers pas viennent du script `41c1b01`, la suite du script corrigé, et l'état aléatoire de l'augmentation n'avait pas été sauvegardé.
-4. La fusion de cette branche dans `fr/sprint-0`.
+**Décisions actées depuis (01/01/2027)**
+1. Les deux portes Phase 2 sont des indicateurs diagnostiques. Le gain hors pli de la pile linguistique (`−1,161 pp` macro, `−0,603 pp` micro) justifie son maintien.
+2. La reprise au pas 24 000 est acceptée, sans redémarrage ; ses limites sont décrites section 1.
+3. Priorité à la qualité de reconnaissance, puis à la vitesse. `25 Mo`, `75 MiB`, `50×` et `0,50 pp` sont des repères ; un modèle plus lourd est acceptable s'il est nettement meilleur.
 
 **Rejouer les tests** (vérifié sur un clone neuf, avec des dépendances déjà installées) :
 ```sh
@@ -44,7 +47,7 @@ for t in tests/test_*.py; do PYTHONPATH=src:tests .venv/bin/python -m unittest t
 ```
 Sans les modèles locaux, 2 tests JS sur 29 et 2 tests Python sont ignorés ; les autres passent.
 
-**Non publié :** modèles, tables `C0`, corpus et sorties par clip (`*.jsonl`, exclus par `.gitignore`). Les scripts `eval_audit_*.mjs` lisent ces fichiers par des chemins propres à la machine de mesure : ils documentent la méthode, mais ne se relancent pas tels quels. Les résultats agrégés sont dans les JSON de ce dossier.
+**Non publié :** modèles, tables `C0`, corpus et sorties par clip (`*.jsonl`, exclus par `.gitignore`). Les évaluateurs reçoivent désormais tous leurs fichiers par options (aucun chemin en dur). Les résultats agrégés sont dans les JSON de ce dossier.
 
 ---
 
@@ -159,9 +162,9 @@ Sans les modèles locaux, 2 tests JS sur 29 et 2 tests Python sont ignorés ; le
 | INT8 JS complet | lexical | `15,698 %` / `17,323 %` | `3 965` |
 
 - **Plus aucun écart inexpliqué :** Python et JS donnent le même total d'erreurs à lexique égal. Les poids gelés ont été choisis sur ces mêmes clips : le chiffre non biaisé reste le hors pli (`15,705 %`).
-- **Perte INT8 corrigée : `+0,099 pp` macro** (IC95 `−0,066 ; +0,276`), `+0,026 pp` micro. L'ancien `+0,219 / +0,245 pp` est caduc : il reposait sur les mauvais enregistrements FLEURS.
-- **Porte Oracle@8 non tenue :** avec les clusters canoniques, la récupération micro est de **`28,05 %`** en FP16 et `28,66 %` en INT8, sous le seuil de `30 %` (`32,19 %` avant regroupement).
-- **Porte homophones Phase 2 (`≥ 0,75 pp`) non tenue sur Phase 3 :** `0,598 pp` retirés en FP16, l'acoustique MVQ-KD ayant déjà réduit les homophones de `4,83` à `3,97 pp`.
+- **Perte INT8 : `+0,099 pp` macro** (IC95 `−0,066 ; +0,276`) avec le lexique lexical **complet**. Avec le lexique livré (≥ 25 occurrences) : `+0,075 pp` (`−0,080 ; +0,244`), section 2 ter. L'ancien `+0,219 / +0,245 pp` est caduc : il reposait sur les mauvais enregistrements FLEURS.
+- **Oracle@8 (diagnostic) :** avec les clusters canoniques, la récupération micro est de **`28,05 %`** en FP16 et `28,66 %` en INT8, sous le seuil de `30 %` (`32,19 %` avant regroupement).
+- **Homophones (diagnostic, ancienne cible `≥ 0,75 pp`) :** `0,598 pp` retirés en FP16, l'acoustique MVQ-KD ayant déjà réduit les homophones de `4,83` à `3,97 pp`.
 
 **Bug produit : le Bi-GRU lexical reçoit la liste acoustique.** `words.tsv.gz` sépare `c'` et `est` ; `c'est`, `d'un`, `qu'il`, `l'a` n'y ont aucun compte, sont notés hors vocabulaire et sortent des classes d'homophones. Corrections mesurées en INT8 (macro / micro) :
 
@@ -189,7 +192,7 @@ Gain du lexique lexical complet : `−0,196 pp` macro (IC95 `−0,347 ; −0,067
 | **`8,8 Mo`** | `−0,016` (`−0,093 ; +0,041`) | `+0,026` (`−0,041 ; +0,082`) | FLEURS `+0,109` | `25 / 27` | `1 / 5` | **PASS** |
 | `7,0 Mo` | `+0,125` (`+0,015 ; +0,248`) | `+0,127` (`+0,054 ; +0,232`) | FLEURS `+0,283` | `53 / 40` | `11 / 7` | **FAIL** |
 
-- Porte : borne haute IC95 macro `≤ 0,20 pp` et aucun domaine `> 0,50 pp`. Verdicts identiques avec le lexique corrigé (bornes hautes `+0,038` et `+0,229 pp`).
+- Porte : borne haute IC95 macro `≤ 0,20 pp` et aucun domaine `> 0,50 pp`. Bornes hautes `+0,038` et `+0,229 pp` avec `words.tsv.gz` + formes élidées ; `+0,049` et `+0,206 pp` avec le lexique livré (section 2 ter).
 - Noms propres (relevés à la main, références sans majuscules) : `8,8 Mo` perd `galapagos` ; `7,0 Mo` perd `galapagos` et `dolez`. WER des mots rares : `73,8 %` (`10 Mo`), `74,2 %` (`8,8` et `7,0 Mo`), soit une erreur d'écart sur 260 mots.
 - Recalibrer les poids par table n'apporte rien : hors pli `15,748 / 15,727 / 15,915 %` contre `15,698 / 15,704 / 15,813 %` en poids gelés (`10 / 8,8 / 7 Mo`, lexique lexical). **Garder les poids gelés.**
 - Limite : MLS dev n'a que 3 locuteurs, son intervalle par domaine n'est pas fiable.
@@ -210,26 +213,131 @@ Gain du lexique lexical complet : `−0,196 pp` macro (IC95 `−0,347 ; −0,067
 ### Lot E — Décalage initial `0..150 ms`
 Protocole : 16 décalages, FP16 et INT8, greedy et chaîne complète, silence numérique et fond acoustique, sur 180 clips stratifiés ; puis extension à 286 **nouveaux** clips (fond acoustique) ; 63 WAV (3 réels, 60 synthétiques) pour comparer onde et Mel. Intervalles groupés, corrigés pour les 15 décalages.
 
-- **Aucun effet systématique sur le WER.** Sur les 466 clips, aucun décalage n'est significatif ; la chaîne complète INT8 varie de `−0,27` à `+0,31 pp`, moyenne `−0,02 pp`.
+- **Aucun effet systématique démontré sur le WER de la chaîne complète** (ce qui ne prouve pas une équivalence statistique). Sur les 466 clips, aucun décalage n'est significatif ; la chaîne complète INT8 varie de `−0,27` à `+0,31 pp`, moyenne `−0,02 pp`.
 - **Le signal des 180 premiers clips ne s'est pas confirmé :** en greedy INT8, `30` et `110 ms` y coûtaient `+1,56` et `+1,60 pp` (significatif) ; sur les 286 nouveaux clips, `+0,32` et `+0,24 pp` (non significatif).
 - **La phase change les sorties, pas leur qualité :** en chaîne complète INT8, `2,5 %` des mots changent à `80 ms` (pas interne du modèle), `7 %` à `40 ms`, `8 à 11 %` ailleurs, avec autant de mots corrigés (`3 500`) que dégradés (`3 393`).
 - **Greedy :** tout décalage hors multiple de `80 ms` coûte environ `+0,5 pp` en moyenne, tendance non significative décalage par décalage ; la chaîne complète l'absorbe.
 - **INT8 contre FP16 :** pas de sensibilité propre à INT8 (`−0,04 pp` en chaîne complète). **Silence contre fond :** `≤ 0,07 pp`. **Onde contre Mel :** seules les 2 trames de jonction diffèrent.
 - **Bords :** aucun excès d'erreurs sur les 2 premiers ou 2 derniers mots.
-- **Décision :** ne pas modifier `step=8` dans `augment.edges()` (d'ailleurs inactif dans ce run, `--edges 0.0`) et ne pas ajouter de gigue temporelle sur la base de cette étude.
+- **Décision :** ne pas modifier `step=8` dans `augment.edges()` et ne pas ajouter de gigue temporelle sur la base de cette étude.
+- **Erratum :** une version précédente disait `augment.edges()` inactif en Phase 4 (`--edges 0.0`). C'est faux : les deux bras tournent avec `--edges 0.3`. La décision ne change pas.
 - Limite : 3 WAV réels seulement ; le bras onde valide l'équivalence Mel, pas un WER.
+
+---
+
+## 2 ter. Lot G — corrections avant fusion
+
+| Point | Ce qui change | Preuve |
+|---|---|---|
+| **G1** Identité des clips | Identité = (partition, `row_offset`), conservée dans tous les JSONL. Offset absent pour un id partagé, dupliqué, hors limites ou contradictoire : refus. Mêmes règles en Python (`scripts/eval_common.py`) et JS (`scripts/audit_common.mjs`) | `test_eval_common.py`, `audit_common.test.mjs` |
+| **G2** Reprise et masques | `--join-clips` ne colle que des clips de même nature (transcrits ou KD-only) ; empreintes étendues aux options, au cache IPA et au bruit ; arrêt propre si tous les lots sont vides ; état de `hard_cuts` et RNG sauvegardés | `test_train_guards.py`, `test_audit_train_resume_and_masks.py` |
+| **G3** Vrai produit | Mesures refaites avec le lexique livré (tableau ci-dessous) ; Python = JS clip par clip, `972 / 972` sur 4 configurations | `lot_g_product_metrics.json` |
+| **G4** Bootstrap | Stratifié par domaine ; VibraVox clean et noisy tirés par locuteur commun. Les anciens intervalles sont conservés à côté | `test_eval_common.py` |
+| **G5** Navigateur | Parité fichier et streaming, mémoire réelle, budget en octets, Bi-GRU synthétique pour tester le WASM sans poids privés | `lot_g_parity_node_chrome.json`, `lot_g_memory_chrome.json`, `homophone_bigru_wasm.test.mjs` |
+| **G6** Colab | Le lanceur sauvegarde le dernier `ckpt.pt`, vérifie les empreintes et écrit `results.json` en dernier ; reprise testée sur disque neuf | `test_colab_launcher.py` |
+
+Le lanceur corrigé (G6) **n'est pas** celui qui tourne sur la L4 : les runs Phase 4 gardent la version de `5045dba`, et le dernier `ckpt.pt` sera copié à la main.
+
+**G3, configuration livrée (972 clips, 22 889 mots, 10 000 tirages stratifiés)**
+
+| Comparaison | Macro | Δ macro (IC95) | Δ micro (IC95) | Erreurs |
+|---|---|---|---|---|
+| FP16 → INT8 (`C0 10 Mo`) | `15,600 → 15,675` | `+0,075` (`−0,080 ; +0,244`) | `+0,044` (`−0,088 ; +0,150`) | `3 952 → 3 962` |
+| `C0` 10 → 8,8 Mo (INT8) | `15,675 → 15,671` | `−0,004` (`−0,060 ; +0,049`) | `+0,035` (`−0,017 ; +0,091`) | `3 962 → 3 970` |
+| `C0` 10 → 7 Mo (INT8) | `15,675 → 15,798` | `+0,123` (`+0,040 ; +0,206`) | `+0,162` (`+0,095 ; +0,236`) | `3 962 → 3 999` |
+
+MLS n'a que 3 locuteurs dans ces 972 clips : son intervalle par domaine ne vaut rien seul.
+
+**G5, parité Node / Chrome 159** (bundle `p3_mvq_20k` INT8, 64 enregistrements, 442 s, silence compris)
+
+| Mode | Chaîne | Différences |
+|---|---|---:|
+| Fichier | encodeur + faisceau + `C0` + N-best 8 + Bi-GRU | **`0 / 64`** |
+| Streaming (blocs de 100 ms, passe tous les 400 ms) | encodeur + faisceau + `C0`, **sans Bi-GRU** | **`0 / 64`** |
+
+Aucun repli silencieux, aucune requête externe, aucune erreur console. Les 60 enregistrements synthétiques servent à la parité, pas à mesurer un WER.
+
+**G5, mémoire réelle dans Chrome.** Les chiffres fondés sur `usedJSHeapSize` (`6,97 Mo`) ne comptaient presque rien.
+
+| | d160 (`p3_mvq_20k`) | d192 (poids aléatoires, même format) |
+|---|---:|---:|
+| Mémoire WASM d'ONNX Runtime | `52 MiB` | `58 MiB` |
+| Mémoire WASM du faisceau / du Bi-GRU | `34 / 2,7 MiB` | `34 / 2,7 MiB` |
+| **Total alloué par le produit** (WASM + tas JS + tampons) | **`123 MiB`** | **`131 MiB`** |
+| Pic supplémentaire du processus entier (empreinte macOS) | `377 MiB` | `398 MiB` |
+
+Le repère de `75 MiB` n'est donc atteint ni par l'un ni par l'autre, et ne l'a jamais été (`421 MiB` mesurés sous Node en Phase 1). Le processus compte aussi le code compilé d'ONNX Runtime et les tampons de téléchargement.
+
+**G5, budget exact en octets**
+
+| | d160 | d192 |
+|---|---:|---:|
+| Encodeur INT8 | `11 055 657` | `14 067 514` |
+| `C0 8,8 Mo` + annexe | `9 063 238` | `9 063 238` |
+| Lexique du décodeur | `577 520` | `577 520` |
+| Bi-GRU + son lexique | `627 540` | `627 540` |
+| Carte `model.json` | `5 709` | `5 709` |
+| **Actifs du modèle** | **`21 329 664`** | **`24 341 521`** |
+| Code et noyaux WASM du projet | `233 305` | `233 305` |
+| ONNX Runtime Web (publié à part) | `14 927 315` | `14 927 315` |
+
+Avec `C0 10 Mo`, le d192 ferait `25,54 Mo`.
+
+**Données d'entraînement** (520 h locales : S2 + CV28 ; `train_data_audit.json`)
+- Aucun locuteur, identifiant ni enregistrement Common Voice commun avec le dev ; aucun doublon audio. 17 phrases de CV sont identiques à des phrases du dev (sur 279 146 clips).
+- À vérifier : environ `1 600` clips au débit aberrant (surtout CV et MLS, moins de 4 lettres par seconde).
+- **Audio contre transcription** (`scripts/audit_labels.mjs`, un clip sur dix : 31 738 clips, 52 h, `train_label_audit.json`). L'encodeur Phase 3 relit chaque clip ; un texte qu'il ne retrouve pas, ou 3 mots de trop à une extrémité, rend le clip suspect. **`0,41 %` de suspects en tout** : Common Voice `0,20 %`, MLS `1,39 %` (mots audibles absents du texte), Vox Populi `2,63 %` (mots du texte absents de l'audio, clip coupé trop tard ou trop tôt), VibraVox `0 %`. Limite : ce filtre ne voit pas les petites fautes. Les 80 h YODAS, étiquetées par une machine, ne sont pas en local et restent à passer.
+- Déséquilibre : 10 locuteurs font `22,9 %` des heures CV, et la parole spontanée est quasi absente (Vox Populi, 52 h, est le seul corpus non lu).
+
+---
+
+## 2 quater. Réglage du décodage (modèle Phase 3, à rejouer sur le d192 `60k`)
+
+Mesures sur **tout le dev** : 8 477 clips, 21,7 h, 176 452 mots, logits INT8 gelés de `p3_mvq_20k`. Réglages **choisis sur un clip sur quatre** (2 120), puis **confirmés sur les 6 357 autres**. Détails : `lot_g_decode.json`.
+
+**Constat : le poids du modèle de langue était trop faible** (`0,2`, réglé sur un encodeur plus ancien). Le passer à `0,5` ne coûte aucun octet.
+
+| Réglage (`C0 10 Mo`, lexique ≥ 25) | Macro | Micro | Δ macro (IC95) | Δ micro (IC95) | Homophones | Mots rares |
+|---|---:|---:|---|---|---:|---:|
+| Actuel : poids `0,2`, faisceau 16, 8 candidats | `15,710` | `17,683` | — | — | `5 238` | `7 520` |
+| Poids `0,5`, faisceau 32, 16 candidats | `14,775` | `16,817` | `−0,935` (`−1,209 ; −0,680`) | `−0,866` (`−0,988 ; −0,745`) | `4 879` | `7 176` |
+| **Poids `0,5`, faisceau 64, 16 candidats** | **`14,562`** | **`16,646`** | **`−1,147`** (`−1,468 ; −0,859`) | **`−1,037`** (`−1,182 ; −0,899`) | **`4 867`** | **`7 112`** |
+
+Homophones et mots rares : nombre d'erreurs (17 029 mots rares dans ces clips).
+
+- **Tous les domaines progressent** (meilleur réglage contre actuel) : Common Voice `17,45 → 16,06`, FLEURS `21,46 → 19,45`, MLS `19,41 → 18,39`, Vox Populi `14,59 → 13,99`, VibraVox `11,42 → 10,26` et `9,93 → 9,23`.
+- **Mots très rares (moins de 5 occurrences dans le corpus) : ni gain ni perte** (`2 120` erreurs puis `2 117` sur 2 991). Un poids plus fort n'écrase donc pas davantage les termes rares.
+- **Le Bi-GRU reste utile** avec ce réglage : sans lui, `15,661 %` au lieu de `14,562 %`.
+- **Taille de `C0`** au nouveau réglage (faisceau 32, macro / micro) : 8,8 Mo `14,806 / 16,796`, 10 Mo `14,775 / 16,817`, 12 Mo `14,757 / 16,751`. Écarts trop faibles pour décider ; à trancher sur le d192. Le corpus actuel plafonne à 12,8 Mo.
+- **Texte quatre fois plus abondant pour `C0`** (essai local, non livrable car il contient du CC-BY-SA) : aucun gain démontré, même à 20 Mo. Grossir `C0` n'est pas le bon levier.
+- **Lexique complet contre ≥ 25 occurrences** : équivalents. Garder ≥ 25.
+- **Recalibrer les poids du Bi-GRU** (hors pli) donne entre `−0,22` et `+0,13 pp` selon le réglage, sans tendance nette : poids gelés conservés ici, à revoir sur le d192.
+
+**Sous-titres en direct** (424 clips, 66 min, sans Bi-GRU ; `scripts/eval_stream.mjs`, intervalles non calculés) : `17,78 / 19,05 %` au réglage actuel, `17,27 / 18,74 %` au poids `0,5`. Élargir le faisceau n'y change presque rien.
+
+**Vitesse par étage** (format d192, 1 thread, Node, 42 clips, 319 s ; `scripts/bench_chain.mjs`)
+
+| Faisceau / candidats | Mel | Encodeur | Faisceau | Bi-GRU | Chaîne PCM → texte |
+|---|---:|---:|---:|---:|---:|
+| 16 / 8 (actuel) | `4 %` | `89 %` | `5 %` | `2 %` | `78×` |
+| 32 / 16 | `4 %` | `83 %` | `10 %` | `3 %` | `73×` |
+| **64 / 16** | `4 %` | `75 %` | `18 %` | `3 %` | **`66×`** |
+
+Machine de bureau non isolée : lire les écarts entre lignes, pas les valeurs absolues.
+
+`train/export.py` accepte désormais `--lm-weight`, `--lm-word-cost` et `--beam-width` ; les valeurs par défaut restent les anciennes tant que le d192 n'a pas été mesuré.
 
 ---
 
 ## 3. Suite de tests & données manquantes
 
 - **Tests exécutés sur `fr/audit-41c1b01` (2027-01-01) :**
-  - Python : **`68` tests, `0` échec, `1` ignoré** · JS FR : **`29 / 29`, aucun ignoré** (dont la parité WASM du Bi-GRU et l'identité des clips, `audit_common.test.mjs`) · `npm run check` : **`ALL SAME`**.
+  - Python : **`95` tests, `0` échec, `1` ignoré** · JS FR : **`39 / 39`, aucun ignoré** (dont la parité WASM du Bi-GRU et l'identité des clips, `audit_common.test.mjs`) · `npm run check` : **`ALL SAME`**.
   - QA Chrome 159 sur bundle pure-CTC INT8 + Bi-GRU WASM : **PASS**. Rejouée sur un bundle entièrement produit par `export.py`.
   - `scripts/verify_node_fr.mjs` (S1.3) ne s'applique pas aux cartes pure-CTC : il ouvre le modèle sans contexte, ce que le produit refuse volontairement.
 - **Données encore manquantes avant le Go Phase 5 :**
   1. Fin des deux runs Phase 4 `60k` sur L4 (`p4_d192_ff35_60k_s42` repris au pas 24 000 et en cours, puis `p4_d160_60k_s42`).
-  2. Export INT8 (`14,07 Mo`) + qualification complète Node/Chrome (`RTFx`, pic RAM `< 75 MiB`, perte INT8 `≤ 0,30 pp`) + ré-exécution `C0 10 / 8,8 / 7 / 5 Mo` et `MBR@8` directement sur les logits gelés du **`d=192 ff=3.5` `60k`**.
+  2. Export INT8 (`14,07 Mo`) + qualification complète Node/Chrome (`RTFx`, mémoire réelle, perte INT8) + réglage du décodage rejoué (section 2 quater) sur les logits gelés du **`d=192 ff=3.5` `60k`**.
   3. Recalcul `eval_p2_homophone_stack.py` v2 sur le N-best historique S2 (`p2_nbest8_972.jsonl`, déjà purgé localement après Phase 2 — non bloquant car Phase 3 `p3_mvq_20k` et `p3_u8_20k` ont été recalculés intégralement).
   4. Audit de licence/déduplication avant ingestion Phase 5 (remplacement du Bi-GRU prototype Phase 2 contenant Wikipédia CC-BY-SA par le Bi-GRU multifonction 100 % permissif).
 
@@ -241,5 +349,5 @@ Protocole : 16 décalages, FP16 et INT8, greedy et chaîne complète, silence nu
 - **Conditions exactes pour basculer en `GO Phase 5` :**
   1. Laisser terminer proprement `p4_d192_ff35_60k_s42` et `p4_d160_60k_s42` sur la L4 (puis libérer immédiatement la L4).
   2. Fusionner les correctifs vérifiés de `fr/audit-41c1b01` dans `fr/sprint-0` avant toute exécution Phase 5 (garantissant reprise exacte, garde LR, 4 masques KD-only, évaluation OOF sans fuite et worker pure-CTC INT8 complet).
-  3. Trancher sur les deux portes Phase 2 non tenues en Phase 3 (Oracle@8 `28 %`, homophones `0,60 pp`).
-  4. Qualifier le vrai produit `d=192 ff=3.5` `60k` INT8 (`14,07 Mo`) + `C0 8,8 Mo` + `WasmBeam` + `Bi-GRU` en Node & Chrome (`≤ 25 Mo`, `< 75 MiB` RAM, perte INT8 `≤ 0,30 pp`, `≥ 45–50×` RTFx sur la chaîne complète).
+  3. Choisir la configuration de décodage sur les logits gelés du d192 `60k` et faire valider la recommandation Phase 5.
+  4. Qualifier le vrai produit `d=192 ff=3.5` `60k` INT8 (`14,07 Mo`) + `C0` + `WasmBeam` + `Bi-GRU` en Node & Chrome, avec la configuration retenue. Taille, mémoire et vitesse sont des repères, pas des portes.

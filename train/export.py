@@ -328,6 +328,9 @@ def main():
     ap.add_argument("--context-ids", type=Path, help="optional context_ids.u16le annex")
     ap.add_argument("--bigru", type=Path, help="homophone_bigru.int8.bin (French standard profile; needs --bigru-lexicon)")
     ap.add_argument("--bigru-lexicon", type=Path, help="lexical word<TAB>count list, gzipped (scripts/build_bigru_lexicons.py)")
+    ap.add_argument("--lm-weight", type=float, default=0.2, help="weight of the word-context table; tune per encoder (scripts/eval_decode_sweep.mjs)")
+    ap.add_argument("--lm-word-cost", type=float, default=-0.5, help="score added per word")
+    ap.add_argument("--beam-width", type=int, default=16, help="readings kept by the beam with a context table")
     ap.add_argument("--c32", action="store_true", help="mark exported context table as C32 class-mapped (c32-fr-v2)")
     ap.add_argument("--profile", choices=["standard", "core"], default="standard")
     ap.add_argument("--lang", choices=["en", "fr"], default="en")
@@ -580,11 +583,11 @@ def main():
                 file=dst.name,
                 bytes=dst.stat().st_size,
                 sha256=_sha256_file(dst),
-                weight=0.2,
-                word_cost=-0.5,
+                weight=args.lm_weight,
+                word_cost=args.lm_word_cost,
                 unlisted=-5.0,
                 partial=-5.0,
-                width=16,
+                width=args.beam_width,
                 prune=12,
             )
             if args.c32:
