@@ -17,7 +17,8 @@
 | `b035f74` | Lexique lexical livré avec le Bi-GRU et déclaré par `export.py` | Section 2 bis, Lot B |
 | `5045dba` | Scripts de reprise Colab, test du chargeur, mise à jour de ce rapport | Section 1 |
 | `53006f3` | Lot G : identité stricte des clips, bootstrap stratifié, reprise et masques, lanceur Colab | Section 2 ter |
-| suivant | Parité et mémoire navigateur, réglage du décodage, audits des données, mise à jour de ce rapport | Sections 2 ter et 2 quater |
+| `fc869db` | Parité et mémoire navigateur, réglage du décodage, audits des données | Sections 2 ter et 2 quater |
+| suivant | Même réglage rejoué sur le d192 au pas 36 000, perte INT8 et vitesse FP16 | Section 2 quater, fin |
 
 **Verdicts**
 
@@ -30,7 +31,7 @@
 | Lot D, Bi-GRU WASM | `×14,8`, `0 / 972` texte différent |
 | Lot E, décalage initial | Aucun effet systématique **démontré** sur le WER de la chaîne complète (ce n'est pas une preuve d'équivalence) ; conclusion « modulo 40 ms » retirée |
 | Lot G, corrections avant fusion | Fait, section 2 ter |
-| Réglage du décodage | `−1,15 pp` macro et `−1,04 pp` micro sans octet de plus (modèle Phase 3), section 2 quater ; à rejouer sur le d192 |
+| Réglage du décodage | `−1,15 pp` macro et `−1,04 pp` micro sans octet de plus (modèle Phase 3), section 2 quater ; `−0,91` et `−0,88 pp` sur le d192 au pas 36 000, à refaire au pas 60 000 |
 | Lot F, clôture Phase 4 | **En cours** (deux runs `60k`) ; Phase 5 en HOLD |
 
 **Décisions actées depuis (01/01/2027)**
@@ -324,6 +325,21 @@ Homophones et mots rares : nombre d'erreurs (17 029 mots rares dans ces clips).
 | **64 / 16** | `4 %` | `75 %` | `18 %` | `3 %` | **`66×`** |
 
 Machine de bureau non isolée : lire les écarts entre lignes, pas les valeurs absolues.
+
+### Même étude sur le d192, pas 36 000 sur 60 000 (point intermédiaire)
+Poids moyennés copiés en lecture seule, exportés par `export.py`. Même protocole : choix sur 2 120 clips, confirmation sur les 6 357 autres. Détails : `lot_f_d192_step36000_decode.json`.
+
+| Réglage (INT8, `C0 10 Mo`) | Macro | Micro | Δ macro (IC95) | Δ micro (IC95) |
+|---|---:|---:|---|---|
+| Ancien : poids `0,2`, faisceau 16, 8 candidats | `11,981` | `14,297` | — | — |
+| Poids `0,5`, coût par mot `−1`, faisceau 64, 16 candidats | `11,297` | `13,734` | `−0,685` (`−0,870 ; −0,492`) | `−0,563` (`−0,698 ; −0,431`) |
+| **Idem, poids du Bi-GRU recalibrés hors pli** | **`11,067`** | **`13,419`** | **`−0,914`** (`−1,084 ; −0,723`) | **`−0,878`** (`−0,997 ; −0,759`) |
+
+- **Perte INT8 négligeable :** `+0,051 pp` macro (`−0,046 ; +0,168`), `+0,026 pp` micro (`−0,014 ; +0,067`) contre FP16. Rien ne justifie une quantification mixte ni un réentraînement pour l'INT8 à ce stade.
+- **Recalibrer le Bi-GRU devient utile** pour cet encodeur : environ `−0,23 pp` macro de plus. Le calage se fait hors pli, par locuteur.
+- **`C0` 8,8 Mo contre 10 Mo :** `11,142` contre `11,067` macro, `13,471` contre `13,419` micro.
+- Tous les domaines progressent ; mots très rares stables (`1 968` puis `1 977` erreurs sur 2 991).
+- **Vitesse :** en Node sur ce Mac, l'encodeur FP16 va aussi vite que l'INT8 (`90×` et `86×` ; chaîne complète `67×` et `65×`). L'INT8 y apporte surtout 12 Mo de moins. À vérifier sur d'autres processeurs et dans Chrome.
 
 `train/export.py` accepte désormais `--lm-weight`, `--lm-word-cost` et `--beam-width` ; les valeurs par défaut restent les anciennes tant que le d192 n'a pas été mesuré.
 

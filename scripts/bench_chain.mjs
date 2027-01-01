@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Time of every stage of the file reader, one thread, on real dev clips: mel, encoder, beam, Bi-GRU. Run on a quiet machine.
-//   node scripts/bench_chain.mjs --model BUNDLE [--encoder OTHER_BUNDLE] --feats DIR [--clips 90] [--widths 16,32] [--k 8,16] [--weight 0.5]
+//   node scripts/bench_chain.mjs --model BUNDLE [--encoder OTHER_BUNDLE] --feats DIR [--clips 90] [--widths 16,32] [--k 8,16] [--weight 0.5] [--graph int8|fp16]
 // --encoder times another encoder of the same output shape (for example random weights); the text stages keep the logits of --model.
 import fs from "node:fs";
 import path from "node:path";
@@ -17,7 +17,7 @@ import { HomophoneBiGRU, parseWordsTsvCounts, applyHomophoneStack } from "../js/
 import { N_MELS, MEL_U8_OFFSET, MEL_U8_SCALE, whole, makeDummyHeadMeta } from "./audit_common.mjs";
 
 const { values: a } = parseArgs({ options: { model: { type: "string" }, encoder: { type: "string" }, feats: { type: "string" }, clips: { type: "string", default: "90" },
-  widths: { type: "string", default: "16,32" }, k: { type: "string", default: "8,16" }, weight: { type: "string", default: "0.5" } } });
+  widths: { type: "string", default: "16,32" }, k: { type: "string", default: "8,16" }, weight: { type: "string", default: "0.5" }, graph: { type: "string", default: "int8" } } });
 const read = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "model.json"), "utf8"));
 const card = read(a.model), file = (f) => fs.readFileSync(path.join(a.model, f)), JS = new URL("../js/", import.meta.url);
 const clips = ["cv_fr_dev-dev", "voxpopuli_dev_00-dev"].flatMap((split) => {
@@ -37,7 +37,7 @@ async function time(fn) {
   return best;
 }
 ort.env.wasm.numThreads = 1;
-const create = (dir) => ort.InferenceSession.create(fs.readFileSync(path.join(dir, read(dir).files.int8)), { executionProviders: ["wasm"] });
+const create = (dir) => ort.InferenceSession.create(fs.readFileSync(path.join(dir, read(dir).files[a.graph])), { executionProviders: ["wasm"] });
 const own = await create(a.model), feed = (c) => ({ mel: new ort.Tensor("float32", c.mel, [1, c.n, N_MELS]) });
 for (const c of clips) { const { logits } = await own.run(feed(c)); c.logits = Float32Array.from(logits.data); c.steps = logits.dims[1]; }
 const timed = a.encoder ? await create(a.encoder) : own;
